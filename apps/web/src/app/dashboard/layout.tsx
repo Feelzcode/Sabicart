@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { LogoMark } from "@/components/logo";
 import { storeUrl } from "@/lib/store-url";
+import { isAdminEmail } from "@/server/admin";
 import { getPrimaryStore, requireUser } from "@/server/session";
 import { signOut } from "../login/actions";
 import { DashNav } from "./nav";
@@ -33,6 +34,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </span>
         </div>
         <DashNav />
+        {isAdminEmail(user.email) ? (
+          <a
+            href="/admin"
+            className="mt-2 rounded-button px-3 py-2 text-sm font-semibold text-muted hover:bg-sub hover:text-ink"
+          >
+            Admin ↗
+          </a>
+        ) : null}
         <div className="mt-auto flex items-center gap-3 border-t border-line px-2 pt-4">
           <span className="grid size-9 flex-none place-items-center rounded-full bg-navy text-xs font-bold text-white">
             {initials}

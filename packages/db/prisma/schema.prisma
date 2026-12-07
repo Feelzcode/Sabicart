@@ -758,3 +758,11 @@ model AuditLog {
 
   @@index([storeId, createdAt])
 }
+
+/// Platform-wide settings changed from the admin area, e.g. the homepage theme.
+model SiteSetting {
+  key         String   @id
+  value       Json
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}

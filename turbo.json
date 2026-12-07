@@ -20,6 +20,7 @@
         "RESEND_*",
         "EMAIL_*",
         "GOOGLE_*",
+        "ADMIN_EMAILS",
         "ENCRYPTION_KEY",
         "AUTH_SECRET",
         "VERCEL_*",

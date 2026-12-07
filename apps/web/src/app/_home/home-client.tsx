@@ -27,7 +27,22 @@ function scrollToId(id: string) {
   if (e) scrollTo({ top: e.getBoundingClientRect().top + scrollY - 80, behavior: "smooth" });
 }
 
-export function HomeClient() {
+export function HomeClient({ theme }: { theme: "light" | "dark" | "system" }) {
+  // Some preview styles key off <html data-theme>; keep it in step with the admin setting.
+  useEffect(() => {
+    const html = document.documentElement;
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      html.dataset.theme = theme === "system" ? (mq.matches ? "dark" : "light") : theme;
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => {
+      mq.removeEventListener("change", apply);
+      delete html.dataset.theme;
+    };
+  }, [theme]);
+
   useEffect(() => {
     const off: (() => void)[] = [];
     const on = <K extends keyof WindowEventMap>(

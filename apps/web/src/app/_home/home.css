@@ -708,3 +708,14 @@ h2 .vpp{margin-left:8px;vertical-align:middle}
   display: inline;
   vertical-align: baseline;
 }
+
+/* Homepage theme chosen in /admin (light, dark, or follow the visitor's device). */
+:root:has(.sc-home[data-home-theme="light"]) {
+  color-scheme: light;
+}
+:root:has(.sc-home[data-home-theme="dark"]) {
+  color-scheme: dark;
+}
+:root:has(.sc-home[data-home-theme="system"]) {
+  color-scheme: light dark;
+}

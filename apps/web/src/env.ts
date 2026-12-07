@@ -17,6 +17,8 @@ const schema = z.object({
   EMAIL_FROM: z.string().default("SabiCart <onboarding@resend.dev>"),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** Comma-separated emails that can open /admin. */
+  ADMIN_EMAILS: z.string().default(""),
 });
 
 export type Env = z.infer<typeof schema>;
