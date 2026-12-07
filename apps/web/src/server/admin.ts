@@ -1,15 +1,9 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { env } from "@/env";
+import { isAdminEmail } from "./admin-emails";
 import { getCurrentUser, requireUser } from "./session";
 
-const admins = () =>
-  env()
-    .ADMIN_EMAILS.split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-
-export const isAdminEmail = (email: string) => admins().includes(email.toLowerCase());
+export { isAdminEmail };
 
 export async function isAdmin(): Promise<boolean> {
   const u = await getCurrentUser();

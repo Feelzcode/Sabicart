@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { env } from "@/env";
+import { isAdminEmail } from "./admin-emails";
 import { randomToken, sha256 } from "./crypto";
 import { getDb } from "./db";
 
@@ -76,6 +77,17 @@ export async function getPrimaryStore(userId: string) {
     where: { OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
     orderBy: { createdAt: "asc" },
   });
+}
+
+/** Where to go after logging in: admins asking for /admin go straight there; sellers without a store set one up first. */
+export async function afterLogin(
+  user: { id: string; email: string },
+  next: string | null | undefined,
+): Promise<string> {
+  const admin = isAdminEmail(user.email);
+  if (admin && next?.startsWith("/admin")) return next;
+  if (await getPrimaryStore(user.id)) return safeNext(next);
+  return admin && !next?.startsWith("/onboarding") ? "/admin" : "/onboarding";
 }
 
 /** Only allow redirects to our own pages. */

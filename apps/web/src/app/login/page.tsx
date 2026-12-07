@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { googleEnabled } from "@/env";
-import { getCurrentUser, getPrimaryStore, safeNext } from "@/server/session";
+import { afterLogin, getCurrentUser } from "@/server/session";
 import { LoginForm } from "./login-form";
 import { Testimonials } from "./testimonials";
 
@@ -15,7 +15,7 @@ export default async function LoginPage({
 }) {
   const { next, error, email } = await searchParams;
   const user = await getCurrentUser();
-  if (user) redirect((await getPrimaryStore(user.id)) ? safeNext(next) : "/onboarding");
+  if (user) redirect(await afterLogin(user, next));
   return (
     <main className="grid min-h-dvh bg-surface lg:grid-cols-2">
       <div className="flex flex-col px-6 py-6 sm:px-10">

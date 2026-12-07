@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { env } from "@/env";
 import { getDb } from "@/server/db";
-import { createSession, getPrimaryStore, safeNext } from "@/server/session";
+import { afterLogin, createSession } from "@/server/session";
 
 interface GoogleUser {
   sub: string;
@@ -70,6 +70,5 @@ export async function GET(req: Request) {
         },
       });
   await createSession(user.id);
-  const store = await getPrimaryStore(user.id);
-  return NextResponse.redirect(`${app}${store ? safeNext(saved.next) : "/onboarding"}`);
+  return NextResponse.redirect(`${app}${await afterLogin(user, saved.next)}`);
 }

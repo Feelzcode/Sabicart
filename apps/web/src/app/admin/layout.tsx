@@ -21,6 +21,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <a href="/admin/settings" className="hover:text-white">
               Site settings
             </a>
+            <a href="/dashboard" className="hover:text-white">
+              My store
+            </a>
             <a href="/" target="_blank" rel="noopener" className="hover:text-white">
               View homepage ↗
             </a>

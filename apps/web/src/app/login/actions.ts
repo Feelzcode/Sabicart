@@ -5,7 +5,7 @@ import { z } from "zod";
 import { hmac, safeEqual, sixDigitCode } from "@/server/crypto";
 import { getDb } from "@/server/db";
 import { loginCodeEmail, sendEmail } from "@/server/email";
-import { createSession, destroySession, getPrimaryStore, safeNext } from "@/server/session";
+import { afterLogin, createSession, destroySession } from "@/server/session";
 
 export type CodeState = { ok: boolean; error?: string; email?: string };
 
@@ -71,8 +71,7 @@ export async function verifyCode(_: CodeState, form: FormData): Promise<CodeStat
   });
   await db.loginCode.update({ where: { id: lc.id }, data: { usedAt: new Date(), userId: user.id } });
   await createSession(user.id);
-  const store = await getPrimaryStore(user.id);
-  redirect(store ? safeNext(next) : "/onboarding");
+  redirect(await afterLogin(user, next));
 }
 
 export async function signOut(): Promise<void> {
