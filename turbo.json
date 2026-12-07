@@ -1,0 +1,42 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalEnv": ["NODE_ENV"],
+  "tasks": {
+    "generate": {
+      "cache": false
+    },
+    "build": {
+      "dependsOn": ["^build", "^generate"],
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
+      "env": [
+        "DATABASE_URL",
+        "DIRECT_URL",
+        "NEXT_PUBLIC_*",
+        "APP_*",
+        "STORAGE_DRIVER",
+        "CLOUDINARY_*",
+        "R2_*",
+        "PAYSTACK_*",
+        "RESEND_*",
+        "GOOGLE_*",
+        "ENCRYPTION_KEY",
+        "AUTH_SECRET",
+        "VERCEL_*",
+        "API_*",
+        "DB_DRIVER"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": ["^generate"]
+    },
+    "test": {
+      "dependsOn": ["^generate"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["^generate"]
+    }
+  },
+  "globalPassThroughEnv": ["PRISMA_*"]
+}

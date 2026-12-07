@@ -1,0 +1,42 @@
+/* SabiCart design tokens (Tailwind v4). Import after `@import "tailwindcss";`. */
+@theme {
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-sub: #f1f5f9;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+
+  /* Actions, ticks and "go" states */
+  --color-emerald: #10b981;
+  --color-emerald-hover: #059669;
+  --color-emerald-deep: #047857;
+
+  /* Hero navy and the pale navy selection fill */
+  --color-navy: #0a1628;
+  --color-navy-soft: #c9d6e8;
+  --color-navy-select: #eaf0f8;
+
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 16px;
+  --radius-button: 12px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-tactile: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-snap: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@layer base {
+  :root[data-theme="dark"] {
+    --color-canvas: #0b1120;
+    --color-surface: #111827;
+    --color-sub: #1e293b;
+    --color-ink: #f8fafc;
+    --color-muted: #94a3b8;
+    --color-line: #1e293b;
+    --color-navy-select: #16263f;
+    --color-navy-soft: #2b4166;
+  }
+}

@@ -1,0 +1,760 @@
+// SabiCart database schema.
+// Money is stored as integers in the currency's minor unit (kobo for NGN, pesewas for GHS…).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Plan {
+  STARTER
+  GROWTH
+  PRO
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELLED
+}
+
+enum StoreCategory {
+  FASHION
+  FOOD
+  BEAUTY
+  GADGETS
+  OTHER
+}
+
+enum StoreStatus {
+  ACTIVE
+  PAUSED
+  DEACTIVATED
+}
+
+enum ClosedMode {
+  ACCEPT_ORDERS
+  PAUSE_CHECKOUT
+}
+
+enum ReturnPolicy {
+  NO_RETURNS
+  EXCHANGE_7_DAYS
+  REFUND_7_DAYS
+  CUSTOM
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+enum LoginChannel {
+  EMAIL
+  WHATSAPP
+  SMS
+}
+
+enum ProductStatus {
+  ACTIVE
+  HIDDEN
+  DRAFT
+  ARCHIVED
+}
+
+enum StorageProvider {
+  CLOUDINARY
+  R2
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PAID
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  PAYSTACK
+  BANK_TRANSFER
+  WHATSAPP
+}
+
+enum OrderSource {
+  STORE
+  QUICK_VIEW
+  BIO
+  POS
+}
+
+enum PaymentMode {
+  OWN_PAYSTACK
+  SABI_PAY
+  MANUAL
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REVERSED
+}
+
+enum ReceiptDecision {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+enum ShipMethod {
+  RIDER
+  WAYBILL
+  PICKUP
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum DomainStatus {
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+enum InvoiceStatus {
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum NotificationEvent {
+  NEW_ORDER
+  TRANSFER_TO_CONFIRM
+  PAYOUT_SENT
+  LOW_STOCK
+  WEEKLY_SUMMARY
+  PRODUCT_NEWS
+}
+
+enum BioLinkType {
+  WHATSAPP
+  YOUTUBE
+  FORM
+  WEBSITE
+  INSTAGRAM
+  TIKTOK
+}
+
+// ───────────────────────────── Accounts ─────────────────────────────
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  emailVerifiedAt   DateTime?
+  passwordHash      String?
+  googleId          String?   @unique
+  firstName         String
+  lastName          String    @default("")
+  phone             String?
+  phoneCountry      String?   @db.VarChar(2)
+  avatarUrl         String?
+  locale            String    @default("en")
+  timezone          String    @default("Africa/Lagos")
+  twoFactorEnabled  Boolean   @default(false)
+  deactivatedAt     DateTime?
+  deleteScheduledAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  sessions      Session[]
+  loginCodes    LoginCode[]
+  ownedStores   Store[]            @relation("StoreOwner")
+  memberships   StoreMember[]
+  subscription  Subscription?
+  invoices      Invoice[]
+  notifications NotificationPref[]
+  pushSubs      PushSubscription[]
+  auditLogs     AuditLog[]
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  userAgent  String?
+  ip         String?
+  location   String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model LoginCode {
+  id        String       @id @default(cuid())
+  userId    String?
+  target    String // email address or phone number in E.164
+  channel   LoginChannel
+  codeHash  String
+  attempts  Int          @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([target, createdAt])
+}
+
+model Subscription {
+  id                String             @id @default(cuid())
+  userId            String             @unique
+  plan              Plan               @default(STARTER)
+  interval          BillingInterval    @default(MONTHLY)
+  status            SubscriptionStatus @default(ACTIVE)
+  paystackCustomer  String?
+  paystackSubCode   String?            @unique
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean            @default(false)
+  graceUntil        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Invoice {
+  id          String        @id @default(cuid())
+  userId      String
+  reference   String        @unique
+  description String
+  amount      Int
+  currency    String        @db.VarChar(3)
+  status      InvoiceStatus
+  paidAt      DateTime?
+  pdfUrl      String?
+  createdAt   DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model NotificationPref {
+  id       String            @id @default(cuid())
+  userId   String
+  event    NotificationEvent
+  email    Boolean           @default(true)
+  push     Boolean           @default(false)
+  whatsapp Boolean           @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, event])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── Stores ─────────────────────────────
+
+model Store {
+  id               String        @id @default(cuid())
+  ownerId          String
+  name             String
+  slug             String        @unique
+  category         StoreCategory
+  templateId       String
+  status           StoreStatus   @default(ACTIVE)
+  country          String        @db.VarChar(2)
+  currency         String        @db.VarChar(3)
+  whatsapp         String? // E.164
+  description      String?
+  supportEmail     String?
+  address          String?
+  logoUrl          String?
+  orderPrefix      String        @default("SC") @db.VarChar(4)
+  nextOrderNumber  Int           @default(1001)
+  returnPolicy     ReturnPolicy  @default(EXCHANGE_7_DAYS)
+  returnPolicyText String?
+  timezone         String        @default("Africa/Lagos")
+  closedMode       ClosedMode    @default(ACCEPT_ORDERS)
+  freeDeliveryMin  Int? // null = no free-delivery threshold
+  // Theme settings from "Customise store": accent colour, font, banner, sections, links…
+  theme            Json          @default("{}")
+  currencyLockedAt DateTime? // set at first sale; country/currency can't change after
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  owner          User             @relation("StoreOwner", fields: [ownerId], references: [id])
+  members        StoreMember[]
+  invites        StoreInvite[]
+  hours          OpeningHours[]
+  closedPeriods  ClosedPeriod[]
+  categories     Category[]
+  products       Product[]
+  zones          DeliveryZone[]
+  customers      Customer[]
+  orders         Order[]
+  payments       Payment[]
+  paymentSetting PaymentSettings?
+  payouts        Payout[]
+  domains        Domain[]
+  bioPage        BioPage?
+  auditLogs      AuditLog[]
+
+  @@index([ownerId])
+}
+
+model StoreMember {
+  id        String     @id @default(cuid())
+  storeId   String
+  userId    String
+  role      MemberRole
+  createdAt DateTime   @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, userId])
+  @@index([userId])
+}
+
+model StoreInvite {
+  id         String     @id @default(cuid())
+  storeId    String
+  email      String
+  role       MemberRole
+  tokenHash  String     @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+model OpeningHours {
+  id       String  @id @default(cuid())
+  storeId  String
+  weekday  Int // 0 = Monday … 6 = Sunday
+  isOpen   Boolean @default(true)
+  opensAt  String  @default("09:00") @db.VarChar(5)
+  closesAt String  @default("19:00") @db.VarChar(5)
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, weekday])
+}
+
+model ClosedPeriod {
+  id       String   @id @default(cuid())
+  storeId  String
+  startsOn DateTime @db.Date
+  endsOn   DateTime @db.Date
+  reason   String
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, startsOn])
+}
+
+// ───────────────────────────── Catalogue ─────────────────────────────
+
+model Category {
+  id       String @id @default(cuid())
+  storeId  String
+  name     String
+  slug     String
+  position Int    @default(0)
+
+  store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@unique([storeId, slug])
+}
+
+model Product {
+  id             String        @id @default(cuid())
+  storeId        String
+  categoryId     String?
+  name           String
+  slug           String
+  description    String?
+  price          Int
+  compareAtPrice Int?
+  status         ProductStatus @default(ACTIVE)
+  trackStock     Boolean       @default(true)
+  stock          Int           @default(0) // used when the product has no variants
+  position       Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  store        Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category     Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  images       ProductImage[]
+  optionGroups OptionGroup[]
+  variants     Variant[]
+  orderItems   OrderItem[]
+
+  @@unique([storeId, slug])
+  @@index([storeId, status])
+}
+
+model ProductImage {
+  id        String          @id @default(cuid())
+  productId String
+  provider  StorageProvider
+  key       String // Cloudinary public_id or R2 object key
+  url       String
+  width     Int?
+  height    Int?
+  alt       String?
+  position  Int             @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+/// "Size", "Shade", "Colour", "Length", "Storage", "Portion"…
+model OptionGroup {
+  id        String @id @default(cuid())
+  productId String
+  name      String
+  position  Int    @default(0)
+
+  product Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  values  OptionValue[]
+
+  @@unique([productId, name])
+}
+
+model OptionValue {
+  id       String @id @default(cuid())
+  groupId  String
+  value    String
+  position Int    @default(0)
+
+  group OptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, value])
+}
+
+/// One sellable combination, e.g. { "Size": "M", "Colour": "Red" }.
+model Variant {
+  id        String  @id @default(cuid())
+  productId String
+  key       String // stable key built from the sorted options, e.g. "colour=red|size=m"
+  options   Json
+  sku       String?
+  price     Int? // null = use the product price
+  stock     Int     @default(0)
+  active    Boolean @default(true)
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@unique([productId, key])
+}
+
+model DeliveryZone {
+  id       String  @id @default(cuid())
+  storeId  String
+  name     String
+  fee      Int
+  isPickup Boolean @default(false)
+  active   Boolean @default(true)
+  position Int     @default(0)
+
+  store  Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([storeId])
+}
+
+// ───────────────────────────── Orders ─────────────────────────────
+
+model Customer {
+  id        String   @id @default(cuid())
+  storeId   String
+  name      String
+  phone     String // E.164
+  email     String?
+  createdAt DateTime @default(now())
+
+  store  Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@unique([storeId, phone])
+}
+
+model Order {
+  id               String        @id @default(cuid())
+  storeId          String
+  number           Int
+  reference        String        @unique // e.g. "AS-1043"
+  customerId       String
+  status           OrderStatus   @default(AWAITING_PAYMENT)
+  paymentMethod    PaymentMethod
+  source           OrderSource   @default(STORE)
+  sourceRef        String? // e.g. "whatsapp_status", "instagram_bio"
+  currency         String        @db.VarChar(3)
+  subtotal         Int
+  deliveryFee      Int
+  discount         Int           @default(0)
+  total            Int
+  deliveryZoneId   String?
+  deliveryZoneName String
+  address          String?
+  note             String?
+  holdExpiresAt    DateTime? // bank transfers: stock is held until this time
+  paidAt           DateTime?
+  packedAt         DateTime?
+  shippedAt        DateTime?
+  deliveredAt      DateTime?
+  cancelledAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  store        Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customer     Customer         @relation(fields: [customerId], references: [id])
+  deliveryZone DeliveryZone?    @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+  payments     Payment[]
+  receipts     PaymentReceipt[]
+  shipment     Shipment?
+
+  @@unique([storeId, number])
+  @@index([storeId, status, createdAt])
+  @@index([status, holdExpiresAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String?
+  variantId String?
+  name      String
+  options   Json    @default("{}")
+  imageUrl  String?
+  unitPrice Int
+  quantity  Int
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+model PaymentReceipt {
+  id         String          @id @default(cuid())
+  orderId    String
+  imageUrl   String
+  decision   ReceiptDecision @default(PENDING)
+  reviewedBy String?
+  reviewedAt DateTime?
+  createdAt  DateTime        @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model Shipment {
+  id        String     @id @default(cuid())
+  orderId   String     @unique
+  method    ShipMethod
+  carrier   String?
+  contact   String?
+  tracking  String?
+  shippedAt DateTime   @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+// ───────────────────────────── Money ─────────────────────────────
+
+model PaymentSettings {
+  id                String      @id @default(cuid())
+  storeId           String      @unique
+  mode              PaymentMode @default(MANUAL)
+  // Own Paystack
+  paystackPublicKey String?
+  paystackSecretEnc String? // AES-256-GCM, never returned to the browser
+  keysVerifiedAt    DateTime?
+  // SabiCart Pay (Paystack subaccount)
+  subaccountCode    String?     @unique
+  bankCode          String?
+  bankName          String?
+  accountNumber     String?
+  accountName       String?
+  bankVerifiedAt    DateTime?
+  // Manual (bank transfer / WhatsApp)
+  manualBank        Json? // country-specific fields: sort code, routing number…
+  whatsappOrders    Boolean     @default(true)
+  updatedAt         DateTime    @updatedAt
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  storeId     String
+  orderId     String?
+  mode        PaymentMode
+  reference   String        @unique
+  amount      Int
+  currency    String        @db.VarChar(3)
+  status      PaymentStatus @default(PENDING)
+  platformFee Int           @default(0)
+  providerFee Int?
+  channel     String? // card, bank, ussd, google_pay…
+  raw         Json?
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+
+  store Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([storeId, createdAt])
+}
+
+model Payout {
+  id           String       @id @default(cuid())
+  storeId      String
+  reference    String       @unique
+  amount       Int
+  currency     String       @db.VarChar(3)
+  status       PayoutStatus @default(PENDING)
+  bankName     String?
+  accountLast4 String?      @db.VarChar(4)
+  orderCount   Int          @default(0)
+  settledAt    DateTime?
+  createdAt    DateTime     @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+}
+
+// ───────────────────────────── Domains & link in bio ─────────────────────────────
+
+model Domain {
+  id            String       @id @default(cuid())
+  storeId       String
+  hostname      String       @unique
+  isPrimary     Boolean      @default(false)
+  status        DomainStatus @default(PENDING)
+  verification  Json? // DNS records Vercel asks for
+  verifiedAt    DateTime?
+  lastCheckedAt DateTime?
+  createdAt     DateTime     @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+model BioPage {
+  id           String   @id @default(cuid())
+  storeId      String   @unique
+  about        String?
+  announcement String?
+  showBrands   Boolean  @default(true)
+  featuredIds  String[] // product ids, max 6
+  views        Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  store Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  links BioLink[]
+}
+
+model BioLink {
+  id        String      @id @default(cuid())
+  bioPageId String
+  type      BioLinkType
+  label     String
+  url       String
+  position  Int         @default(0)
+  clicks    Int         @default(0)
+
+  bioPage BioPage @relation(fields: [bioPageId], references: [id], onDelete: Cascade)
+
+  @@index([bioPageId])
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  feature   String // "ai_studio", "automations", "pos", "instagram", …
+  contact   String
+  userId    String?
+  storeId   String?
+  createdAt DateTime @default(now())
+
+  @@unique([feature, contact])
+}
+
+/// Every incoming Paystack (or other provider) event, so each is processed exactly once.
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  provider    String
+  eventId     String
+  type        String
+  payload     Json
+  processedAt DateTime?
+  error       String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([provider, eventId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  storeId   String?
+  userId    String?
+  action    String
+  target    String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  store Store? @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user  User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([storeId, createdAt])
+}

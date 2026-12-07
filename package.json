@@ -1,0 +1,37 @@
+{
+  "name": "sabicart",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@sabicart/web",
+    "dev:api": "turbo run dev --filter=@sabicart/api",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "db:generate": "pnpm --filter @sabicart/db generate",
+    "db:migrate": "pnpm --filter @sabicart/db migrate:dev",
+    "db:deploy": "pnpm --filter @sabicart/db migrate:deploy",
+    "db:seed": "pnpm --filter @sabicart/db seed",
+    "db:studio": "pnpm --filter @sabicart/db studio"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "turbo": "2.11.14",
+    "typescript": "5.9.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@biomejs/biome",
+      "prisma",
+      "@prisma/engines",
+      "esbuild",
+      "sharp",
+      "@nestjs/core"
+    ]
+  }
+}
