@@ -14,7 +14,7 @@ export default function Home() {
         </p>
         <div className="flex flex-wrap gap-3">
           <a
-            href="/onboarding"
+            href="/login"
             className="rounded-button bg-emerald px-6 py-3 font-bold text-white transition hover:bg-emerald-hover"
           >
             Create free store

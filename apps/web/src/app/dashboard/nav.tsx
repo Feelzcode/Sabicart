@@ -1,0 +1,70 @@
+"use client";
+
+import { cn } from "@sabicart/ui";
+import { usePathname } from "next/navigation";
+
+const ITEMS = [
+  ["/dashboard", "Overview", "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"],
+  ["/dashboard/orders", "Orders", "M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6M9 12h6"],
+  ["/dashboard/products", "Products", "M3 7.5 12 3l9 4.5v9L12 21l-9-4.5ZM3 7.5l9 4.5 9-4.5M12 12v9"],
+  [
+    "/dashboard/settings",
+    "Settings",
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.3 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1L11 21h4l.3-2.6c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4Z",
+  ],
+] as const;
+
+export function DashNav({ mobile = false }: { mobile?: boolean }) {
+  const path = usePathname();
+  const active = (href: string) => (href === "/dashboard" ? path === href : path.startsWith(href));
+  if (mobile)
+    return (
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        {ITEMS.map(([href, label, d]) => (
+          <a
+            key={href}
+            href={href}
+            className={cn(
+              "flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold",
+              active(href) ? "text-emerald-deep" : "text-muted",
+            )}
+          >
+            <Icon d={d} />
+            {label}
+          </a>
+        ))}
+      </nav>
+    );
+  return (
+    <nav className="grid gap-1">
+      {ITEMS.map(([href, label, d]) => (
+        <a
+          key={href}
+          href={href}
+          className={cn(
+            "flex items-center gap-3 rounded-button px-3 py-2.5 text-[15px] font-semibold transition",
+            active(href) ? "bg-navy-select text-ink" : "text-muted hover:bg-sub hover:text-ink",
+          )}
+        >
+          <Icon d={d} />
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+const Icon = ({ d }: { d: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    className="size-5"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.7"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d={d} />
+  </svg>
+);

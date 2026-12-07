@@ -18,6 +18,7 @@
         "R2_*",
         "PAYSTACK_*",
         "RESEND_*",
+        "EMAIL_*",
         "GOOGLE_*",
         "ENCRYPTION_KEY",
         "AUTH_SECRET",

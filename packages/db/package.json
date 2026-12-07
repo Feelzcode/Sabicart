@@ -13,7 +13,8 @@
     "seed": "tsx src/seed.ts",
     "studio": "prisma studio",
     "validate": "prisma validate",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "push": "prisma db push"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",

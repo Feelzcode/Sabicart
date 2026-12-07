@@ -57,8 +57,28 @@ Never commit `.env`. Production values live in Vercel → Project → Settings �
 
 ## Deploying the web app on Vercel
 
-1. Import the GitHub repository in Vercel.
-2. **Root Directory:** `apps/web`. Vercel detects Next.js and pnpm; Turborepo builds the shared packages first.
-3. Add the environment variables from `.env.example` (at least `DATABASE_URL`, `DIRECT_URL`, `APP_URL`, `APP_ROOT_DOMAIN`, `AUTH_SECRET`).
-4. Domains: add `sabicart.ng` and the wildcard `*.sabicart.ng` so every store subdomain reaches the app.
-5. Run `pnpm db:deploy` (with `DIRECT_URL` set) to apply database migrations.
+1. Import `Feelzcode/Sabicart` in Vercel. Set **Root Directory** to `apps/web`. Leave the build and install commands empty: `apps/web/vercel.json` sets them.
+2. Add the environment variables below (Settings → Environment Variables, for Production and Preview).
+3. Deploy. Each build runs `prisma migrate deploy` first, so the database tables are created or updated automatically.
+4. Check `https://<your-app>/api/health?db=1` returns `"db":"ok"`.
+5. When the domain is ready: add `sabicart.ng` and the wildcard `*.sabicart.ng` in Vercel → Domains, then set `APP_URL=https://sabicart.ng` and `APP_ROOT_DOMAIN=sabicart.ng`. Until then stores open at `<APP_URL>/s/<store-link>`.
+
+| Variable                                                  | Needed                 | Where to get it                                                                                                                                                          |
+| --------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                                            | Yes                    | Neon → Connect → **pooled** connection string                                                                                                                            |
+| `DIRECT_URL`                                              | Yes                    | Neon → Connect → turn off "Connection pooling" → direct string (used for migrations)                                                                                     |
+| `DB_DRIVER`                                               | Yes                    | `neon`                                                                                                                                                                   |
+| `APP_URL`                                                 | Yes                    | Your Vercel URL for now, e.g. `https://sabicart.vercel.app` (no trailing slash)                                                                                          |
+| `APP_ROOT_DOMAIN`                                         | Yes                    | Same host without `https://`, e.g. `sabicart.vercel.app`. Later `sabicart.ng`                                                                                            |
+| `AUTH_SECRET`                                             | Yes                    | `openssl rand -base64 48`                                                                                                                                                |
+| `ENCRYPTION_KEY`                                          | Yes                    | `openssl rand -base64 32` (exactly 32 bytes). Never change it once sellers have saved Paystack keys                                                                      |
+| `RESEND_API_KEY`                                          | Yes                    | resend.com → API Keys. Login codes are emailed with it                                                                                                                   |
+| `EMAIL_FROM`                                              | Yes                    | e.g. `SabiCart <hello@sabicart.ng>` after verifying the domain in Resend. Before that, `SabiCart <onboarding@resend.dev>` only delivers to your own Resend account email |
+| `PAYSTACK_SECRET_KEY`                                     | Recommended            | Paystack → Settings → API Keys. Bank list and the free account-name check                                                                                                |
+| `PAYSTACK_PUBLIC_KEY`                                     | Recommended            | Same page                                                                                                                                                                |
+| `GOOGLE_CLIENT_ID`                                        | Optional               | Google Cloud → APIs & Services → Credentials → OAuth client (Web). Redirect URI: `<APP_URL>/api/auth/google/callback`. The Google button only shows when both are set    |
+| `GOOGLE_CLIENT_SECRET`                                    | Optional               | Same place                                                                                                                                                               |
+| `STORAGE_DRIVER`, `CLOUDINARY_*`                          | Later (products step)  | cloudinary.com → Dashboard                                                                                                                                               |
+| `R2_*`                                                    | Later                  | Cloudflare → R2                                                                                                                                                          |
+| `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` | Later (custom domains) | Vercel → Account → Tokens; Project → Settings                                                                                                                            |
+| `API_BASE_URL`                                            | Leave empty            | Only set when switching to the NestJS API                                                                                                                                |

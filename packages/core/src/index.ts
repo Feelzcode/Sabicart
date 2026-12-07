@@ -1,6 +1,7 @@
 export * from "./countries";
 export * from "./hours";
 export * from "./money";
+export * from "./names";
 export * from "./orders";
 export * from "./plans";
 export * from "./slug";

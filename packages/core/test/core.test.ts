@@ -17,6 +17,7 @@ import {
   validateStoreSlug,
   variantKey,
 } from "../src";
+import { namesMatch } from "../src/names";
 
 describe("money", () => {
   it("formats naira without decimals", () => {
@@ -147,5 +148,17 @@ describe("tenant", () => {
       kind: "subdomain",
       slug: "asa-atelier",
     });
+  });
+});
+
+describe("namesMatch", () => {
+  it("allows order changes and short forms", () => {
+    expect(namesMatch("Tolu Adebayo", "ADEBAYO TOLULOPE")).toBe(true);
+    expect(namesMatch("Àṣà Ọlá", "ASA OLA ENTERPRISES")).toBe(true);
+  });
+  it("rejects a different person or a single name", () => {
+    expect(namesMatch("Tolu Adebayo", "OKONKWO CHINEDU")).toBe(false);
+    expect(namesMatch("Tolu", "ADEBAYO TOLULOPE")).toBe(false);
+    expect(namesMatch("Tolu Adebayo", "ADEBAYO")).toBe(false);
   });
 });
