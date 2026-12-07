@@ -9,7 +9,7 @@
   "scripts": {
     "generate": "prisma generate",
     "migrate:dev": "prisma migrate dev",
-    "migrate:deploy": "prisma migrate deploy",
+    "migrate:deploy": "node scripts/require-db-url.mjs && prisma migrate deploy",
     "seed": "tsx src/seed.ts",
     "studio": "prisma studio",
     "validate": "prisma validate",
