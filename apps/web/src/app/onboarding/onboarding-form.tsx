@@ -64,6 +64,13 @@ export function OnboardingForm({
   const [pk, setPk] = useState("");
   const [sk, setSk] = useState("");
 
+  // Store name typed on the homepage
+  useEffect(() => {
+    try {
+      const n = localStorage.getItem("sc_store_name");
+      if (n) setStoreName(n);
+    } catch {}
+  }, []);
   useEffect(() => {
     if (!slugEdited) setSlug(slugify(storeName));
   }, [storeName, slugEdited]);

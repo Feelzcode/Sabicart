@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sage Studio – SabiCart Template</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, airy, Instagram-native boutique
+   IDEA: the shop is the brand's Instagram profile: grid of looks, tap a look, pay
+   PICTURE: the client's sunlit linen photography, full-bleed on product pages
+   COLOUR and TYPE: white, warm stone #F4F1EC, sage #8FA88A for action, near-black ink; Inter, uppercase product names
+   LAYOUT: profile header, 2-column feed (3-4 on desktop), product sheet, one-page checkout, bottom tab bar on phones */
+:root{color-scheme:light;--bg:#fff;--stone:#F4F1EC;--ink:#161616;--mut:#6F6F6F;--line:#E7E4DE;--sage:#8FA88A;--sageD:#6F8A6A;--sageL:#E4EBE2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+img{display:block;max-width:100%}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sageD);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.price,.nowrap{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.note{background:var(--sageL);color:#3F5A3B;text-align:center;font-size:12.5px;padding:7px 14px}
+header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{height:60px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font-weight:800;letter-spacing:.08em;font-size:18px;text-decoration:none;color:var(--ink)}
+.hic{display:flex;gap:4px}.ib{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;position:relative}.ib:hover{background:var(--stone)}.ib svg{width:22px;height:22px}
+.ib b{position:absolute;top:5px;right:3px;background:var(--sage);color:#fff;font-size:10.5px;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center}
+.tabbar{display:none}
+@media(max-width:700px){.tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:35;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button,.tabbar a{height:58px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--mut);text-decoration:none;position:relative}.tabbar svg{width:23px;height:23px}.tabbar .on{color:var(--ink)}
+.tabbar b{position:absolute;top:6px;left:54%;background:var(--sage);color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center}
+body{padding-bottom:64px}header .hic{display:none}}
+</style>
+<div class="note">SabiCart template preview · sample brand and products · no real payments</div>
+<header><div class="wrap"><a class="logo" href="#home">SAGE STUDIO</a><div class="hic">
+<button class="ib" data-open="search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+<button class="ib" data-open="bag" aria-label="Bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h2l2.2 11h11.3L21 7H6"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><b class="bc">0</b></button></div></div></header>
+
+<main id="app"></main>
+
+<nav class="tabbar" aria-label="App"><a href="#home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Shop</a>
+<button data-open="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Search</button>
+<button data-open="bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h2l2.2 11h11.3L21 7H6"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><b class="bc">0</b>Bag</button>
+<a href="https://wa.me/2348160486223"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/></svg>Help</a></nav>
+
+<style>
+.prof{padding:22px 0 8px}
+.ph{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:center}
+.av{width:clamp(78px,12vw,128px);aspect-ratio:1;border-radius:50%;padding:3px;background:conic-gradient(var(--sage),#D9C7A7,var(--sage))}.av img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;border-radius:50%;border:3px solid #fff}
+.prof h1{font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:.06em}
+.bio{color:#3E3E3E;font-size:15px;margin:6px 0 12px;max-width:52ch}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--stone);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none}.pill.pri{background:var(--sage);color:#fff}
+.hl{display:flex;gap:16px;overflow-x:auto;padding:18px 0 6px;scrollbar-width:none}.hl::-webkit-scrollbar{display:none}
+.hl button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;flex:none}.hl span.c{width:66px;height:66px;border-radius:50%;padding:2px;border:1.5px solid var(--line)}.hl span.c img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;border-radius:50%}
+.hl button[aria-pressed=true] span.c{border-color:var(--sage);border-width:2.5px}
+.tabs2{display:flex;border-top:1px solid var(--line);margin-top:10px}.tabs2 button{flex:1;height:48px;border:0;background:none;border-top:2px solid transparent;margin-top:-1px;font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--mut)}.tabs2 button[aria-pressed=true]{border-top-color:var(--ink);color:var(--ink)}
+.feed{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,18px);padding:6px 0 48px}
+@media(max-width:900px){.feed{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.feed{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.post{border:0;background:none;padding:0;text-align:left}
+.post .im{aspect-ratio:4/5;overflow:hidden;border-radius:4px;background:var(--stone);position:relative}.post img{width:100%;height:100%;object-fit:cover;transition:transform .5s}.post:hover img{transform:scale(1.03)}
+.post .pt{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.92);font-size:12px;font-weight:700;padding:4px 9px;border-radius:12px}
+.post .meta{display:flex;justify-content:space-between;align-items:center;padding:7px 2px 0;font-size:12.5px;color:var(--mut)}.post .meta span{display:flex;gap:6px;align-items:center}.post .meta i{width:18px;height:18px;border-radius:50%;background:url(img/shirt-dress-sm.webp) 50% 12%/cover}
+.post h3{font-size:13.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;margin-top:3px}
+</style>
+
+<style>
+.pd{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(20px,4vw,56px);padding:clamp(0px,2vw,28px) 0 64px;align-items:start}
+.gal{position:relative;background:var(--stone);border-radius:6px;overflow:hidden}
+.gt{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:4/5}.gt::-webkit-scrollbar{display:none}.gt>div{flex:0 0 100%;scroll-snap-align:start;overflow:hidden}.gt img{width:100%;height:100%;object-fit:cover}.gt .z img{transform:scale(2.1);transform-origin:50% 42%}
+.gtop{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}.gtop button{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}.gtop svg{width:20px;height:20px}.gtop div{display:flex;gap:8px}
+.dots{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:6px}.dots button{width:30px;height:24px;border:0;background:none;display:grid;place-items:center}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6)}.dots .on i{background:#fff}
+.info h1{font-size:clamp(20px,2.4vw,26px);font-weight:800;letter-spacing:.03em;text-transform:uppercase;display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+.info .pr{font-weight:700}
+.info .ds{color:#444;font-size:15px;margin:10px 0 4px}
+.stk{font-size:13px;font-weight:600;color:var(--sageD)}.stk.low{color:#B4572E}
+.lb{font-weight:700;font-size:14.5px;margin:20px 0 9px;display:flex;justify-content:space-between}.lb span{font-weight:400;color:var(--mut)}
+.cols{display:flex;gap:12px;flex-wrap:wrap}.cdot{width:38px;height:38px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);outline:2px solid transparent;outline-offset:3px}.cdot[aria-pressed=true]{outline-color:var(--ink)}
+.szs{display:flex;gap:10px;flex-wrap:wrap}.sz{min-width:48px;height:48px;padding:0 12px;border-radius:24px;border:1px solid #D5D2CC;background:#fff;font-weight:500}.sz[aria-pressed=true]{background:var(--sage);border-color:var(--sage);color:#fff;font-weight:700}
+.act{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;margin-top:22px}
+.qty{display:inline-flex;align-items:center;border:1px solid #D5D2CC;border-radius:10px;height:52px}.qty button{width:44px;height:100%;border:0;background:none;font-size:20px}.qty output{width:30px;text-align:center;font-weight:600}
+.btn{height:52px;border-radius:10px;border:0;background:var(--sage);color:#fff;font-weight:700;font-size:15.5px}.btn:hover{background:var(--sageD)}.btn.out{background:#fff;border:1.5px solid var(--ink);color:var(--ink)}
+.buyn{width:100%;margin-top:10px}
+.err{color:#B4572E;font-size:13.5px;font-weight:600;min-height:20px;margin-top:8px}
+.det{margin-top:18px;border-top:1px solid var(--line)}.det details{border-bottom:1px solid var(--line);padding:13px 0}.det summary{list-style:none;cursor:pointer;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between}.det summary::after{content:"+";color:var(--mut);font-weight:400}.det details[open] summary::after{content:"–"}.det p{margin:8px 0 0;color:#555;font-size:14.5px}
+.rel h2{font-size:15px;font-weight:800;letter-spacing:.06em;margin:8px 0 12px}
+@media(max-width:760px){.pd{grid-template-columns:1fr;padding-top:0}.gal{margin:0 calc(-1*max(4vw,16px));border-radius:0}}
+</style>
+
+<style>
+.ovl{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}.ovl.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:60;background:#fff;transition:transform .3s;display:flex;flex-direction:column}
+.bag{top:0;right:0;bottom:0;width:min(420px,100%);transform:translateX(100%)}.bag.on{transform:none}
+@media(max-width:700px){.bag{top:auto;left:0;width:100%;max-height:86vh;border-radius:20px 20px 0 0;transform:translateY(100%)}.bag.on{transform:none}}
+.sh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}.sh h2{font-size:17px;font-weight:800;letter-spacing:.06em}
+.sl{flex:1;overflow:auto;padding:4px 20px}.bi{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.bi img{width:64px;height:80px;object-fit:cover;border-radius:4px}.bi h4{margin:0;font-size:13.5px;text-transform:uppercase;letter-spacing:.03em}.bi small{display:block;color:var(--mut)}
+.bi .qty{height:36px;margin-top:6px}.bi .qty button{width:32px;font-size:17px}.rm{border:0;background:none;color:var(--mut);font-size:12.5px;text-decoration:underline;padding:6px 0}
+.sf{padding:16px 20px;border-top:1px solid var(--line)}.tt{display:flex;justify-content:space-between;font-weight:700;margin-bottom:12px}.emp{text-align:center;color:var(--mut);padding:48px 0}
+.srch{top:0;left:0;right:0;transform:translateY(-110%);padding:14px max(4vw,16px) 18px}.srch.on{transform:none}.srch input{width:100%;height:50px;border:1px solid var(--line);border-radius:12px;padding:0 16px;font-size:16px;background:var(--stone)}
+.sr{display:grid;gap:4px;margin-top:10px}.sr button{display:flex;gap:12px;align-items:center;border:0;background:none;text-align:left;padding:6px 0}.sr img{width:44px;height:55px;object-fit:cover;border-radius:4px}
+</style>
+
+<style>
+.co{padding:18px 0 72px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);align-items:start}
+.cotitle{display:flex;align-items:center;gap:8px;padding-top:12px}.cotitle h1{font-size:20px;font-weight:800;letter-spacing:.08em;flex:1;text-align:center;margin-right:44px}
+.box{border:1px solid var(--line);border-radius:12px;padding:16px}
+.osr{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.osr:last-child{border:0}.osr img{width:52px;height:64px;object-fit:cover;border-radius:4px}.osr b{font-size:13px;text-transform:uppercase;letter-spacing:.03em}.osr small{display:block;color:var(--mut)}
+.f{margin-bottom:12px}.f label{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px}.f input,.f select{width:100%;height:48px;border:1px solid #D5D2CC;border-radius:10px;padding:0 14px;background:#fff;font-size:16px}
+.ln{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}.ln.big{font-size:20px;font-weight:800;border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+.pms{display:flex;gap:8px;flex-wrap:wrap}.pmb{flex:1;min-width:100px;height:46px;border-radius:10px;border:1px solid #D5D2CC;background:#fff;font-weight:600;font-size:14px}.pmb[aria-pressed=true]{border-color:var(--sage);background:var(--sageL)}
+.secure{text-align:center;font-size:12.5px;color:var(--mut);margin-top:8px}
+@media(max-width:760px){.co{grid-template-columns:1fr}}
+.ok{text-align:center;padding:64px 0}.ok .c{width:80px;height:80px;border-radius:50%;background:var(--sageL);color:var(--sageD);display:grid;place-items:center;font-size:36px;margin:0 auto 18px}.ok h1{font-size:clamp(26px,4vw,38px);font-weight:800}.ok .box{max-width:440px;margin:20px auto;text-align:left}
+.proc{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:80;display:none;place-items:center}.proc.on{display:grid}.proc div{background:#fff;border-radius:18px;padding:26px 32px;text-align:center;width:min(310px,90%)}.spin{width:40px;height:40px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--sage);margin:0 auto 12px;animation:sp .9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+footer{background:var(--stone);padding:32px 0 40px;font-size:13.5px;color:#555}footer b{color:var(--ink);letter-spacing:.08em}footer a{color:var(--sageD)}
+</style>
+
+<div class="ovl" id="ovl"></div>
+<aside class="sheet bag" id="bag" aria-label="Shopping bag"><div class="sh"><h2>YOUR BAG</h2><button class="ib" data-close aria-label="Close">✕</button></div><div class="sl" id="bagList"></div><div class="sf" id="bagFoot"></div></aside>
+<div class="sheet srch" id="search"><input id="sq" placeholder="Search linen dresses, sets, bags…" aria-label="Search"><div class="sr" id="sres"></div></div>
+<div class="proc" id="proc"><div><div class="spin"></div><b>Confirming payment…</b><br><small style="color:var(--mut)">Template preview: nothing is charged</small></div></div>
+
+<footer><div class="wrap"><b>SAGE STUDIO</b><p>Easy linen for warm days, made in Lagos. Delivery to Lagos, Abuja, Port Harcourt and nationwide.</p><p style="margin:0">Sage Studio is a sample brand made to preview a <b style="letter-spacing:0">SabiCart</b> template. Photos are AI-generated samples. Built by Sabi Hustle · WhatsApp <a href="https://wa.me/2348160486223">+234 816 048 6223</a></p></div></footer>
+
+<script>
+{
+const N=n=>'₦'+n.toLocaleString('en-NG');
+const S=['S','M','L','XL'];
+const P=[
+ {id:'shirt-dress',name:'Smart Linen Dress',price:28500,cat:'Dresses',col:['Sage','#8FA88A'],fam:'dress',sizes:S,stock:6,desc:'Button-through linen shirt dress with a self-tie belt and long sleeves. Falls just below the knee.',mat:'100% washed linen. Light and breathable.',care:'Machine wash cold, line dry, warm iron.'},
+ {id:'jumpsuit',name:'Linen Jumpsuit',price:32000,cat:'Dresses',col:['Sage','#8FA88A'],fam:'jump',sizes:S,stock:4,desc:'Sleeveless V-neck jumpsuit with an elasticated waist and wide legs. Bag sold separately.',mat:'100% washed linen with side pockets.',care:'Machine wash cold, line dry.'},
+ {id:'trench-dress',name:'Linen Trench Dress',price:34500,cat:'Dresses',col:['Sand','#D8CBB5'],fam:'dress',sizes:S,stock:5,desc:'Double-breasted trench-style dress with notched lapels and a tie belt.',mat:'Linen-cotton blend with horn-effect buttons.',care:'Hand wash or gentle cycle, warm iron.'},
+ {id:'set-terracotta',name:'Linen Shirt Set',price:38000,cat:'Sets',col:['Terracotta','#B86A3E'],fam:'set',sizes:S,stock:7,desc:'Relaxed long-sleeve shirt with matching high-waist wide-leg trousers.',mat:'100% washed linen.',care:'Machine wash cold, line dry.'},
+ {id:'set-white',name:'Linen Vest Set',price:36000,cat:'Sets',col:['White','#F7F5F0'],fam:'set',sizes:S,stock:3,desc:'Tailored four-button waistcoat with pressed wide-leg trousers.',mat:'Mid-weight linen, fully lined vest.',care:'Dry clean or gentle cycle.'},
+ {id:'suit-black',name:'Linen Blazer Suit',price:52000,cat:'Sets',col:['Black','#1C1C1C'],fam:'set',sizes:S,stock:5,desc:'Single-button linen blazer with flap pockets and matching wide trousers. Top not included.',mat:'Linen-viscose blend, half-lined blazer.',care:'Dry clean recommended.'},
+ {id:'mini-tote',name:'Mini Leather Tote',price:24000,cat:'Bags',col:['Tan','#B07A4A'],fam:'bag',sizes:['One size'],stock:2,desc:'Structured mini tote in smooth tan leather, with a brass buckle strap.',mat:'Genuine leather. H 24cm · W 20cm · D 8cm.',care:'Wipe clean with a dry cloth.'}];
+const AREAS=[['Lagos',2500],['Abuja',4500],['Port Harcourt',4500],['Ibadan',4000],['Other states',6000],['Pickup – Lekki',0]];
+const img=(id,sm)=>`img/${id}${sm?'-sm':''}.webp`,byId=id=>P.find(p=>p.id==id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let bag=[];try{bag=JSON.parse(localStorage.getItem('sage-bag')||'[]').filter(b=>byId(b.id))}catch(e){}
+const save=()=>{try{localStorage.setItem('sage-bag',JSON.stringify(bag))}catch(e){};document.querySelectorAll('.bc').forEach(e=>e.textContent=bag.reduce((a,b)=>a+b.q,0))};
+const app=document.getElementById('app');let cat='All',view='shop',order=null;
+const post=p=>`<button class="post" data-go="p-${p.id}"><div class="im"><img src="${img(p.id,1)}" alt="${p.name}" loading="lazy"><span class="pt">${N(p.price)}</span></div><div class="meta"><span><i></i>sagestudio</span><span>♡</span></div><h3>${p.name}</h3></button>`;
+function home(){const list=P.filter(p=>cat=='All'||p.cat==cat);
+ app.innerHTML=`<div class="wrap"><section class="prof"><div class="ph"><div class="av"><img src="${img('shirt-dress',1)}" alt="Sage Studio"></div><div><h1>SAGE STUDIO</h1><p class="bio">Easy linen for warm days. Made in Lagos, delivered nationwide. Tap any look to shop it.</p><div class="pills"><button class="pill pri" data-go="p-shirt-dress">Shop new in</button><a class="pill" href="https://wa.me/2348160486223">Message</a></div></div></div>
+ <div class="hl">${['All','Dresses','Sets','Bags'].map(c=>{const f=c=='All'?P[1]:P.find(p=>p.cat==c);return `<button data-cat="${c}" aria-pressed="${c==cat}"><span class="c"><img src="${img(f.id,1)}" alt=""></span>${c}</button>`}).join('')}</div>
+ <div class="tabs2"><button aria-pressed="true">SHOP</button><button data-go="lookbook" aria-pressed="false">LOOKBOOK</button></div></section>
+ <div class="feed">${list.map(post).join('')}</div></div>`}
+function lookbook(){app.innerHTML=`<div class="wrap"><section class="prof"><div class="tabs2" style="margin-top:0"><button data-go="home" aria-pressed="false">SHOP</button><button aria-pressed="true">LOOKBOOK</button></div></section>
+ <div style="display:grid;gap:18px;max-width:560px;margin:0 auto 48px">${P.filter(p=>p.cat!='Bags').map(p=>`<article style="border:1px solid var(--line);border-radius:10px;overflow:hidden"><div style="display:flex;gap:10px;align-items:center;padding:10px 12px;font-weight:700;font-size:14px"><span style="width:30px;height:30px;border-radius:50%;background:url(${img('shirt-dress',1)}) 50% 12%/cover"></span>sagestudio</div><img src="${img(p.id)}" alt="${p.name}" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover"><div style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:14px"><b>${p.name}</b> · ${N(p.price)}</span><button class="btn" style="height:42px;padding:0 16px" data-go="p-${p.id}">Shop this look</button></div></article>`).join('')}</div></div>`}
+let sel;
+function product(p){sel={s:p.sizes.length==1?p.sizes[0]:null,q:1};
+ const fam=P.filter(x=>x.fam==p.fam);
+ const draw=()=>{app.innerHTML=`<div class="wrap"><section class="pd"><div class="gal"><div class="gt" id="gt"><div><img src="${img(p.id)}" alt="${p.name}"></div><div class="z"><img src="${img(p.id)}" alt="${p.name}, close-up of the fabric"></div></div>
+ <div class="gtop"><button data-go="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><div><button data-share aria-label="Copy link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg></button><button data-open="bag" aria-label="Bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h2l2.2 11h11.3L21 7H6"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg></button></div></div>
+ <div class="dots"><button class="on" data-sl="0" aria-label="Photo 1"><i></i></button><button data-sl="1" aria-label="Photo 2"><i></i></button></div></div>
+ <div class="info"><h1><span>${p.name}</span><span class="pr price">${N(p.price)}</span></h1><p class="ds">${p.desc}</p><div class="stk ${p.stock<=3?'low':''}">${p.stock<=3?'Only '+p.stock+' left':'In stock · ships in 1–3 days'}</div>
+ <div class="lb">Color <span>${p.col[0]}</span></div><div class="cols">${fam.map(x=>`<button class="cdot" ${x.id==p.id?'aria-pressed="true"':`data-go="p-${x.id}"`} aria-label="${x.col[0]}" title="${x.col[0]}" style="background:${x.col[1]}"></button>`).join('')}</div>
+ <div class="lb">Size <span>${sel.s||'Choose one'}</span></div><div class="szs">${p.sizes.map(s=>`<button class="sz" data-sz="${s}" aria-pressed="${s==sel.s}">${s}</button>`).join('')}</div>
+ <div class="act"><div class="qty"><button data-q="-1" aria-label="Less">−</button><output>${sel.q}</output><button data-q="1" aria-label="More">+</button></div><button class="btn" data-add>Add to Cart</button></div><button class="btn out buyn" data-buy>Buy now · ${N(p.price*sel.q)}</button><div class="err" id="err"></div>
+ <div class="det"><details open><summary>Product details</summary><p>${p.mat}</p></details><details><summary>Care instructions</summary><p>${p.care}</p></details><details><summary>Delivery & exchange</summary><p>Lagos 1–2 days, other cities 2–4 days. Exchange within 3 days if it doesn't fit.</p></details></div></div></section>
+ <section class="rel"><h2>YOU MAY ALSO LIKE</h2><div class="feed">${P.filter(x=>x.id!=p.id).slice(0,4).map(post).join('')}</div></section></div>`;
+ const g=document.getElementById('gt');g.addEventListener('scroll',()=>{const i=Math.round(g.scrollLeft/g.clientWidth);app.querySelectorAll('.dots button').forEach((b,j)=>b.classList.toggle('on',i==j))})};
+ draw();
+ app.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.sz){sel.s=t.dataset.sz;draw()}else if(t.dataset.q){sel.q=Math.max(1,Math.min(p.stock,sel.q+ +t.dataset.q));draw()}
+  else if(t.dataset.sl){const g=document.getElementById('gt');g.scrollTo({left:g.clientWidth*+t.dataset.sl,behavior:'smooth'})}
+  else if('share' in t.dataset){try{navigator.clipboard.writeText(location.href).then(()=>{t.title='Link copied'})}catch(x){}}
+  else if('add' in t.dataset||'buy' in t.dataset){if(!sel.s){document.getElementById('err').textContent='Please choose a size.';return}
+   const k=p.id+'|'+sel.s,f=bag.find(b=>b.k==k);if(f)f.q=Math.min(p.stock,f.q+sel.q);else bag.push({k,id:p.id,s:sel.s,q:sel.q});save();
+   if('buy' in t.dataset)location.hash='checkout';else open('bag')}
+  else if(t.dataset.open)open(t.dataset.open);else if(t.dataset.go)location.hash=t.dataset.go};
+}
+const sub=()=>bag.reduce((a,b)=>a+byId(b.id).price*b.q,0);
+function renderBag(){const L=document.getElementById('bagList'),F=document.getElementById('bagFoot');
+ if(!bag.length){L.innerHTML='<div class="emp">Your bag is empty.</div>';F.innerHTML='';return}
+ L.innerHTML=bag.map((b,i)=>{const p=byId(b.id);return `<div class="bi"><img src="${img(p.id,1)}" alt=""><div><h4>${p.name}</h4><small>${p.col[0]} · ${b.s}</small><div class="qty"><button data-bq="${i}|-1" aria-label="Less">−</button><output>${b.q}</output><button data-bq="${i}|1" aria-label="More">+</button></div></div><div style="text-align:right"><b class="price">${N(p.price*b.q)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`}).join('');
+ F.innerHTML=`<div class="tt"><span>Subtotal</span><span class="price">${N(sub())}</span></div><button class="btn" style="width:100%" data-go="checkout">Checkout</button>`}
+const ovl=document.getElementById('ovl');
+function open(w){if(w=='bag')renderBag();document.getElementById(w).classList.add('on');ovl.classList.add('on');if(w=='search'){sq.value='';sres.innerHTML='';sq.focus()}}
+function closeAll(){['bag','search'].forEach(i=>document.getElementById(i).classList.remove('on'));ovl.classList.remove('on')}
+function checkout(){if(!bag.length){location.hash='home';return}
+ let area=0,pm='Card',vals={};const keep=()=>['nm','em','ph','ad'].forEach(k=>{const e=document.getElementById(k);if(e)vals[k]=e.value}),put=()=>Object.entries(vals).forEach(([k,v])=>{const e=document.getElementById(k);if(e)e.value=v});
+ const draw=()=>{const fee=AREAS[area][1],tot=sub()+fee;
+ app.innerHTML=`<div class="wrap"><div class="cotitle"><button class="ib" data-go="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><h1>CHECKOUT</h1></div><form class="co" id="cf" novalidate>
+ <div><h2 style="font-size:16px;font-weight:800;margin:6px 0 10px">Order Summary</h2><div class="box">${bag.map(b=>{const p=byId(b.id);return `<div class="osr"><img src="${img(p.id,1)}" alt=""><div><b>${p.name} ×${b.q}</b><small>${p.col[0]} · ${b.s}</small></div><span class="price">${N(p.price*b.q)}</span></div>`}).join('')}</div>
+ <div class="box" style="margin-top:14px"><div class="ln"><span>Subtotal</span><span class="price">${N(sub())}</span></div><div class="ln"><span>${AREAS[area][0]} delivery</span><span class="price">${fee?N(fee):'Free'}</span></div><div class="ln big"><span>Total</span><span class="price">${N(tot)}</span></div></div></div>
+ <div><div class="f"><label for="nm">Full Name</label><input id="nm" autocomplete="name"></div><div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="email"></div><div class="f"><label for="ph">Phone (WhatsApp)</label><input id="ph" inputmode="tel" autocomplete="tel"></div>
+ <div class="f"><label for="ar">City Delivery</label><select id="ar">${AREAS.map((a,i)=>`<option value="${i}" ${i==area?'selected':''}>${a[0]} — ${a[1]?N(a[1]):'Free'}</option>`).join('')}</select></div>${fee?'<div class="f"><label for="ad">Delivery Address</label><input id="ad" autocomplete="street-address"></div>':''}
+ <div class="f"><label>Pay with</label><div class="pms">${['Card','Transfer','USSD'].map(m=>`<button type="button" class="pmb" data-pm="${m}" aria-pressed="${m==pm}">${m}</button>`).join('')}</div></div>
+ <div class="err" id="cerr"></div><button class="btn" type="submit" style="width:100%">Pay ${N(tot)} Now</button><p class="secure">On a live SabiCart this opens Paystack's secure checkout. In this preview nothing is charged.</p></div></form></div>`;return tot};
+ let tot=draw();
+ app.onchange=e=>{if(e.target.id=='ar'){keep();area=+e.target.value;tot=draw();put()}};
+ app.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.pm){keep();pm=t.dataset.pm;tot=draw();put()}else if(t.dataset.go)location.hash=t.dataset.go};
+ app.onsubmit=e=>{e.preventDefault();const g=i=>{const x=document.getElementById(i);return x?x.value.trim():null};
+  if(!g('nm')||!g('ph')||g('ad')===''){document.getElementById('cerr').textContent='Please add your name, phone'+(document.getElementById('ad')?' and address':'')+'.';return}
+  document.getElementById('proc').classList.add('on');
+  setTimeout(()=>{document.getElementById('proc').classList.remove('on');order={no:'SS-'+(10000+Math.floor(Math.random()*89999)),name:g('nm'),tot,area:AREAS[area][0],items:bag.map(b=>({...b}))};bag=[];save();location.hash='thank-you'},1600)}}
+function done(){if(!order){location.hash='home';return}
+ app.innerHTML=`<div class="wrap ok"><div class="c">✓</div><h1>Thank you, ${esc(order.name.split(' ')[0])}!</h1><p style="color:var(--mut)">Payment received (preview). Order <b>${order.no}</b></p><div class="box">${order.items.map(b=>{const p=byId(b.id);return `<div class="ln"><span>${p.name} ×${b.q} <small style="color:var(--mut)">${b.s}</small></span><span class="price">${N(p.price*b.q)}</span></div>`}).join('')}<div class="ln big"><span>Total paid</span><span class="price">${N(order.tot)}</span></div><p style="font-size:13.5px;color:var(--mut);margin:8px 0 0">Delivery: ${order.area}. On a live store the customer gets an email receipt and the seller sees the order instantly.</p></div><button class="btn out" style="padding:0 26px" data-go="home">Back to shop</button></div>`;
+ app.onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.go)location.hash=t.dataset.go}}
+function route(){closeAll();window.scrollTo(0,0);const h=location.hash.slice(1)||'home';app.onclick=app.onchange=app.onsubmit=null;
+ document.querySelector('.tabbar a').classList.toggle('on',h=='home');
+ if(h.startsWith('p-')&&byId(h.slice(2)))product(byId(h.slice(2)));else if(h=='checkout')checkout();else if(h=='thank-you')done();
+ else{if(h=='lookbook')lookbook();else home();app.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.cat){cat=t.dataset.cat;home()}else if(t.dataset.go)location.hash=t.dataset.go}}}
+const sq=document.getElementById('sq'),sres=document.getElementById('sres');
+sq.oninput=()=>{const q=sq.value.toLowerCase().trim();sres.innerHTML=q?P.filter(p=>(p.name+' '+p.cat+' '+p.col[0]+' '+p.desc).toLowerCase().includes(q)).map(p=>`<button data-go="p-${p.id}"><img src="${img(p.id,1)}" alt=""><span><b style="font-size:13px">${p.name.toUpperCase()}</b><br><small style="color:var(--mut)">${N(p.price)}</small></span></button>`).join('')||'<p style="color:var(--mut)">No match. Try “dress” or “set”.</p>':''};
+sres.onclick=e=>{const t=e.target.closest('button');if(t)location.hash=t.dataset.go};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-close]');if(!t||app.contains(t)&&t.dataset.open&&location.hash.startsWith('#p-'))return;if(t.dataset.close!==undefined)closeAll();else open(t.dataset.open)});
+ovl.onclick=closeAll;document.addEventListener('keydown',e=>{if(e.key=='Escape')closeAll()});
+document.getElementById('bag').onclick=e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.bq){const [i,d]=t.dataset.bq.split('|').map(Number),b=bag[i];b.q=Math.max(1,Math.min(byId(b.id).stock,b.q+d));save();renderBag()}
+ else if(t.dataset.rm){bag.splice(+t.dataset.rm,1);save();renderBag()}else if(t.dataset.go){closeAll();location.hash=t.dataset.go}};
+window.addEventListener('hashchange',route);save();route();
+}
+</script>
+</body></html>

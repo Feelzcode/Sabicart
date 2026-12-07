@@ -29,15 +29,17 @@ export function LoginForm({
   next,
   google,
   googleError,
+  initialEmail = "",
 }: {
   next: string;
   google: boolean;
   googleError: boolean;
+  initialEmail?: string;
 }) {
   const [sent, send, sending] = useActionState<CodeState, FormData>(requestCode, { ok: false });
   const [checked, check, checking] = useActionState<CodeState, FormData>(verifyCode, { ok: false });
   const [stage, setStage] = useState<"email" | "code">("email");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [wait, setWait] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
 

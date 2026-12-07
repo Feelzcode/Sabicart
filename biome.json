@@ -9,7 +9,9 @@
       "!**/generated",
       "!**/.turbo",
       "!**/next-env.d.ts",
-      "!apps/web/public"
+      "!apps/web/public",
+      "!apps/web/src/app/_home/content.ts",
+      "!apps/web/src/app/_home/home.css"
     ]
   },
   "formatter": {

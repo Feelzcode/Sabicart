@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: "Log in" };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; email?: string }>;
 }) {
-  const { next, error } = await searchParams;
+  const { next, error, email } = await searchParams;
   const user = await getCurrentUser();
   if (user) redirect((await getPrimaryStore(user.id)) ? safeNext(next) : "/onboarding");
   return (
@@ -21,7 +21,12 @@ export default async function LoginPage({
       <div className="flex flex-col px-6 py-6 sm:px-10">
         <Logo />
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <LoginForm next={next ?? ""} google={googleEnabled()} googleError={error === "google"} />
+          <LoginForm
+            next={next ?? ""}
+            google={googleEnabled()}
+            googleError={error === "google"}
+            initialEmail={email ?? ""}
+          />
         </div>
         <p className="text-center text-[13px] text-muted">
           Need help? WhatsApp us on{" "}
