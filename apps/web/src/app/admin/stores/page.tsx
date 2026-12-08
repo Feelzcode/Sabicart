@@ -1,13 +1,18 @@
 import { type CountryCode, formatMoney } from "@sabicart/core";
 import type { Prisma } from "@sabicart/db";
+import { TEMPLATES } from "@/lib/templates";
+import { requireAdmin } from "@/server/admin";
 import { getDb } from "@/server/db";
+import { DEMO_KITS } from "@/server/demo-kits";
 import { PageTitle, PlanBadge, StatusBadge, td, th } from "../ui";
+import { DemoForm } from "./demo-form";
 
 export default async function Stores({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string; plan?: string; status?: string }>;
 }) {
+  const admin = await requireAdmin();
   const { q = "", plan = "", status = "" } = await searchParams;
   const where: Prisma.StoreWhereInput = {
     AND: [
@@ -69,6 +74,11 @@ export default async function Stores({
   return (
     <>
       <PageTitle>All stores</PageTitle>
+      <DemoForm
+        email={admin.email}
+        kits={Object.entries(DEMO_KITS).map(([k, v]) => [k, v.label])}
+        templates={TEMPLATES.map((t) => [t.id, t.name])}
+      />
       <form className="mb-4 flex flex-wrap items-center gap-2">
         <input
           name="q"

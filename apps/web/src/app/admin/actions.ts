@@ -52,3 +52,32 @@ export async function setTemplate(
   });
   revalidatePath("/admin/templates");
 }
+
+/** Admin: create a demo store with sample products for any email. */
+export async function makeDemoStore(input: {
+  email: string;
+  storeName: string;
+  kit: string;
+  templateId: string;
+}): Promise<{ ok: true; slug: string; url: string } | { ok: false; error: string }> {
+  const admin = await requireAdmin();
+  const { createDemoStore } = await import("@/server/demo-store");
+  const { storeUrl } = await import("@/lib/store-url");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim()))
+    return { ok: false, error: "Add a valid email" };
+  try {
+    const r = await createDemoStore(input);
+    await getDb().auditLog.create({
+      data: {
+        userId: admin.id,
+        action: "admin.demo_store",
+        target: r.slug,
+        meta: { email: r.owner, kit: input.kit },
+      },
+    });
+    revalidatePath("/admin/stores");
+    return { ok: true, slug: r.slug, url: storeUrl(r.slug) };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+}
