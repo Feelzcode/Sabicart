@@ -31,9 +31,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
       ? null
       : u.includes("/image/upload/")
         ? u.replace("/image/upload/", "/image/upload/f_jpg,q_auto,c_fill,w_1200,h_630/")
-        : u.startsWith("/")
-          ? `${origin}${u}`
-          : u;
+        : u.startsWith("/templates/")
+          ? `${origin}/api/og?src=${encodeURIComponent(u)}`
+          : u.startsWith("/")
+            ? `${origin}${u}`
+            : u;
 
   const html = await renderStore(store.templateId, sc, {
     title: product ? `${product.n} · ${store.name}` : store.name,

@@ -6,7 +6,7 @@ import { makeDemoStore } from "../actions";
 
 export function DemoForm(p: { email: string; kits: [string, string][]; templates: [string, string][] }) {
   const [pending, start] = useTransition();
-  const [res, setRes] = useState<{ url?: string; error?: string } | null>(null);
+  const [res, setRes] = useState<{ url?: string; id?: string; mine?: boolean; error?: string } | null>(null);
   return (
     <details className="mb-4 rounded-card border border-line bg-surface p-4">
       <summary className="cursor-pointer font-bold">+ Create a demo store</summary>
@@ -27,11 +27,15 @@ export function DemoForm(p: { email: string; kits: [string, string][]; templates
               kit: String(f.get("kit")),
               templateId: String(f.get("tpl")),
             });
-            setRes(r.ok ? { url: r.url } : { error: r.error });
+            setRes(r.ok ? { url: r.url, id: r.id, mine: r.mine } : { error: r.error });
           });
         }}
       >
-        <Field label="Owner email" hint="They log in with this email to manage it" htmlFor="demail">
+        <Field
+          label="Owner email"
+          hint="Keep your own email to manage it straight from here"
+          htmlFor="demail"
+        >
           <Input id="demail" name="email" type="email" defaultValue={p.email} required />
         </Field>
         <Field label="Store name" htmlFor="dname">
@@ -66,6 +70,14 @@ export function DemoForm(p: { email: string; kits: [string, string][]; templates
               <a className="underline" href={res.url} target="_blank" rel="noopener">
                 {res.url}
               </a>
+              {res.id && res.mine ? (
+                <>
+                  {" · "}
+                  <a className="underline" href={`/dashboard/switch?store=${res.id}&to=/dashboard/products`}>
+                    Manage products
+                  </a>
+                </>
+              ) : null}
             </p>
           ) : null}
           {res?.error ? <p className="mt-3 text-sm font-semibold text-red-700">{res.error}</p> : null}

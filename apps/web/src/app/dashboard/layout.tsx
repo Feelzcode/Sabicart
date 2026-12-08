@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { LogoMark } from "@/components/logo";
 import { storeUrl } from "@/lib/store-url";
 import { isAdminEmail } from "@/server/admin";
-import { getPrimaryStore, requireUser } from "@/server/session";
+import { getMyStores, getPrimaryStore, requireUser } from "@/server/session";
 import { signOut } from "../login/actions";
 import { DashNav } from "./nav";
 
@@ -10,6 +10,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const user = await requireUser("/dashboard");
   const store = await getPrimaryStore(user.id);
   if (!store) redirect("/onboarding");
+  const stores = await getMyStores(user.id);
   const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase() || "S";
   return (
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
@@ -33,6 +34,25 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </a>
           </span>
         </div>
+        {stores.length > 1 ? (
+          <details className="-mt-2 mb-4 px-1 text-sm">
+            <summary className="cursor-pointer font-semibold text-muted">
+              Switch store ({stores.length})
+            </summary>
+            <div className="mt-2 grid gap-1">
+              {stores.map((s) => (
+                <a
+                  key={s.id}
+                  href={`/dashboard/switch?store=${s.id}`}
+                  aria-current={s.id === store.id}
+                  className="truncate rounded-lg px-2.5 py-2 font-semibold hover:bg-sub aria-[current=true]:bg-navy-select"
+                >
+                  {s.name}
+                </a>
+              ))}
+            </div>
+          </details>
+        ) : null}
         <DashNav />
         {isAdminEmail(user.email) ? (
           <a
@@ -57,7 +77,26 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </form>
         </div>
       </aside>
-      <div className="min-w-0 pb-24 lg:pb-0">{children}</div>
+      <div className="min-w-0 pb-24 lg:pb-0">
+        {stores.length > 1 ? (
+          <nav
+            className="flex gap-2 overflow-x-auto border-b border-line bg-surface px-4 py-2 lg:hidden"
+            aria-label="Your stores"
+          >
+            {stores.map((s) => (
+              <a
+                key={s.id}
+                href={`/dashboard/switch?store=${s.id}`}
+                aria-current={s.id === store.id}
+                className="flex-none rounded-full border border-line px-3 py-1 text-[13px] font-semibold aria-[current=true]:border-navy aria-[current=true]:bg-navy-select"
+              >
+                {s.name}
+              </a>
+            ))}
+          </nav>
+        ) : null}
+        {children}
+      </div>
       <DashNav mobile />
     </div>
   );

@@ -95,7 +95,10 @@ export async function renderStore(
     `<meta property="og:description" content="${esc(meta.description)}">`,
     `<meta property="og:url" content="${esc(meta.url)}">`,
     `<meta property="og:type" content="website">`,
-    meta.image ? `<meta property="og:image" content="${esc(meta.image)}">` : "",
+    meta.image
+      ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(meta.title)}"><meta name="twitter:image" content="${esc(meta.image)}">`
+      : "",
+    `<meta property="og:site_name" content="${esc(sc.store.name)}">`,
     `<meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}">`,
     `<link rel="canonical" href="${esc(meta.url)}">`,
     s.wa ? "" : `<style>a[href^="https://wa.me/0"]{display:none!important}</style>`,

@@ -72,10 +72,25 @@ export async function destroySession(): Promise<void> {
 }
 
 /** The first store the user owns or works in. */
+export const STORE_COOKIE = "sc_store";
+
+/** The store the seller is working on: the one they switched to, or their first store. */
 export async function getPrimaryStore(userId: string) {
-  return getDb().store.findFirst({
+  const access = { OR: [{ ownerId: userId }, { members: { some: { userId } } }] };
+  const picked = (await cookies()).get(STORE_COOKIE)?.value;
+  if (picked) {
+    const s = await getDb().store.findFirst({ where: { id: picked, ...access } });
+    if (s) return s;
+  }
+  return getDb().store.findFirst({ where: access, orderBy: { createdAt: "asc" } });
+}
+
+/** All stores a user can manage, for the store switcher. */
+export function getMyStores(userId: string) {
+  return getDb().store.findMany({
     where: { OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
     orderBy: { createdAt: "asc" },
+    select: { id: true, name: true, slug: true },
   });
 }
 

@@ -2,12 +2,14 @@ import { type CountryCode, formatMoney } from "@sabicart/core";
 import { notFound } from "next/navigation";
 import { storeUrl } from "@/lib/store-url";
 import { TEMPLATES } from "@/lib/templates";
+import { requireAdmin } from "@/server/admin";
 import { getDb } from "@/server/db";
 import { Box, PageTitle, PlanBadge, StatusBadge } from "../../ui";
 import { StoreActions } from "./store-actions";
 
 export default async function StoreDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const admin = await requireAdmin();
   const db = getDb();
   const s = await db.store.findUnique({
     where: { id },
@@ -43,11 +45,16 @@ export default async function StoreDetail({ params }: { params: Promise<{ id: st
     ["Plan", <PlanBadge key="p" plan={s.owner.subscription?.plan ?? "STARTER"} />],
     [
       "Getting paid",
-      pay?.mode === "SABI_PAY"
-        ? `SabiCart Pay${pay.accountName ? ` · ${pay.accountName}` : ""}${pay.bankVerifiedAt ? " ✓" : ""}`
-        : pay?.mode === "OWN_PAYSTACK"
-          ? "Own Paystack"
-          : "Bank transfer / WhatsApp",
+      [
+        pay?.onlineEnabled
+          ? pay.mode === "OWN_PAYSTACK"
+            ? "Own Paystack"
+            : `SabiCart Pay${pay.accountName ? ` · ${pay.accountName}` : ""}${pay.bankVerifiedAt ? " ✓" : ""}`
+          : null,
+        pay?.transferEnabled ? "Bank transfer" : null,
+      ]
+        .filter(Boolean)
+        .join(" + ") || "Not set up",
     ],
     ["Template", TEMPLATES.find((t) => t.id === s.templateId)?.name ?? s.templateId],
     ["Products / orders", `${s._count.products} / ${s._count.orders}`],
@@ -61,6 +68,27 @@ export default async function StoreDetail({ params }: { params: Promise<{ id: st
         ← All stores
       </a>
       <PageTitle right={<StatusBadge status={s.status} held={s.payoutsHeld} />}>{s.name}</PageTitle>
+      {s.ownerId === admin.id ? (
+        <a
+          href={`/dashboard/switch?store=${s.id}&to=/dashboard/products`}
+          className="mb-4 flex items-center justify-between gap-3 rounded-card bg-navy p-4 text-white"
+        >
+          <span>
+            <b className="block">This is your store</b>
+            <small className="text-slate-300">
+              Add or edit products, see orders and change payments in the seller dashboard.
+            </small>
+          </span>
+          <span className="flex-none rounded-button bg-emerald px-4 py-2 text-sm font-bold">
+            Manage store →
+          </span>
+        </a>
+      ) : (
+        <p className="mb-4 rounded-card border border-line bg-surface p-4 text-sm text-muted">
+          To add or edit products here, log in as <b className="text-ink">{s.owner.email}</b>. Admins can see
+          stores but don't edit a seller's products.
+        </p>
+      )}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Box
           title="Details"

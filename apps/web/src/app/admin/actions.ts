@@ -59,7 +59,9 @@ export async function makeDemoStore(input: {
   storeName: string;
   kit: string;
   templateId: string;
-}): Promise<{ ok: true; slug: string; url: string } | { ok: false; error: string }> {
+}): Promise<
+  { ok: true; slug: string; url: string; id: string; mine: boolean } | { ok: false; error: string }
+> {
   const admin = await requireAdmin();
   const { createDemoStore } = await import("@/server/demo-store");
   const { storeUrl } = await import("@/lib/store-url");
@@ -76,7 +78,13 @@ export async function makeDemoStore(input: {
       },
     });
     revalidatePath("/admin/stores");
-    return { ok: true, slug: r.slug, url: storeUrl(r.slug) };
+    return {
+      ok: true,
+      slug: r.slug,
+      url: storeUrl(r.slug),
+      id: r.id,
+      mine: r.owner === admin.email.toLowerCase(),
+    };
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }

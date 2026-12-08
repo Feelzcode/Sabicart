@@ -104,5 +104,5 @@ export async function createDemoStore(input: {
     }
     return s;
   });
-  return { slug: store.slug, owner: email };
+  return { slug: store.slug, id: store.id, owner: email };
 }
