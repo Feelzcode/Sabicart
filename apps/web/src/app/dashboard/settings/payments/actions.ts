@@ -3,11 +3,15 @@
 import { namesMatch } from "@sabicart/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { env } from "@/env";
 import { encrypt } from "@/server/crypto";
 import { getDb } from "@/server/db";
 import { planOfOwner } from "@/server/payments";
 import { checkSecretKey, paystackEnabled, resolveAccount } from "@/server/paystack";
 import { getPrimaryStore, requireUser } from "@/server/session";
+
+/** With a Paystack test key (demos), the payout name doesn't have to match the seller's name. */
+const testMode = () => Boolean(env().PAYSTACK_SECRET_KEY?.startsWith("sk_test_"));
 
 async function mine() {
   const user = await requireUser("/dashboard/settings/payments");
@@ -91,7 +95,7 @@ export async function savePayments(raw: PaymentsInput): Promise<{ ok: true } | {
       } catch {
         return { ok: false, error: "We couldn't find the payout account. Check the number and bank." };
       }
-      verified = namesMatch(`${user.firstName} ${user.lastName}`, accountName);
+      verified = testMode() || namesMatch(`${user.firstName} ${user.lastName}`, accountName);
       if (!verified)
         return {
           ok: false,
