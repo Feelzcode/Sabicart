@@ -15,7 +15,7 @@ export default async function Overview() {
   if (!store) redirect("/onboarding");
   const db = getDb();
   const [products, zones, pay] = await Promise.all([
-    db.product.count({ where: { storeId: store.id } }),
+    db.product.count({ where: { storeId: store.id, status: { not: "ARCHIVED" } } }),
     db.deliveryZone.findMany({ where: { storeId: store.id }, orderBy: { position: "asc" } }),
     db.paymentSettings.findUnique({ where: { storeId: store.id } }),
   ]);
@@ -42,7 +42,10 @@ export default async function Overview() {
     {
       done: products > 0,
       t: "Add your first product",
-      d: "Photos, price and options. Coming in the next update.",
+      d:
+        products > 0
+          ? `${products} product${products === 1 ? "" : "s"} added`
+          : "Photos, price, options and a short description.",
     },
     { done: false, t: "Share your link", d: "Post it on your WhatsApp Status and Instagram bio." },
   ];

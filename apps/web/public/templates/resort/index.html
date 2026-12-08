@@ -19,7 +19,12 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
 .price,.nowrap{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+.hsr{display:grid;place-items:center;width:40px;height:40px;color:inherit;margin-left:auto}.hsr svg{width:20px;height:20px}.hsr:hover{opacity:.7}
+.sfb{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:-8px 0 20px}.sfc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}.sfc button{flex:none;border:1px solid var(--line);background:transparent;padding:8px 14px;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:inherit;transition:background .2s,color .2s}.sfc button:hover{border-color:currentColor}.sfc button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sfs{position:relative;width:min(300px,100%)}.sfs svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;opacity:.6}.sfs input{width:100%;height:42px;border:1px solid var(--line);background:transparent;padding:0 12px 0 38px;color:inherit;font:inherit;font-size:14px}.sfs input:focus{outline:none;border-color:var(--ink)}
+.sfe{grid-column:1/-1;text-align:center;color:var(--mut);padding:30px 0}.sfe button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline}
+@media(max-width:700px){.sfs{width:100%}}
+</style><style>.scpow{display:inline-flex;align-items:center;gap:8px;margin-top:18px;border:1px solid rgba(127,127,127,.35);border-radius:999px;padding:7px 15px;font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none;text-decoration:none;color:inherit;opacity:.9;transition:opacity .2s}.scpow:hover{opacity:1}.scpow i{width:19px;height:19px;border-radius:5px;background:#10B981;color:#fff;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800}footer .scwrap{text-align:center}</style></head><body>
 
 <style>
 .note{background:var(--ink);color:#D9CFBF;text-align:center;font-size:12px;padding:7px 14px}
@@ -41,8 +46,8 @@ nav.tn a:hover,nav.tn a.on{color:var(--gold)}
 <a class="logo" href="#home">Ìmọ́lẹ̀ <small>Resort</small></a>
 <nav class="tn" aria-label="Main"><div class="dd" id="dd"><button aria-expanded="false" id="ddb">SHOP <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddm"><a href="#c-all">Shop all</a><a href="#c-women">Women</a><a href="#c-men">Men</a><a href="#c-accessories">Accessories</a></div></div>
 <a href="#c-new">NEW ARRIVALS</a><a href="#c-men">MEN</a><a href="#c-women">WOMEN</a><a href="#c-accessories">ACCESSORIES</a><a href="#about">ABOUT</a></nav>
-<button class="bagb" data-open="bag" aria-label="Bag"><span>BAG</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><b id="bc">0</b></button></div></header>
-<nav class="mnav" id="mnav" aria-label="Mobile"><a href="#c-new">New arrivals</a><a href="#c-women">Women</a><a href="#c-men">Men</a><a href="#c-accessories">Accessories</a><a href="#about">About</a></nav>
+<a class="hsr" href="#shop" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a><button class="bagb" data-open="bag" aria-label="Bag"><span>BAG</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><b id="bc">0</b></button></div></header>
+<nav class="mnav" id="mnav" aria-label="Mobile"><a href="#shop">Search</a><a href="#c-new">New arrivals</a><a href="#c-women">Women</a><a href="#c-men">Men</a><a href="#c-accessories">Accessories</a><a href="#about">About</a></nav>
 
 <main id="app"></main>
 
@@ -123,7 +128,7 @@ fieldset{border:0;padding:0;margin:0 0 22px}legend{font-weight:600;font-size:18p
 <div class="proc" id="proc"><div><div class="spin"></div><b>Confirming payment…</b><br><small style="color:var(--mut)">Template preview: nothing is charged</small></div></div>
 <a class="chat" href="https://wa.me/2348160486223" aria-label="Chat with a stylist"><span>Chat with a stylist</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg></a>
 
-<footer><div class="wrap"><b>Ìmọ́lẹ̀ Resort</b> · Linen and straw for slow days in the sun. Made in Lagos, delivered nationwide.<br><br>Ìmọ́lẹ̀ Resort is a sample brand made to preview a SabiCart template. Photos are AI-generated samples. Built by Sabi Hustle · WhatsApp <a href="https://wa.me/2348160486223">+234 816 048 6223</a></div></footer>
+<footer><div class="wrap"><b>Ìmọ́lẹ̀ Resort</b> · Linen and straw for slow days in the sun. Made in Lagos, delivered nationwide.<br><span class="scwrap" style="display:block"><a class="scpow" href="/" target="_top"><i>S</i>Powered by SabiCart</a></span></div></footer>
 
 <script>
 {
@@ -152,9 +157,15 @@ function home(){app.innerHTML=`<div class="wrap"><section class="ban"><img src="
  <section style="padding-bottom:clamp(40px,6vw,80px)"><div class="tiles">${[['women','scarf-set','WOMEN'],['men','blazer-men','MEN'],['accessories','hat-hoops','ACCESSORIES']].map(([c,id,l])=>`<button class="tile rv" data-go="c-${c}"><img src="${img(id,1)}" alt="" loading="lazy"><span>${l} →</span></button>`).join('')}</div></section>
  <section class="sec" id="about" style="padding-top:0"><div class="about"><img class="rv" src="${img('tiered-midi',1)}" alt="Model in the Tiered Linen Midi" loading="lazy"><div class="rv"><h2>Quiet pieces, made to last the season.</h2><p>We cut every piece from washed European linen in our Ikoyi studio, in small runs. No rush, no waste: just clothes you'll reach for every warm day.</p><div class="facts"><div><b>1–3 days</b>Lagos delivery</div><div><b>Free</b>alterations</div><div><b>7 days</b>to exchange</div></div></div></div></section></div>`;
  app.onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.go)location.hash=t.dataset.go};reveal()}
-function listing(c){const list=c=='all'?P:c=='new'?P.filter(p=>p.isNew):P.filter(p=>p.cat==c);
- app.innerHTML=`<div class="wrap"><section class="sec"><div class="sh"><h2>${CATS[c]}</h2><span style="color:var(--mut)">${list.length} pieces</span></div><div class="grid">${list.map(card).join('')}</div></section></div>`;
- app.onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.go)location.hash=t.dataset.go};reveal()}
+const norm=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function listing(c,focus){let cat=c,q='';
+ const list=()=>{const n=norm(q.trim());return (cat=='all'?P:cat=='new'?P.filter(p=>p.isNew):P.filter(p=>p.cat==cat)).filter(p=>!n||norm(p.name+' '+p.sub+' '+p.d+' '+CATS[p.cat]).includes(n))};
+ const fill=()=>{const L=list();document.getElementById('lh').textContent=q.trim()?'Search':CATS[cat];document.getElementById('lc').textContent=q.trim()?`${L.length} result${L.length==1?'':'s'} for “${q.trim()}”`:`${L.length} pieces`;
+  const g=document.getElementById('lg');g.innerHTML=L.length?L.map(card).join(''):`<p class="sfe">Nothing matches “${esc(q.trim())}”. <button data-sclr>Show everything</button></p>`;g.querySelectorAll('.rv').forEach(e=>e.classList.add('in'));document.querySelectorAll('[data-sc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sc==cat))};
+ app.innerHTML=`<div class="wrap"><section class="sec"><div class="sh"><h2 id="lh"></h2><span style="color:var(--mut)" id="lc"></span></div><div class="sfb"><div class="sfc" role="group" aria-label="Categories">${Object.entries(CATS).map(([k,v])=>`<button data-sc="${k}">${v}</button>`).join('')}</div><label class="sfs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search the collection" aria-label="Search the collection" data-sq></label></div><div class="grid" id="lg"></div></section></div>`;
+ fill();if(focus)setTimeout(()=>document.querySelector('[data-sq]').focus(),60);
+ app.oninput=e=>{if(e.target.dataset.sq===undefined)return;q=e.target.value;if(q.trim())cat='all';fill()};
+ app.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.sc){cat=t.dataset.sc;history.replaceState(null,'','#c-'+cat);fill()}else if('sclr' in t.dataset){q='';cat='all';document.querySelector('[data-sq]').value='';fill()}else if(t.dataset.go)location.hash=t.dataset.go}}
 let sel;
 function product(p){sel={s:p.sizes.length==1?p.sizes[0]:null,q:1};
  const draw=()=>{app.innerHTML=`<div class="wrap"><section class="pd"><div><div class="top2"><button data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><button data-bag aria-label="Bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button></div>
@@ -204,11 +215,11 @@ function checkout(){if(!bag.length){location.hash='home';return}
 function done(){if(!order){location.hash='home';return}
  app.innerHTML=`<div class="wrap ok"><div class="c">✓</div><h1>Thank you, ${esc(order.name.split(' ')[0])}.</h1><p style="color:var(--mut)">Payment received (preview). Order <b style="color:var(--ink)">${order.no}</b></p><div class="sum">${order.items.map(b=>{const p=byId(b.id);return `<div class="ln"><span>${p.name} ×${b.q} <small style="color:var(--mut)">${b.s}</small></span><span class="price">${N(p.price*b.q)}</span></div>`}).join('')}<div class="ln big"><span>Total paid</span><span class="price">${N(order.tot)}</span></div><p style="font-size:13.5px;color:var(--mut);margin:8px 0 0">Delivery: ${order.area}. On a live store the customer gets an email receipt and the seller sees the order instantly.</p></div><button class="bk ol" data-go="home">Back to the shop</button></div>`;
  app.onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.go)location.hash=t.dataset.go}}
-function route(){closeAll();const h=location.hash.slice(1)||'home';app.onclick=app.onchange=app.onsubmit=null;
+function route(){closeAll();const h=location.hash.slice(1)||'home';app.onclick=app.onchange=app.onsubmit=app.oninput=null;
  document.querySelectorAll('nav.tn>a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')=='#'+h));
  if(h=='about'){home();setTimeout(()=>document.getElementById('about').scrollIntoView({behavior:'smooth'}),50);return}
  window.scrollTo(0,0);
- if(h.startsWith('p-')&&byId(h.slice(2)))product(byId(h.slice(2)));else if(h.startsWith('c-')&&CATS[h.slice(2)])listing(h.slice(2));
+ if(h.startsWith('p-')&&byId(h.slice(2)))product(byId(h.slice(2)));else if(h.startsWith('c-')&&CATS[h.slice(2)])listing(h.slice(2));else if(h=='shop')listing('all',true);
  else if(h=='checkout')checkout();else if(h=='thank-you')done();else home()}
 const dd=document.getElementById('dd');document.getElementById('ddb').onclick=e=>{e.stopPropagation();dd.classList.toggle('on');e.currentTarget.setAttribute('aria-expanded',dd.classList.contains('on'))};
 document.addEventListener('click',e=>{if(!dd.contains(e.target))dd.classList.remove('on')});

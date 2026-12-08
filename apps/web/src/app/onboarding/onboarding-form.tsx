@@ -5,7 +5,7 @@ import { cn } from "@sabicart/ui";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { LogoMark } from "@/components/logo";
 import { Button, btn, Field, Input, Select } from "@/components/ui";
-import { CATEGORIES, type Category, templatesFor } from "@/lib/templates";
+import { CATEGORIES, type Category, type TemplateRules, templatesFor, tierOf } from "@/lib/templates";
 import { banksFor, checkSlug, createStore, lookupAccount, type OnboardingInput } from "./actions";
 
 type PayMode = OnboardingInput["payMode"];
@@ -20,10 +20,12 @@ export function OnboardingForm({
   firstName,
   lastName,
   linkPattern,
+  templateRules = {},
 }: {
   firstName: string;
   lastName: string;
   linkPattern: string;
+  templateRules?: TemplateRules;
 }) {
   const [linkBefore = "", linkAfter = ""] = linkPattern.replace(/^https?:\/\//, "").split("{slug}");
   const [step, setStep] = useState(0);
@@ -80,8 +82,11 @@ export function OnboardingForm({
     return () => clearTimeout(t);
   }, [slug]);
   useEffect(() => {
-    setTpl(templatesFor(category)[0]?.id ?? "atelier");
-  }, [category]);
+    setTpl(
+      templatesFor(category, templateRules).find((t) => tierOf(t.id, templateRules) === "free")?.id ??
+        "starter",
+    );
+  }, [category, templateRules]);
   useEffect(() => {
     setZones(defaultZones(country));
     setBanks([]);
@@ -321,13 +326,14 @@ export function OnboardingForm({
             </Field>
             <Field label="Template">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {templatesFor(category).map((t) => (
+                {templatesFor(category, templateRules).map((t) => (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => setTpl(t.id)}
                     aria-pressed={tpl === t.id}
-                    className="group overflow-hidden rounded-card border border-line bg-surface text-left transition duration-300 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,23,42,.08)] aria-pressed:border-navy aria-pressed:bg-navy-select"
+                    disabled={tierOf(t.id, templateRules) === "paid"}
+                    className="group relative overflow-hidden disabled:cursor-not-allowed disabled:opacity-60 rounded-card border border-line bg-surface text-left transition duration-300 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,23,42,.08)] aria-pressed:border-navy aria-pressed:bg-navy-select"
                   >
                     {/* biome-ignore lint/performance/noImgElement: static preview screenshot */}
                     <img
@@ -335,6 +341,11 @@ export function OnboardingForm({
                       alt=""
                       className="aspect-[16/10] w-full object-cover object-top"
                     />
+                    {tierOf(t.id, templateRules) === "paid" ? (
+                      <span className="absolute left-2 top-2 rounded-full bg-navy px-2 py-0.5 text-[11px] font-bold text-white">
+                        Growth &amp; Pro
+                      </span>
+                    ) : null}
                     <span className="block p-3">
                       <b className="block text-sm">{t.look}</b>
                       <small className="text-xs text-muted">{t.description}</small>

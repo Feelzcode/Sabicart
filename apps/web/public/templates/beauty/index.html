@@ -19,14 +19,19 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,16px)}
 .price,.nowrap{white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+.hsr{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--ink);margin-left:auto}.hsr:hover{background:var(--blush)}.hsr svg{width:20px;height:20px}
+.sfb{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:-6px 0 8px}.sfc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}.sfc button{flex:none;border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 15px;font-weight:600;font-size:14px;transition:background .2s,border-color .2s}.sfc button:hover{border-color:var(--rose)}.sfc button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.sfs{position:relative;width:min(300px,100%)}.sfs svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mut)}.sfs input{width:100%;height:44px;border:1px solid var(--line);border-radius:22px;padding:0 14px 0 40px;background:#fff}.sfs input:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 4px rgba(168,80,106,.12)}
+.sfr{min-height:20px;margin:0 0 12px;color:var(--mut);font-size:14px}.sfe{grid-column:1/-1;text-align:center;color:var(--mut);padding:30px 0}.sfe button{border:0;background:none;color:var(--rose);font-weight:700;text-decoration:underline}
+@media(max-width:700px){.sfs{width:100%}}
+</style><style>.scpow{display:inline-flex;align-items:center;gap:8px;margin-top:18px;border:1px solid rgba(127,127,127,.35);border-radius:999px;padding:7px 15px;font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0;text-transform:none;text-decoration:none;color:inherit;opacity:.9;transition:opacity .2s}.scpow:hover{opacity:1}.scpow i{width:19px;height:19px;border-radius:5px;background:#10B981;color:#fff;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800}footer .scwrap{text-align:center}</style></head><body>
 
 <style>
 .note{background:var(--ink);color:#D9C6CD;text-align:center;font-size:12px;padding:7px 14px}
 .ann{background:var(--blush2);text-align:center;font-size:13px;font-weight:600;padding:8px 14px;color:#5B3443}
 header{position:sticky;top:0;z-index:30;background:rgba(251,246,243,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header .wrap{height:68px;display:flex;align-items:center;gap:22px}
-.logo{font-family:Gloock;font-size:26px;color:var(--ink);text-decoration:none;margin-right:auto}
+.logo{white-space:nowrap;font-family:Gloock;font-size:26px;color:var(--ink);text-decoration:none;margin-right:auto}
 nav.m{display:flex;gap:clamp(14px,2.2vw,30px)}nav.m a{color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:600}nav.m a:hover,nav.m a.on{color:var(--rose)}
 .bg{height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:none;font-weight:700;display:flex;gap:8px;align-items:center}.bg b{background:var(--rose);color:#fff;min-width:20px;height:20px;border-radius:10px;font-size:11px;display:grid;place-items:center}
 .mb{display:none;width:44px;height:44px;border:0;background:none}.mb svg{width:22px;height:22px}
@@ -38,8 +43,8 @@ nav.m{display:flex;gap:clamp(14px,2.2vw,30px)}nav.m a{color:var(--ink);text-deco
 <header><div class="wrap"><button class="mb" data-open="mnav" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <a class="logo" href="#home">Dàn Beauty</a>
 <nav class="m" aria-label="Main"><a href="#c-skin">Skincare</a><a href="#c-body">Body</a><a href="#c-hair">Hair & wigs</a><a href="#c-makeup">Lips & scent</a><a href="#routine">Build a routine</a></nav>
-<button class="bg" data-open="bag" aria-label="Bag">Bag <b id="bc">0</b></button></div></header>
-<nav class="mnav" id="mnav" aria-label="Mobile"><a href="#c-skin">Skincare</a><a href="#c-body">Body</a><a href="#c-hair">Hair & wigs</a><a href="#c-makeup">Lips & scent</a><a href="#routine">Build a routine</a></nav>
+<a class="hsr" href="#shop" aria-label="Search products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></a><button class="bg" data-open="bag" aria-label="Bag">Bag <b id="bc">0</b></button></div></header>
+<nav class="mnav" id="mnav" aria-label="Mobile"><a href="#shop">Shop all &amp; search</a><a href="#c-skin">Skincare</a><a href="#c-body">Body</a><a href="#c-hair">Hair & wigs</a><a href="#c-makeup">Lips & scent</a><a href="#routine">Build a routine</a></nav>
 
 <main id="app"></main>
 
@@ -120,7 +125,7 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--mut);font-siz
 <aside class="bag" id="bag" aria-label="Bag"><div class="bh"><h2>Your bag</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="bl" id="bagList"></div><div class="bf" id="bagFoot"></div></aside>
 <div class="proc" id="proc"><div><div class="spin"></div><b>Confirming payment…</b><br><small style="color:var(--mut)">Template preview: nothing is charged</small></div></div>
 
-<footer><div class="wrap"><b>Dàn Beauty</b> · Skincare, body care, hair and scent for melanin-rich skin. Lekki, Lagos. Delivered nationwide.<br><br>Dàn Beauty is a sample brand made to preview a SabiCart template. Products, prices and photos are samples (photos are AI-generated). Built by Sabi Hustle · WhatsApp <a href="https://wa.me/2348160486223">+234 816 048 6223</a></div></footer>
+<footer><div class="wrap"><b>Dàn Beauty</b> · Skincare, body care, hair and scent for melanin-rich skin. Lekki, Lagos. Delivered nationwide.<br><span class="scwrap" style="display:block"><a class="scpow" href="/" target="_top"><i>S</i>Powered by SabiCart</a></span></div></footer>
 
 <script>
 {
@@ -148,6 +153,12 @@ const STEPS=[['Cleanse & tone','routine-set'],['Treat','serum'],['Moisturise','s
 const AREAS=[['Lagos',2500],['Abuja',4500],['Port Harcourt',4500],['Other states',6000],['Pickup – Lekki studio',0]];
 const pic=(p,sm)=>`img/${p.img||p.id}${sm?'-sm':''}.webp`,byId=id=>P.find(p=>p.id==id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SH={cat:'all',q:''};
+const norm=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function shopUI(){return `<div class="sfb"><div class="sfc" role="group" aria-label="Categories">${[['all','All'],...Object.entries(CATS)].map(([k,v])=>`<button data-sc="${k}" aria-pressed="${k==SH.cat}">${v}</button>`).join('')}</div><label class="sfs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search products" aria-label="Search products" data-sq value="${esc(SH.q)}"></label></div><p class="sfr" id="sfr"></p><div class="grid" id="shelf"></div>`}
+function shopFill(){const q=norm(SH.q.trim());const L=P.filter(p=>(SH.cat=='all'||p.cat==SH.cat)&&(!q||norm(p.name+' '+p.sub+' '+p.d+' '+CATS[p.cat]).includes(q)));const g=document.getElementById('shelf');if(!g)return;g.innerHTML=L.length?L.map(card).join(''):`<p class="sfe">Nothing matches “${esc(SH.q)}”. <button data-sclr>Show everything</button></p>`;g.querySelectorAll('.rv').forEach(e=>e.classList.add('in'));document.getElementById('sfr').innerHTML=SH.q.trim()?`${L.length} result${L.length==1?'':'s'} for “${esc(SH.q.trim())}”`:'';document.querySelectorAll('[data-sc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sc==SH.cat))}
+function shopKeys(t){if(t.dataset.sc){SH.cat=t.dataset.sc;shopFill();return true}if('sclr' in t.dataset){SH.q='';SH.cat='all';const i=document.querySelector('[data-sq]');if(i)i.value='';shopFill();return true}return false}
+function shopInput(){app.oninput=e=>{if(e.target.dataset.sq!==undefined){SH.q=e.target.value;if(SH.q.trim())SH.cat='all';shopFill()}}}
 let bag=[];try{bag=JSON.parse(localStorage.getItem('dan-bag')||'[]').filter(b=>byId(b.id))}catch(e){}
 const save=()=>{try{localStorage.setItem('dan-bag',JSON.stringify(bag))}catch(e){};document.getElementById('bc').textContent=bag.reduce((a,b)=>a+b.q,0)};
 const app=document.getElementById('app');let skin='dry',rsel=['routine-set','serum','shea'],order=null;
@@ -160,16 +171,16 @@ function routine(){const items=rsel.map(byId),s=items.reduce((a,p)=>a+p.price,0)
 function home(){app.innerHTML=`<div class="wrap"><section class="hero"><div><h1>Skincare made for <em>melanin-rich</em> skin.</h1><p>Serums, shea, scrubs and more, chosen for Nigerian weather and deeper skin tones. Find what your skin needs in one tap.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt" data-go="p-serum">Shop the serum · ${N(14000)}</button><a class="bt o" href="#finder">Find my routine</a></div></div>
  <div class="hi"><div class="main"><img src="img/model.webp" alt="Model holding the Even Tone Serum"></div><div class="mini"><img src="img/routine-set-sm.webp" alt="Glow Routine Trio"></div><div class="tag"><b>3 steps</b>to an even glow</div></div></section>
  <section class="sec" style="padding-top:0" id="finder"><div class="finder"><div class="sh" style="margin:0"><div><h2>What's your skin type?</h2><p>Tap one and we'll show what to start with.</p></div></div><div class="skins">${SKINS.map(([k,l])=>`<button class="skin" data-skin="${k}" aria-pressed="${k==skin}">${l}</button>`).join('')}</div><div class="fres" id="fres">${finder()}</div></div></section>
- <section class="sec" style="padding-top:0"><div class="sh"><div><h2>On the shelf</h2><p>Everything we make and stock.</p></div></div><div class="grid">${P.map(card).join('')}</div></section>
+ <section class="sec" style="padding-top:0" id="shelfsec"><div class="sh"><div><h2>On the shelf</h2><p>Everything we make and stock.</p></div></div>${shopUI()}</section>
  <section class="sec" style="padding-top:0"><div class="rout" id="routine">${routine()}</div></section></div>`;
- reveal();
- app.onclick=e=>{const t=e.target.closest('button,a[href="#finder"]');if(!t)return;
+ shopFill();shopInput();reveal();
+ app.onclick=e=>{const t=e.target.closest('button,a[href="#finder"]');if(!t)return;if(shopKeys(t))return;
   if(t.matches('a')){e.preventDefault();document.getElementById('finder').scrollIntoView({behavior:'smooth'});return}
   if(t.dataset.skin){skin=t.dataset.skin;document.querySelectorAll('.skin').forEach(b=>b.setAttribute('aria-pressed',b.dataset.skin==skin));document.getElementById('fres').innerHTML=finder()}
   else if(t.dataset.step){const id=t.dataset.step;rsel=rsel.includes(id)?rsel.filter(x=>x!=id):[...rsel,id];document.getElementById('routine').innerHTML=routine()}
   else if('addr' in t.dataset){const disc=rsel.length>=3;rsel.forEach(id=>{const p=byId(id),v=Object.values(p.opts).map(o=>o[0][0]).join(' · ')+(disc?' · routine −10%':'');const k=id+'|'+v,f=bag.find(b=>b.k==k);const u=disc?Math.round(p.price*.9):p.price;if(f)f.q++;else bag.push({k,id,v,price:u,q:1})});save();open('bag')}
   else if(t.dataset.go)location.hash=t.dataset.go}}
-function listing(c){app.innerHTML=`<div class="wrap"><section class="sec"><div class="sh"><h2>${CATS[c]}</h2></div><div class="grid">${P.filter(p=>p.cat==c).map(card).join('')}</div></section></div>`;reveal();app.onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.go)location.hash=t.dataset.go}}
+function listing(c,focus){SH.cat=c||'all';if(!focus)SH.q='';app.innerHTML=`<div class="wrap"><section class="sec"><div class="sh"><div><h2>Shop</h2><p>Filter by category or search everything.</p></div></div>${shopUI()}</section></div>`;shopFill();shopInput();if(focus)setTimeout(()=>document.querySelector('[data-sq]')?.focus(),60);app.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(shopKeys(t))return;if(t.dataset.go)location.hash=t.dataset.go}}
 let sel;
 function product(p){sel={o:Object.fromEntries(Object.keys(p.opts).map(k=>[k,0])),q:1};
  const price=()=>p.price+Object.entries(sel.o).reduce((a,[k,i])=>a+p.opts[k][i][1],0);
@@ -212,11 +223,11 @@ function checkout(){if(!bag.length){location.hash='home';return}
 function done(){if(!order){location.hash='home';return}
  app.innerHTML=`<div class="wrap ok"><div class="c">✓</div><h1>Thank you, ${esc(order.name.split(' ')[0])}.</h1><p style="color:var(--mut)">Payment received (preview). Order <b style="color:var(--ink)">${order.no}</b></p><div class="panel">${order.items.map(b=>`<div class="ln"><span>${byId(b.id).name} ×${b.q}<br><small>${b.v}</small></span><span class="price">${N(b.price*b.q)}</span></div>`).join('')}<div class="ln big"><span>Total paid</span><span class="price">${N(order.tot)}</span></div><p style="font-size:13.5px;color:var(--mut);margin:8px 0 0">Delivery: ${order.area}. On a live store the customer gets an email receipt and the seller sees the order instantly.</p></div><button class="bt o" data-go="home">Back to the shop</button></div>`;
  app.onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.go)location.hash=t.dataset.go}}
-function route(){closeAll();const h=location.hash.slice(1)||'home';app.onclick=app.onchange=app.onsubmit=null;
+function route(){closeAll();const h=location.hash.slice(1)||'home';app.onclick=app.onchange=app.onsubmit=app.oninput=null;
  document.querySelectorAll('nav.m a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')=='#'+h));
  if(h=='routine'||h=='finder'){home();setTimeout(()=>document.getElementById(h).scrollIntoView({behavior:'smooth'}),60);return}
  window.scrollTo(0,0);
- if(h.startsWith('p-')&&byId(h.slice(2)))product(byId(h.slice(2)));else if(h.startsWith('c-')&&CATS[h.slice(2)])listing(h.slice(2));else if(h=='checkout')checkout();else if(h=='thank-you')done();else home()}
+ if(h.startsWith('p-')&&byId(h.slice(2)))product(byId(h.slice(2)));else if(h.startsWith('c-')&&CATS[h.slice(2)])listing(h.slice(2));else if(h=='shop')listing('all',true);else if(h=='checkout')checkout();else if(h=='thank-you')done();else home()}
 document.querySelector('header').addEventListener('click',e=>{const t=e.target.closest('[data-open]');if(t)open(t.dataset.open)});
 document.getElementById('mnav').onclick=e=>{if(e.target.closest('a'))closeAll()};ovl.onclick=closeAll;document.addEventListener('keydown',e=>{if(e.key=='Escape')closeAll()});
 document.getElementById('bag').onclick=e=>{const t=e.target.closest('button');if(!t)return;

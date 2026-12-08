@@ -6,7 +6,6 @@ const SOON: Record<string, [string, string]> = {
     "Orders",
     "Paid orders, bank-transfer receipts, the ship sheet and buyer tracking arrive in the next updates.",
   ],
-  products: ["Products", "Add photos, prices and options (size, shade, colour…) in the next update."],
   settings: [
     "Settings",
     "Profile, store details, opening hours, plan and verification arrive in a later update.",

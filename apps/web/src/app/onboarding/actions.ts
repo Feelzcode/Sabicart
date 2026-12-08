@@ -12,11 +12,12 @@ import {
 } from "@sabicart/core";
 import { z } from "zod";
 import { storeUrl } from "@/lib/store-url";
-import { TEMPLATES } from "@/lib/templates";
+import { TEMPLATES, tierOf } from "@/lib/templates";
 import { encrypt } from "@/server/crypto";
 import { getDb } from "@/server/db";
 import { type Bank, checkSecretKey, listBanks, paystackEnabled, resolveAccount } from "@/server/paystack";
 import { getCurrentUser, getPrimaryStore } from "@/server/session";
+import { getTemplateRules } from "@/server/settings";
 
 async function me() {
   const u = await getCurrentUser();
@@ -94,6 +95,8 @@ export async function createStore(
   const slugCheck = await checkSlug(d.slug || d.storeName);
   if (!slugCheck.ok) return { ok: false, error: slugCheck.error ?? "Pick another store link" };
   const country = COUNTRIES[d.country];
+  if (tierOf(d.templateId, await getTemplateRules()) === "paid")
+    return { ok: false, error: "That template needs a Growth or Pro plan. Pick another for now." };
   if (!d.zones.length && !d.pickup)
     return { ok: false, error: "Add at least one delivery area or store pickup" };
 

@@ -30,3 +30,23 @@ export async function setHomeTheme(theme: HomeTheme, userId: string): Promise<vo
     create: { key: "home.theme", value: theme, updatedById: userId },
   });
 }
+
+import type { TemplateRules } from "@/lib/templates";
+
+/** Template on/off and free/paid choices made in /admin/templates. */
+export async function getTemplateRules(): Promise<TemplateRules> {
+  try {
+    const row = await getDb().siteSetting.findUnique({ where: { key: "templates" } });
+    return (row?.value as TemplateRules | undefined) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+export async function setTemplateRules(rules: TemplateRules, userId: string): Promise<void> {
+  await getDb().siteSetting.upsert({
+    where: { key: "templates" },
+    update: { value: rules, updatedById: userId },
+    create: { key: "templates", value: rules, updatedById: userId },
+  });
+}

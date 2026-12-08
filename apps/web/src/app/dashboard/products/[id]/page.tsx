@@ -1,0 +1,57 @@
+import { COUNTRIES, type CountryCode, toMajor } from "@sabicart/core";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { getDb } from "@/server/db";
+import { getPrimaryStore, requireUser } from "@/server/session";
+import { ProductForm } from "../product-form";
+
+export const metadata: Metadata = { title: "Edit product" };
+
+export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await requireUser(`/dashboard/products/${id}`);
+  const store = await getPrimaryStore(user.id);
+  if (!store) redirect("/onboarding");
+  const db = getDb();
+  const p = await db.product.findFirst({
+    where: { id, storeId: store.id, status: { not: "ARCHIVED" } },
+    include: {
+      category: true,
+      images: { orderBy: { position: "asc" } },
+      optionGroups: { orderBy: { position: "asc" }, include: { values: { orderBy: { position: "asc" } } } },
+    },
+  });
+  if (!p) notFound();
+  const cats = await db.category.findMany({
+    where: { storeId: store.id },
+    orderBy: { position: "asc" },
+    select: { name: true },
+  });
+  const c = store.country as CountryCode;
+  return (
+    <main className="mx-auto grid max-w-6xl gap-4 p-5 sm:p-8">
+      <a href="/dashboard/products" className="text-sm font-semibold text-muted hover:text-ink">
+        ← Products
+      </a>
+      <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">{p.name}</h1>
+      <ProductForm
+        currency={COUNTRIES[c]?.symbol ?? "₦"}
+        categories={cats.map((x) => x.name)}
+        initial={{
+          id: p.id,
+          name: p.name,
+          price: toMajor(p.price, c),
+          compareAt: p.compareAtPrice ? toMajor(p.compareAtPrice, c) : null,
+          stock: p.stock,
+          visible: p.status === "ACTIVE",
+          category: p.category?.name ?? null,
+          summary: p.summary ?? "",
+          facts: p.facts,
+          description: p.description ?? "",
+          options: p.optionGroups.map((g) => ({ name: g.name, values: g.values.map((v) => v.value) })),
+          images: p.images.map((i) => ({ url: i.url, key: i.key, width: i.width, height: i.height })),
+        }}
+      />
+    </main>
+  );
+}

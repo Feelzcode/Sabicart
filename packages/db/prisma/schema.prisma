@@ -297,6 +297,8 @@ model Store {
   category         StoreCategory
   templateId       String
   status           StoreStatus   @default(ACTIVE)
+  /// Set by SabiCart admin: payouts are paused while a store is reviewed.
+  payoutsHeld      Boolean       @default(false)
   country          String        @db.VarChar(2)
   currency         String        @db.VarChar(3)
   whatsapp         String? // E.164
@@ -413,6 +415,10 @@ model Product {
   name           String
   slug           String
   description    String?
+  /// One or two lines shown in the quick view.
+  summary        String?
+  /// Up to 4 short points, e.g. "100% cotton".
+  facts          String[]      @default([])
   price          Int
   compareAtPrice Int?
   status         ProductStatus @default(ACTIVE)
