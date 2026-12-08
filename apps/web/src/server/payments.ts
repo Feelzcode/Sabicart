@@ -15,11 +15,8 @@ type Settings = NonNullable<Awaited<ReturnType<typeof settingsFor>>>;
 const settingsFor = (storeId: string) => getDb().paymentSettings.findUnique({ where: { storeId } });
 
 export async function planOfOwner(ownerId: string): Promise<PlanId> {
-  const s = await getDb().subscription.findUnique({
-    where: { userId: ownerId },
-    select: { plan: true, status: true },
-  });
-  return (s && s.status !== "CANCELLED" ? (s.plan as PlanId) : "STARTER") ?? "STARTER";
+  const { planFor } = await import("@/server/plan");
+  return planFor(ownerId);
 }
 
 /** Which ways to pay a store offers right now, and which comes first. */

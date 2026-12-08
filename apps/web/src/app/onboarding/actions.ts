@@ -94,7 +94,8 @@ export async function createStore(
   const slugCheck = await checkSlug(d.slug || d.storeName);
   if (!slugCheck.ok) return { ok: false, error: slugCheck.error ?? "Pick another store link" };
   const country = COUNTRIES[d.country];
-  if (tierOf(d.templateId, await getTemplateRules()) === "paid")
+  const { planFor } = await import("@/server/plan");
+  if (tierOf(d.templateId, await getTemplateRules()) === "paid" && (await planFor(user.id)) === "STARTER")
     return { ok: false, error: "That template needs a Growth or Pro plan. Pick another for now." };
   if (!d.zones.length && !d.pickup)
     return { ok: false, error: "Add at least one delivery area or store pickup" };

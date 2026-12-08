@@ -21,11 +21,13 @@ export function OnboardingForm({
   lastName,
   linkPattern,
   templateRules = {},
+  paidTemplatesOk = false,
 }: {
   firstName: string;
   lastName: string;
   linkPattern: string;
   templateRules?: TemplateRules;
+  paidTemplatesOk?: boolean;
 }) {
   const [linkBefore = "", linkAfter = ""] = linkPattern.replace(/^https?:\/\//, "").split("{slug}");
   const [step, setStep] = useState(0);
@@ -332,7 +334,7 @@ export function OnboardingForm({
                     type="button"
                     onClick={() => setTpl(t.id)}
                     aria-pressed={tpl === t.id}
-                    disabled={tierOf(t.id, templateRules) === "paid"}
+                    disabled={!paidTemplatesOk && tierOf(t.id, templateRules) === "paid"}
                     className="group relative overflow-hidden disabled:cursor-not-allowed disabled:opacity-60 rounded-card border border-line bg-surface text-left transition duration-300 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,23,42,.08)] aria-pressed:border-navy aria-pressed:bg-navy-select"
                   >
                     {/* biome-ignore lint/performance/noImgElement: static preview screenshot */}
@@ -341,7 +343,7 @@ export function OnboardingForm({
                       alt=""
                       className="aspect-[16/10] w-full object-cover object-top"
                     />
-                    {tierOf(t.id, templateRules) === "paid" ? (
+                    {!paidTemplatesOk && tierOf(t.id, templateRules) === "paid" ? (
                       <span className="absolute left-2 top-2 rounded-full bg-navy px-2 py-0.5 text-[11px] font-bold text-white">
                         Growth &amp; Pro
                       </span>

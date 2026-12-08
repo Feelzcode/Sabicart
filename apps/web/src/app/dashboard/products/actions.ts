@@ -1,6 +1,6 @@
 "use server";
 
-import { type CountryCode, checkLimit, type PlanId, slugify, toMinor } from "@sabicart/core";
+import { type CountryCode, checkLimit, slugify, toMinor } from "@sabicart/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/server/db";
@@ -58,7 +58,7 @@ export type ProductInput = z.infer<typeof schema>;
 export async function saveProduct(
   input: ProductInput,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  const { store, user } = await myStore();
+  const { store } = await myStore();
   const parsed = schema.safeParse(input);
   if (!parsed.success)
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the product details" };
@@ -71,9 +71,9 @@ export async function saveProduct(
   const country = store.country as CountryCode;
 
   if (!d.id) {
-    const sub = await db.subscription.findUnique({ where: { userId: user.id } });
+    const { planFor } = await import("@/server/plan");
     const count = await db.product.count({ where: { storeId: store.id, status: { not: "ARCHIVED" } } });
-    const limit = checkLimit((sub?.plan ?? "STARTER") as PlanId, "maxProducts", count);
+    const limit = checkLimit(await planFor(store.ownerId), "maxProducts", count);
     if (limit) return { ok: false, error: limit };
   } else {
     const own = await db.product.findFirst({ where: { id: d.id, storeId: store.id }, select: { id: true } });

@@ -10,19 +10,21 @@ import { planOfOwner } from "@/server/payments";
 import { checkSecretKey, paystackEnabled, resolveAccount } from "@/server/paystack";
 import { getPrimaryStore, requireUser } from "@/server/session";
 
-/** With a Paystack test key (demos), the payout name doesn't have to match the seller's name. */
+/** With a Paystack test key, or on a SabiCart admin's own (test) store, the payout name doesn't have to match. */
 const testMode = () => Boolean(env().PAYSTACK_SECRET_KEY?.startsWith("sk_test_"));
 
 async function mine() {
   const user = await requireUser("/dashboard/settings/payments");
   const store = await getPrimaryStore(user.id);
   if (!store) throw new Error("No store");
-  return { user, store };
+  const { isAdminUser } = await import("@/server/plan");
+  const relaxed = testMode() || (await isAdminUser(store.ownerId));
+  return { user, store, relaxed };
 }
 
 /** Free Paystack account-name lookup for the bank forms. */
 export async function lookupBank(bankCode: string, accountNumber: string) {
-  const { user } = await mine();
+  const { user, relaxed } = await mine();
   if (!/^\d{10}$/.test(accountNumber)) return { ok: false as const, error: "Account numbers have 10 digits" };
   if (!paystackEnabled()) return { ok: true as const, accountName: "", match: true };
   try {
@@ -30,9 +32,10 @@ export async function lookupBank(bankCode: string, accountNumber: string) {
     return {
       ok: true as const,
       accountName,
-      match: namesMatch(`${user.firstName} ${user.lastName}`, accountName),
+      match: relaxed || namesMatch(`${user.firstName} ${user.lastName}`, accountName),
     };
   } catch {
+    if (relaxed) return { ok: true as const, accountName: "Test account (not checked)", match: true };
     return { ok: false as const, error: "We couldn't find this account. Check the number and bank." };
   }
 }
@@ -56,7 +59,7 @@ const Input = z.object({
 export type PaymentsInput = z.input<typeof Input>;
 
 export async function savePayments(raw: PaymentsInput): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { user, store } = await mine();
+  const { user, store, relaxed } = await mine();
   const p = Input.safeParse(raw);
   if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Please check the details" };
   const d = p.data;
@@ -93,9 +96,11 @@ export async function savePayments(raw: PaymentsInput): Promise<{ ok: true } | {
       try {
         accountName = (await resolveAccount(d.payout.accountNumber, d.payout.code)).accountName;
       } catch {
-        return { ok: false, error: "We couldn't find the payout account. Check the number and bank." };
+        if (!relaxed)
+          return { ok: false, error: "We couldn't find the payout account. Check the number and bank." };
+        accountName = `${store.name} (test)`;
       }
-      verified = testMode() || namesMatch(`${user.firstName} ${user.lastName}`, accountName);
+      verified = relaxed || namesMatch(`${user.firstName} ${user.lastName}`, accountName);
       if (!verified)
         return {
           ok: false,
@@ -132,7 +137,8 @@ export async function savePayments(raw: PaymentsInput): Promise<{ ok: true } | {
         try {
           accountName = (await resolveAccount(d.transferBank.accountNumber, d.transferBank.code)).accountName;
         } catch {
-          return { ok: false, error: "We couldn't find the transfer account. Check the number and bank." };
+          if (!relaxed)
+            return { ok: false, error: "We couldn't find the transfer account. Check the number and bank." };
         }
       data.manualBank = {
         bankName: d.transferBank.name,

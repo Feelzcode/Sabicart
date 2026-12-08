@@ -4,6 +4,12 @@ export const metadata: Metadata = { title: "Settings" };
 
 const ITEMS = [
   [
+    "/account",
+    "Your profile",
+    "Your name, phone and profile photo. Your name must match your payout bank account.",
+    true,
+  ],
+  [
     "/dashboard/settings/payments",
     "Payments",
     "How buyers pay you: online with Paystack, direct bank transfer, or both.",

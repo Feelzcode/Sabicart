@@ -63,13 +63,26 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </a>
         ) : null}
         <div className="mt-auto flex items-center gap-3 border-t border-line px-2 pt-4">
-          <span className="grid size-9 flex-none place-items-center rounded-full bg-navy text-xs font-bold text-white">
-            {initials}
-          </span>
-          <span className="min-w-0 flex-1">
-            <b className="block truncate text-sm">{user.firstName || user.email}</b>
-            <small className="block truncate text-xs text-muted">{user.email}</small>
-          </span>
+          <a href="/account" className="flex min-w-0 flex-1 items-center gap-3" title="Your profile">
+            {user.avatarUrl ? (
+              // biome-ignore lint/performance/noImgElement: small avatar
+              <img
+                src={user.avatarUrl.replace("/image/upload/", "/image/upload/c_fill,g_face,w_72,h_72/")}
+                alt=""
+                className="size-9 flex-none rounded-full object-cover"
+              />
+            ) : (
+              <span className="grid size-9 flex-none place-items-center rounded-full bg-navy text-xs font-bold text-white">
+                {initials}
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-sm">
+                {[user.firstName, user.lastName].filter(Boolean).join(" ") || "Add your name"}
+              </b>
+              <small className="block truncate text-xs text-muted">Your profile</small>
+            </span>
+          </a>
           <form action={signOut}>
             <button type="submit" className="text-xs font-semibold text-muted hover:text-ink">
               Log out
