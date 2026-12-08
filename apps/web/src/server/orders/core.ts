@@ -35,12 +35,11 @@ export const CheckoutInput = z.object({
   name: z.string().trim().min(2, "Please add your name").max(80),
   phone: z.string().trim().min(7, "Please add a phone number").max(20),
   email: z
-    .string()
+    .string({ error: "Please add your email for your receipt" })
     .trim()
+    .min(1, "Please add your email for your receipt")
     .max(120)
-    .optional()
-    .default("")
-    .refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "That email doesn't look right"),
+    .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "That email doesn't look right"),
   address: z.string().trim().max(300).optional().default(""),
   note: z.string().trim().max(500).optional().default(""),
 });
@@ -137,8 +136,8 @@ export async function createOrder(slug: string, input: CheckoutInput) {
     const number = s.nextOrderNumber - 1;
     const customer = await tx.customer.upsert({
       where: { storeId_phone: { storeId: store.id, phone } },
-      create: { storeId: store.id, name: input.name, phone, email: input.email || null },
-      update: { name: input.name, ...(input.email ? { email: input.email } : {}) },
+      create: { storeId: store.id, name: input.name, phone, email: input.email },
+      update: { name: input.name, email: input.email },
     });
     return tx.order.create({
       data: {

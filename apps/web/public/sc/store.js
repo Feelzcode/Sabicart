@@ -125,7 +125,7 @@
 ${items.map((i) => `<div class="scx-it"><img src="${esc(i.img || SC.placeholder)}" alt=""><span><b>${esc(i.n)}</b><small>${i.o ? `${esc(i.o)} · ` : ""}Qty ${i.q}</small></span><b>${SC.N(i.p * i.q)}</b></div>`).join("")}
 ${zones().length ? `<label for="scz">Delivery or pickup</label><select id="scz">${zones().map((x, k) => `<option value="${k}" ${k === (+form.z || 0) ? "selected" : ""}>${esc(x.n)} · ${x.pickup || (S.freeMin != null && sub() >= S.freeMin) || !x.fee ? "Free" : SC.N(x.fee)}</option>`).join("")}</select>` : ""}
 <div class="scx-two"><div><label for="scnm">Full name</label><input id="scnm" autocomplete="name" value="${esc(form.nm)}"></div><div><label for="scph">Phone number</label><input id="scph" type="tel" inputmode="tel" autocomplete="tel" value="${esc(form.ph)}"></div></div>
-<label for="scem">Email <span style="font-weight:400;color:#6B7280">for your receipt and updates</span></label><input id="scem" type="email" inputmode="email" autocomplete="email" value="${esc(form.em)}">
+<label for="scem">Email <span style="font-weight:400;color:#6B7280">for your receipt and delivery updates</span></label><input id="scem" type="email" inputmode="email" autocomplete="email" value="${esc(form.em)}">
 ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" autocomplete="street-address" value="${esc(form.ad)}">` : z && z.pickup && S.address ? `<p class="scx-nt" style="text-align:left">Pickup at ${esc(S.address)}</p>` : ""}
 <label for="scnt">Note for the seller (optional)</label><textarea id="scnt">${esc(form.nt)}</textarea>
 <div class="scx-tot"><div><span>Subtotal</span><span>${SC.N(sub())}</span></div>${z ? `<div><span>${z.pickup ? "Pickup" : "Delivery"}</span><span>${fee() ? SC.N(fee()) : "Free"}</span></div>` : ""}<div class="scx-g"><span>Total</span><span>${SC.N(sub() + fee())}</span></div></div>
@@ -189,8 +189,10 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
         ? "Please add your name."
         : phone.length < 7
           ? "Please add a phone number the seller can reach."
-          : form.em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.em.trim())
-            ? "That email doesn't look right."
+          : !form.em?.trim()
+            ? "Please add your email for your receipt."
+            : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.em.trim())
+              ? "That email doesn't look right."
             : z && !z.pickup && !form.ad?.trim()
               ? "Please add your delivery address."
               : "";
@@ -210,7 +212,7 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
         note: (form.nt || "").trim(),
       })
         .then((r) => {
-          placed = { ...r, emailed: Boolean((form.em || "").trim()) };
+          placed = { ...r, emailed: true };
           busy = false;
           step = r.method === "BANK_TRANSFER" && S.bank ? "bank" : "done";
           draw();
