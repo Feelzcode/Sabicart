@@ -58,6 +58,16 @@
           }
         }
       }
+    },
+    {
+      "includes": ["apps/web/src/server/storefront/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noTemplateCurlyInString": "off"
+          }
+        }
+      }
     }
   ]
 }

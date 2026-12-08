@@ -1,0 +1,61 @@
+import { resolveTenant } from "@sabicart/core";
+import { loadStorefront, toPayload } from "@/server/storefront/data";
+import { renderStore } from "@/server/storefront/render";
+
+export const dynamic = "force-dynamic";
+
+const notFound = () =>
+  new Response(
+    '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Store not found</title><body style="font:16px system-ui;display:grid;place-items:center;min-height:90vh;text-align:center;color:#14161A"><div><h1 style="font-size:24px">This store isn\'t available</h1><p style="color:#6B7280">Check the link, or ask the seller for their store address.</p></div>',
+    { status: 404, headers: { "content-type": "text/html; charset=utf-8" } },
+  );
+
+export async function GET(req: Request, ctx: { params: Promise<{ host: string; path?: string[] }> }) {
+  const { host, path = [] } = await ctx.params;
+  const key = decodeURIComponent(host).toLowerCase();
+  const store = await loadStorefront(key);
+  if (!store) return notFound();
+
+  const url = new URL(req.url);
+  const reqHost = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  const viaDomain = Boolean(resolveTenant(reqHost, process.env.APP_ROOT_DOMAIN ?? "localhost:3000"));
+  const base = viaDomain ? "" : `/s/${store.slug}`;
+  const open = path[0] === "p" && path[1] ? decodeURIComponent(path[1]) : null;
+  const sc = toPayload(store, base, open);
+  const origin = `${url.protocol}//${reqHost ?? url.host}`;
+  const product = sc.open ? sc.products.find((p) => p.id === sc.open) : null;
+  const firstImg = (sc.products.find((p) => p.img.length)?.img[0] ?? store.logoUrl) || null;
+  const cl = (u: string | null | undefined) =>
+    !u
+      ? null
+      : u.includes("/image/upload/")
+        ? u.replace("/image/upload/", "/image/upload/f_jpg,q_auto,c_fill,w_1200,h_630/")
+        : u.startsWith("/")
+          ? `${origin}${u}`
+          : u;
+
+  const html = await renderStore(store.templateId, sc, {
+    title: product ? `${product.n} · ${store.name}` : store.name,
+    description: product
+      ? [
+          new Intl.NumberFormat(sc.store.locale, {
+            style: "currency",
+            currency: sc.store.currency,
+            maximumFractionDigits: 0,
+          }).format(product.p),
+          product.sum,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : store.description || `Shop ${store.name} online.`,
+    image: cl(product?.img[0] ?? firstImg),
+    url: `${origin}${base}${product ? `/p/${encodeURIComponent(product.id)}` : ""}`,
+    app: (process.env.APP_URL ?? origin).replace(/\/$/, ""),
+  });
+  return new Response(html, {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, s-maxage=30, stale-while-revalidate=300",
+    },
+  });
+}
