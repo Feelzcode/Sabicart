@@ -63,7 +63,14 @@ const esc = (s: string) =>
 export async function renderStore(
   templateId: string,
   sc: ScPayload,
-  meta: { title: string; description: string; image: string | null; url: string; app: string },
+  meta: {
+    title: string;
+    description: string;
+    image: string | null;
+    url: string;
+    app: string;
+    product?: { price: number; currency: string } | null;
+  },
 ): Promise<string> {
   const h = await template(templateId);
   const s = sc.store;
@@ -94,7 +101,9 @@ export async function renderStore(
     `<meta property="og:title" content="${esc(meta.title)}">`,
     `<meta property="og:description" content="${esc(meta.description)}">`,
     `<meta property="og:url" content="${esc(meta.url)}">`,
-    `<meta property="og:type" content="website">`,
+    meta.product
+      ? `<meta property="og:type" content="product"><meta property="product:price:amount" content="${meta.product.price}"><meta property="product:price:currency" content="${esc(meta.product.currency)}">`
+      : `<meta property="og:type" content="website">`,
     meta.image
       ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(meta.title)}"><meta name="twitter:image" content="${esc(meta.image)}">`
       : "",

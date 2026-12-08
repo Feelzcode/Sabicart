@@ -14,8 +14,10 @@ export async function GET(req: Request) {
     return new Response("Not found", { status: 404 });
   const r = await fetch(new URL(src, url.origin));
   if (!r.ok) return new Response("Not found", { status: 404 });
+  const w = Math.min(1200, Math.max(200, Number(url.searchParams.get("w")) || 1200));
+  const h = Math.min(1200, Math.max(200, Number(url.searchParams.get("h")) || 630));
   const jpg = await sharp(Buffer.from(await r.arrayBuffer()))
-    .resize(1200, 630, { fit: "cover", position: "attention" })
+    .resize(w, h, { fit: "cover", position: "attention" })
     .jpeg({ quality: 82, mozjpeg: true })
     .toBuffer();
   return new Response(new Uint8Array(jpg), {

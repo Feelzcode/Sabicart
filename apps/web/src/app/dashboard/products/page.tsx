@@ -2,9 +2,11 @@ import { type CountryCode, formatMoney, toMajor } from "@sabicart/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { btn } from "@/components/ui";
+import { storeUrl } from "@/lib/store-url";
 import { getDb } from "@/server/db";
 import { getPrimaryStore, requireUser } from "@/server/session";
 import { imageUrl } from "@/server/storage";
+import { ShareLink } from "../share-link";
 import { ProductCard } from "./product-card";
 
 export const metadata: Metadata = { title: "Products" };
@@ -47,9 +49,12 @@ export default async function Products({ searchParams }: { searchParams: Promise
             {products.filter((p) => p.status === "ACTIVE").length} showing on your store
           </p>
         </div>
-        <a href="/dashboard/products/new" className={btn.primary}>
-          + Add product
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <ShareLink url={storeUrl(store.slug)} title={store.name} />
+          <a href="/dashboard/products/new" className={btn.primary}>
+            + Add product
+          </a>
+        </div>
       </header>
       {products.length ? (
         <>
@@ -77,6 +82,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
                 needsDescription={!p.description && !p.summary}
                 image={p.images[0] ? imageUrl(p.images[0].url, 500) : null}
                 priceMajor={toMajor(p.price, country)}
+                url={`${storeUrl(store.slug)}/p/${p.slug}`}
               />
             ))}
           </div>

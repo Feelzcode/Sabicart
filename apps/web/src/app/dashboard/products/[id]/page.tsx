@@ -1,8 +1,10 @@
 import { COUNTRIES, type CountryCode, toMajor } from "@sabicart/core";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { storeUrl } from "@/lib/store-url";
 import { getDb } from "@/server/db";
 import { getPrimaryStore, requireUser } from "@/server/session";
+import { ShareLink } from "../../share-link";
 import { ProductForm } from "../product-form";
 
 export const metadata: Metadata = { title: "Edit product" };
@@ -33,7 +35,12 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
       <a href="/dashboard/products" className="text-sm font-semibold text-muted hover:text-ink">
         ← Products
       </a>
-      <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">{p.name}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">{p.name}</h1>
+        {p.status === "ACTIVE" ? (
+          <ShareLink url={`${storeUrl(store.slug)}/p/${p.slug}`} title={p.name} />
+        ) : null}
+      </div>
       <ProductForm
         currency={COUNTRIES[c]?.symbol ?? "₦"}
         categories={cats.map((x) => x.name)}

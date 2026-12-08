@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { ShareLink } from "../share-link";
 import { setVisible } from "./actions";
 
 export function ProductCard(p: {
@@ -13,6 +14,7 @@ export function ProductCard(p: {
   visible: boolean;
   needsDescription: boolean;
   image: string | null;
+  url: string;
 }) {
   const [on, setOn] = useOptimistic(p.visible);
   const [, start] = useTransition();
@@ -66,6 +68,7 @@ export function ProductCard(p: {
             />
           </button>
         </div>
+        {on ? <ShareLink url={p.url} title={p.name} compact className="mt-2" /> : null}
       </div>
     </article>
   );
