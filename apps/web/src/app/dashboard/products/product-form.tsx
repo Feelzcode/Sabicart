@@ -4,6 +4,7 @@ import { cn } from "@sabicart/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Button, btn, Field, Input, Select } from "@/components/ui";
+import { shrinkImage } from "@/lib/shrink-image";
 import { deleteProduct, getUploadTicket, type ProductInput, saveProduct } from "./actions";
 
 type Img = ProductInput["images"][number] & { preview?: string; uploading?: boolean; uid: string };
@@ -57,10 +58,15 @@ export function ProductForm({
     setErr("");
     const t = await getUploadTicket();
     if (!t.ok) return setErr(t.error);
-    for (const f of [...files].slice(0, 8 - imgs.length)) {
-      if (!f.type.startsWith("image/")) continue;
-      if (f.size > 15 * 1024 * 1024) {
-        setErr(`${f.name} is over 15MB`);
+    for (const raw of [...files].slice(0, 8 - imgs.length)) {
+      if (!raw.type.startsWith("image/")) continue;
+      if (raw.size > 40 * 1024 * 1024) {
+        setErr(`${raw.name} is too large. Try a photo under 40MB.`);
+        continue;
+      }
+      const f = await shrinkImage(raw);
+      if (f.size > 10 * 1024 * 1024) {
+        setErr(`${raw.name} is over 10MB. Try a smaller photo.`);
         continue;
       }
       const id = uid();
@@ -105,7 +111,7 @@ export function ProductForm({
         );
       } catch (e) {
         setImgs((x) => x.filter((i) => i.uid !== id));
-        setErr(`Couldn't upload ${f.name}: ${(e as Error).message}`);
+        setErr(`Couldn't upload ${raw.name}: ${(e as Error).message}`);
       }
     }
   }
