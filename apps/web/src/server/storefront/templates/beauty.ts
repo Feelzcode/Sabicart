@@ -74,7 +74,7 @@ export function beauty(h: string): string {
     "${SC.store.freeMin==null?'':`<p style=\"margin:0 0 12px;font-size:13px;color:var(--mut)\">${s>=SC.store.freeMin?'You get free delivery ✨':'Add '+N(SC.store.freeMin-s)+' for free delivery'}</p>`}",
   );
   h = hashWiring(h, {
-    items: "bag.map(b=>{const p=byId(b.id);return{n:p.raw.n,p:b.price,q:b.q,o:b.v,img:pic(p,1)}})",
+    items: "bag.map(b=>{const p=byId(b.id);return{id:p.id,n:p.raw.n,p:b.price,q:b.q,o:b.v,img:pic(p,1)}})",
   });
   return h;
 }

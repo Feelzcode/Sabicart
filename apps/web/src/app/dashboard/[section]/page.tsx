@@ -2,10 +2,6 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/ui";
 
 const SOON: Record<string, [string, string]> = {
-  orders: [
-    "Orders",
-    "Paid orders, bank-transfer receipts, the ship sheet and buyer tracking arrive in the next updates.",
-  ],
   settings: [
     "Settings",
     "Profile, store details, opening hours, plan and verification arrive in a later update.",

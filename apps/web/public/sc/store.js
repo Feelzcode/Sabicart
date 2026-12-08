@@ -63,7 +63,7 @@
 #scx .scx-ok{text-align:center;padding:8px 0}#scx .scx-ok i{display:grid;place-items:center;width:60px;height:60px;margin:6px auto 12px;border-radius:50%;background:#DCFCE7;color:#16A34A;font-style:normal;font-size:28px;font-weight:700}
 #scx .scx-ok p{color:#4B5563;margin:6px 0}
 `;
-  let root, items = [], done = null, closed = null, step = "form", form = {}, ref = "";
+  let root, items = [], done = null, closed = null, step = "form", form = {};
   const mount = () => {
     if (root) return;
     const st = document.createElement("style");
@@ -77,6 +77,10 @@
     document.body.appendChild(root);
     root.addEventListener("click", onClick);
     root.addEventListener("change", (e) => {
+      if (e.target.dataset && "rcpt" in e.target.dataset && e.target.files[0]) {
+        uploadReceipt(e.target.files[0]);
+        return;
+      }
       if (e.target.id === "scz") {
         keep();
         draw();
@@ -96,39 +100,23 @@
     return z.fee;
   };
   const keep = () => {
-    for (const k of ["z", "nm", "ph", "ad", "nt"]) {
+    for (const k of ["z", "nm", "ph", "em", "ad", "nt"]) {
       const el = root.querySelector(`#sc${k}`);
       if (el) form[k] = el.value;
     }
   };
-  const lines = () =>
-    items.map((i) => `• ${i.q} × ${i.n}${i.o ? ` (${i.o})` : ""} — ${SC.N(i.p * i.q)}`).join("\n");
-  const message = (paid) => {
-    const z = zone();
-    return [
-      `Hello ${S.name}, I'd like to order:`,
-      "",
-      lines(),
-      "",
-      `Subtotal: ${SC.N(sub())}`,
-      z ? `${z.pickup ? "Pickup" : `Delivery (${z.n})`}: ${fee() ? SC.N(fee()) : "Free"}` : null,
-      `Total: ${SC.N(sub() + fee())}`,
-      `Reference: ${ref}`,
-      "",
-      `Name: ${form.nm}`,
-      `Phone: ${form.ph}`,
-      z && !z.pickup ? `Address: ${form.ad}` : null,
-      form.nt ? `Note: ${form.nt}` : null,
-      paid ? "\nI've paid by bank transfer. My receipt is attached." : null,
-    ]
-      .filter((x) => x !== null)
-      .join("\n");
-  };
-  const waUrl = (paid) => `https://wa.me/${S.wa}?text=${encodeURIComponent(message(paid))}`;
-  const mailUrl = (paid) =>
-    `mailto:${S.email}?subject=${encodeURIComponent(`Order ${ref}`)}&body=${encodeURIComponent(message(paid))}`;
-  const sendUrl = (paid) => (S.wa ? waUrl(paid) : mailUrl(paid));
-  const sendLabel = (t) => (S.wa ? `${t} on WhatsApp` : `${t} by email`);
+  const waLink = (text) => (S.wa ? `https://wa.me/${S.wa}?text=${encodeURIComponent(text)}` : null);
+  let placed = null, receipt = null, busy = false;
+  const api = (path, body) =>
+    fetch(`/api/store/${encodeURIComponent(S.slug)}/orders${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(async (r) => {
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again.");
+      return j;
+    });
 
   function draw() {
     const z = zone();
@@ -137,38 +125,63 @@
 ${items.map((i) => `<div class="scx-it"><img src="${esc(i.img || SC.placeholder)}" alt=""><span><b>${esc(i.n)}</b><small>${i.o ? `${esc(i.o)} · ` : ""}Qty ${i.q}</small></span><b>${SC.N(i.p * i.q)}</b></div>`).join("")}
 ${zones().length ? `<label for="scz">Delivery or pickup</label><select id="scz">${zones().map((x, k) => `<option value="${k}" ${k === (+form.z || 0) ? "selected" : ""}>${esc(x.n)} · ${x.pickup || (S.freeMin != null && sub() >= S.freeMin) || !x.fee ? "Free" : SC.N(x.fee)}</option>`).join("")}</select>` : ""}
 <div class="scx-two"><div><label for="scnm">Full name</label><input id="scnm" autocomplete="name" value="${esc(form.nm)}"></div><div><label for="scph">Phone number</label><input id="scph" type="tel" inputmode="tel" autocomplete="tel" value="${esc(form.ph)}"></div></div>
+<label for="scem">Email <span style="font-weight:400;color:#6B7280">for your receipt and updates</span></label><input id="scem" type="email" inputmode="email" autocomplete="email" value="${esc(form.em)}">
 ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" autocomplete="street-address" value="${esc(form.ad)}">` : z && z.pickup && S.address ? `<p class="scx-nt" style="text-align:left">Pickup at ${esc(S.address)}</p>` : ""}
 <label for="scnt">Note for the seller (optional)</label><textarea id="scnt">${esc(form.nt)}</textarea>
 <div class="scx-tot"><div><span>Subtotal</span><span>${SC.N(sub())}</span></div>${z ? `<div><span>${z.pickup ? "Pickup" : "Delivery"}</span><span>${fee() ? SC.N(fee()) : "Free"}</span></div>` : ""}<div class="scx-g"><span>Total</span><span>${SC.N(sub() + fee())}</span></div></div>
 <div class="scx-err" id="scerr" role="alert"></div>
-<button class="scx-btn scx-pri" data-next>${S.bank ? "Continue to payment" : sendLabel("Send order")}</button>
-<p class="scx-nt">${S.bank ? "Pay by bank transfer to the seller, then send your receipt." : S.cardSoon ? "Card payment is coming soon. The seller confirms your order and how to pay." : "The seller confirms your order and how to pay."}</p></div>`;
+<button class="scx-btn scx-pri" data-next ${busy ? "disabled" : ""}>${busy ? "Placing your order…" : S.bank ? "Place order · Pay by transfer" : "Place order"}</button>
+<p class="scx-nt">${S.bank ? "You'll see the seller's account details next." : S.cardSoon ? "Card payment is coming soon. The seller confirms your order and how to pay." : "The seller confirms your order and how to pay."}</p></div>`;
     } else if (step === "bank") {
       const b = S.bank;
-      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><h3>Pay by bank transfer</h3>
-<p style="margin:0 0 10px;color:#4B5563">Transfer <b style="color:#14161A">${SC.N(sub() + fee())}</b> to ${esc(S.name)}:</p>
-<div class="scx-bank"><div><span>Bank</span><b>${esc(b.bankName)}</b></div><div><span>Account number</span><b>${esc(b.accountNumber)}<button class="scx-cp" data-copy="${esc(b.accountNumber)}">Copy</button></b></div><div><span>Account name</span><b>${esc(b.accountName)}</b></div><div><span>Amount</span><b>${SC.N(sub() + fee())}<button class="scx-cp" data-copy="${Math.round(sub() + fee())}">Copy</button></b></div><div><span>Transfer note</span><b>${esc(ref)}<button class="scx-cp" data-copy="${esc(ref)}">Copy</button></b></div></div>
-<a class="scx-btn ${S.wa ? "scx-wa" : "scx-pri"}" href="${esc(sendUrl(true))}" target="_blank" rel="noopener" data-sent>${sendLabel("I've paid · Send receipt")}</a>
-<a class="scx-btn scx-gh" href="${esc(sendUrl(false))}" target="_blank" rel="noopener" data-sent>${sendLabel("Send order first")}</a>
-<button class="scx-btn scx-gh" data-back style="background:none">← Back</button></div>`;
+      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><h3>Order ${esc(placed.reference)} is saved</h3>
+<p style="margin:0 0 10px;color:#4B5563">Transfer <b style="color:#14161A">${SC.N(placed.total)}</b> to ${esc(S.name)}:</p>
+<div class="scx-bank"><div><span>Bank</span><b>${esc(b.bankName)}</b></div><div><span>Account number</span><b>${esc(b.accountNumber)}<button class="scx-cp" data-copy="${esc(b.accountNumber)}">Copy</button></b></div><div><span>Account name</span><b>${esc(b.accountName)}</b></div><div><span>Amount</span><b>${SC.N(placed.total)}<button class="scx-cp" data-copy="${placed.total}">Copy</button></b></div><div><span>Transfer note</span><b>${esc(placed.reference)}<button class="scx-cp" data-copy="${esc(placed.reference)}">Copy</button></b></div></div>
+<label class="scx-btn scx-gh" style="cursor:pointer">${receipt === "up" ? "Uploading receipt…" : receipt ? "✓ Receipt attached · Change" : "📎 Attach your transfer receipt"}<input type="file" accept="image/*" hidden data-rcpt></label>
+<div class="scx-err" id="scerr" role="alert"></div>
+<button class="scx-btn scx-pri" data-paid ${busy || receipt === "up" ? "disabled" : ""}>${busy ? "Sending…" : "I've paid"}</button>
+<p class="scx-nt">The seller confirms your order once the money arrives. ${placed.emailed ? "We've emailed you these details." : "Keep your reference: " + esc(placed.reference) + "."}</p></div>`;
     } else {
-      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><i>✓</i><h3>Order sent</h3><p>Your reference is <b>${esc(ref)}</b>.</p><p>${esc(S.name)} will confirm your order${S.wa ? " on WhatsApp" : ""}. Keep this reference in case you need it.</p><button class="scx-btn scx-pri" data-x>Keep shopping</button></div></div>`;
+      const wa = waLink(`Hello ${S.name}, I just placed order ${placed ? placed.reference : ""}.`);
+      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><i>✓</i><h3>${step === "paid" ? "Thank you!" : "Order placed"}</h3><p>Your order number is <b>${esc(placed.reference)}</b>.</p><p>${
+        step === "paid"
+          ? `${esc(S.name)} will confirm your order as soon as the money arrives.`
+          : `${esc(S.name)} will contact you to confirm your order${S.cardSoon ? " and how to pay" : ""}.`
+      }${placed.emailed ? " We've emailed you a copy." : ""}</p>${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopener">Chat with ${esc(S.name)} on WhatsApp</a>` : ""}<button class="scx-btn scx-pri" data-x>Keep shopping</button></div></div>`;
+    }
+  }
+  async function uploadReceipt(file) {
+    receipt = "up";
+    draw();
+    try {
+      const { ticket } = await api(`/${encodeURIComponent(placed.reference)}`, { token: placed.token, action: "ticket" });
+      if (!ticket) throw new Error("Receipt uploads aren't available yet. Tap “I've paid” to let the seller know.");
+      const fd = new FormData();
+      for (const [k, v] of Object.entries(ticket.fields)) fd.append(k, v);
+      fd.append("file", file);
+      const r = await fetch(ticket.url, { method: "POST", body: fd });
+      const j = await r.json();
+      if (!r.ok || !j.secure_url) throw new Error("The receipt didn't upload. Please try again.");
+      receipt = j.secure_url;
+      draw();
+    } catch (e) {
+      receipt = null;
+      draw();
+      root.querySelector("#scerr").textContent = e.message;
     }
   }
   function onClick(e) {
-    const t = e.target.closest("[data-x],[data-next],[data-back],[data-copy],[data-sent]");
+    const t = e.target.closest("[data-x],[data-next],[data-copy],[data-paid]");
     if (!t) return;
     const d = t.dataset;
     if ("x" in d) close();
-    else if ("back" in d) {
-      step = "form";
-      draw();
-    } else if ("copy" in d) {
+    else if ("copy" in d) {
       navigator.clipboard?.writeText(d.copy).then(() => {
         t.textContent = "Copied";
         setTimeout(() => (t.textContent = "Copy"), 1500);
       });
     } else if ("next" in d) {
+      if (busy) return;
       keep();
       const z = zone();
       const phone = (form.ph || "").replace(/[^\d+]/g, "");
@@ -176,31 +189,63 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
         ? "Please add your name."
         : phone.length < 7
           ? "Please add a phone number the seller can reach."
-          : z && !z.pickup && !form.ad?.trim()
-            ? "Please add your delivery address."
-            : "";
+          : form.em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.em.trim())
+            ? "That email doesn't look right."
+            : z && !z.pickup && !form.ad?.trim()
+              ? "Please add your delivery address."
+              : "";
       if (err) {
         root.querySelector("#scerr").textContent = err;
         return;
       }
-      if (S.bank) {
-        step = "bank";
-        draw();
-      } else {
-        open(sendUrl(false), "_blank", "noopener");
-        finish();
-      }
-    } else if ("sent" in d) setTimeout(finish, 300);
-  }
-  function finish() {
-    step = "done";
-    draw();
-    const f = done;
-    done = null;
-    closed = null;
-    try {
-      f?.();
-    } catch (e) {}
+      busy = true;
+      draw();
+      api("", {
+        items: items.map((i) => ({ id: i.id, q: i.q, o: i.o || "" })),
+        zone: zones().length ? +form.z || 0 : null,
+        name: form.nm.trim(),
+        phone: form.ph.trim(),
+        email: (form.em || "").trim(),
+        address: (form.ad || "").trim(),
+        note: (form.nt || "").trim(),
+      })
+        .then((r) => {
+          placed = { ...r, emailed: Boolean((form.em || "").trim()) };
+          busy = false;
+          step = r.method === "BANK_TRANSFER" && S.bank ? "bank" : "done";
+          draw();
+          const f = done;
+          done = null;
+          closed = null;
+          try {
+            f?.();
+          } catch (x) {}
+        })
+        .catch((x) => {
+          busy = false;
+          draw();
+          root.querySelector("#scerr").textContent = x.message;
+        });
+    } else if ("paid" in d) {
+      if (busy) return;
+      busy = true;
+      draw();
+      api(`/${encodeURIComponent(placed.reference)}`, {
+        token: placed.token,
+        action: "paid",
+        receiptUrl: receipt && receipt !== "up" ? receipt : null,
+      })
+        .then(() => {
+          busy = false;
+          step = "paid";
+          draw();
+        })
+        .catch((x) => {
+          busy = false;
+          draw();
+          root.querySelector("#scerr").textContent = x.message;
+        });
+    }
   }
   function close() {
     root.classList.remove("on");
@@ -211,7 +256,7 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
       c?.();
     } catch (e) {}
   }
-  /** items: [{n, p, q, o, img}]; onDone clears the template's bag; onClose runs if the buyer backs out. */
+  /** items: [{id, n, p, q, o, img}]; onDone clears the template's bag; onClose runs if the buyer backs out. */
   SC.checkout = (list, onDone, onClose) => {
     mount();
     items = list.filter((i) => i && i.q > 0);
@@ -219,7 +264,9 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
     done = onDone || null;
     closed = onClose || null;
     step = "form";
-    ref = `${S.prefix}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    placed = null;
+    receipt = null;
+    busy = false;
     root.classList.add("on");
     document.documentElement.style.overflow = "hidden";
     draw();

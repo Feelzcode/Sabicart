@@ -47,7 +47,7 @@ export function starter(h: string): string {
   h = rep(
     h,
     "function checkout(items){",
-    "function checkout(items){closeAll();SC.checkout(items.map(i=>({n:i.n,p:i.p,q:i.q,o:i.o,img:i.img})),()=>{bag=bag.filter(b=>!items.includes(b));drawBag()})}\nfunction _sampleCheckout(items){",
+    "function checkout(items){closeAll();SC.checkout(items.map(i=>({id:i.id,n:i.n,p:i.p,q:i.q,o:i.o,img:i.img})),()=>{bag=bag.filter(b=>!items.includes(b));drawBag()})}\nfunction _sampleCheckout(items){",
   );
   h = rep(h, "function drawList(){", "function drawList(){SC.track(null);");
   h = rep(h, "function drawProduct(){", "function drawProduct(){SC.track(cur.id);");

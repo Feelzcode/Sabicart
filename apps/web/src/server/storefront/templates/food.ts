@@ -59,7 +59,7 @@ export function food(h: string): string {
   h = rep(
     h,
     "function checkout(){",
-    "function checkout(){if(!cart.length){location.hash='home';return}SC.checkout(cart.map(c=>{const m=byId(c.id);return{n:m.raw.n,p:c.unit,q:c.q,o:c.desc,img:img(m.id,1)}}),()=>{cart=[];save();location.hash='home'},()=>history.back())}\nfunction _sampleCheckout(){",
+    "function checkout(){if(!cart.length){location.hash='home';return}SC.checkout(cart.map(c=>{const m=byId(c.id);return{id:m.id,n:m.raw.n,p:c.unit,q:c.q,o:c.desc,img:img(m.id,1)}}),()=>{cart=[];save();location.hash='home'},()=>history.back())}\nfunction _sampleCheckout(){",
   );
   h = rep(h, "function openDish(id){", "function openDish(id){SC.track(id);");
   h = rep(h, "function closeAll(){", "function closeAll(){SC.track(null);");

@@ -1,0 +1,201 @@
+import "server-only";
+import { type CountryCode, computeTotals, holdExpiry, orderReference, toE164, toMajor } from "@sabicart/core";
+import { z } from "zod";
+import { hmac, safeEqual } from "@/server/crypto";
+import { getDb } from "@/server/db";
+import { emailBuyerOrderPlaced, emailSellerNewOrder, type MailOrder } from "./emails";
+
+export const orderToken = (orderId: string) => hmac(`order:${orderId}`).slice(0, 32);
+export const checkOrderToken = (orderId: string, token: string) =>
+  typeof token === "string" && token.length === 32 && safeEqual(orderToken(orderId), token);
+
+/** Runs an email without letting a mail problem break the order. */
+export async function quiet(p: Promise<unknown>) {
+  try {
+    await p;
+  } catch (e) {
+    console.error("[order email]", e);
+  }
+}
+
+export const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
+export const CheckoutInput = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(120),
+        q: z.number().int().min(1).max(99),
+        o: z.string().max(200).optional().default(""),
+      }),
+    )
+    .min(1)
+    .max(40),
+  zone: z.number().int().min(0).nullable(),
+  name: z.string().trim().min(2, "Please add your name").max(80),
+  phone: z.string().trim().min(7, "Please add a phone number").max(20),
+  email: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .default("")
+    .refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "That email doesn't look right"),
+  address: z.string().trim().max(300).optional().default(""),
+  note: z.string().trim().max(500).optional().default(""),
+});
+export type CheckoutInput = z.infer<typeof CheckoutInput>;
+
+export class OrderError extends Error {}
+
+/** Splits "S / Regular" or "Rust · Large" into the product's own option groups. */
+function parseOptions(groups: { name: string; values: { value: string }[] }[], raw: string) {
+  if (!groups.length) return {};
+  const tokens = raw
+    .split(/\s*(?:\/|·|,)\s*/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const out: Record<string, string> = {};
+  for (const g of groups) {
+    const hit = tokens.find((t) => g.values.some((v) => v.value.toLowerCase() === t.toLowerCase()));
+    if (!hit) return null;
+    out[g.name] = g.values.find((v) => v.value.toLowerCase() === hit.toLowerCase())?.value ?? hit;
+  }
+  return out;
+}
+
+export async function createOrder(slug: string, input: CheckoutInput) {
+  const db = getDb();
+  const store = await db.store.findFirst({
+    where: { slug, status: "ACTIVE" },
+    include: {
+      zones: { where: { active: true }, orderBy: { position: "asc" } },
+      paymentSetting: true,
+      owner: { select: { id: true, email: true } },
+    },
+  });
+  if (!store) throw new OrderError("This store isn't taking orders right now.");
+  const country = store.country as CountryCode;
+
+  const products = await db.product.findMany({
+    where: { storeId: store.id, slug: { in: input.items.map((i) => i.id) }, status: "ACTIVE" },
+    include: {
+      images: { orderBy: { position: "asc" }, take: 1 },
+      optionGroups: { orderBy: { position: "asc" }, include: { values: true } },
+    },
+  });
+  const lines = input.items.map((i) => {
+    const p = products.find((x) => x.slug === i.id);
+    if (!p) throw new OrderError("Something in your bag is no longer available. Please refresh the page.");
+    const options = parseOptions(p.optionGroups, i.o);
+    if (options === null) throw new OrderError(`Please choose the options for ${p.name}.`);
+    return { p, q: i.q, options };
+  });
+  // Same product with different options counts towards the same stock.
+  const need = new Map<string, number>();
+  for (const l of lines) need.set(l.p.id, (need.get(l.p.id) ?? 0) + l.q);
+  for (const [id, q] of need) {
+    const p = products.find((x) => x.id === id);
+    if (p?.trackStock && p.stock < q)
+      throw new OrderError(p.stock > 0 ? `Only ${p.stock} ${p.name} left.` : `${p.name} is sold out.`);
+  }
+
+  const zones = store.zones;
+  const zone = zones.length ? zones[input.zone ?? 0] : null;
+  if (zones.length && !zone) throw new OrderError("Please choose a delivery option.");
+  if (zone && !zone.isPickup && !input.address) throw new OrderError("Please add your delivery address.");
+
+  const totals = computeTotals({
+    lines: lines.map((l) => ({ unitPrice: l.p.price, quantity: l.q })),
+    zone: zone ? { fee: zone.isPickup ? 0 : zone.fee } : null,
+    freeDeliveryMin: store.freeDeliveryMin,
+  });
+  const ps = store.paymentSetting;
+  const bank =
+    ps?.mode === "MANUAL"
+      ? ((ps.manualBank as { bankName: string; accountNumber: string; accountName: string } | null) ?? null)
+      : null;
+  const method = bank?.accountNumber ? "BANK_TRANSFER" : "WHATSAPP";
+  const phone = toE164(country, input.phone);
+  const now = new Date();
+
+  const order = await db.$transaction(async (tx) => {
+    for (const [id, q] of need) {
+      const p = products.find((x) => x.id === id);
+      if (!p?.trackStock) continue;
+      const r = await tx.product.updateMany({
+        where: { id, stock: { gte: q } },
+        data: { stock: { decrement: q } },
+      });
+      if (!r.count) throw new OrderError(`${p.name} just sold out. Please refresh the page.`);
+    }
+    const s = await tx.store.update({
+      where: { id: store.id },
+      data: { nextOrderNumber: { increment: 1 } },
+      select: { nextOrderNumber: true },
+    });
+    const number = s.nextOrderNumber - 1;
+    const customer = await tx.customer.upsert({
+      where: { storeId_phone: { storeId: store.id, phone } },
+      create: { storeId: store.id, name: input.name, phone, email: input.email || null },
+      update: { name: input.name, ...(input.email ? { email: input.email } : {}) },
+    });
+    return tx.order.create({
+      data: {
+        storeId: store.id,
+        number,
+        reference: orderReference(store.orderPrefix, number),
+        customerId: customer.id,
+        paymentMethod: method,
+        currency: store.currency,
+        subtotal: totals.subtotal,
+        deliveryFee: totals.deliveryFee,
+        discount: totals.discount,
+        total: totals.total,
+        deliveryZoneId: zone?.id ?? null,
+        deliveryZoneName: zone ? (zone.isPickup ? "Pickup" : zone.name) : "Delivery to be arranged",
+        address: zone?.isPickup ? null : input.address || null,
+        note: input.note || null,
+        holdExpiresAt: method === "BANK_TRANSFER" ? holdExpiry(now) : null,
+        items: {
+          create: lines.map((l) => ({
+            productId: l.p.id,
+            name: l.p.name,
+            options: l.options,
+            imageUrl: l.p.images[0]?.url ?? null,
+            unitPrice: l.p.price,
+            quantity: l.q,
+          })),
+        },
+      },
+      include: { items: true, customer: true },
+    });
+  });
+
+  const mail: MailOrder = {
+    ...order,
+    customer: order.customer,
+    store: {
+      name: store.name,
+      country: store.country,
+      whatsapp: store.whatsapp,
+      supportEmail: store.supportEmail,
+    },
+  };
+  const dash = `${appUrl()}/dashboard/orders`;
+  const pref = await db.notificationPref.findUnique({
+    where: { userId_event: { userId: store.owner.id, event: "NEW_ORDER" } },
+  });
+  const sellerTo = [...new Set([store.owner.email, store.supportEmail].filter(Boolean) as string[])];
+  await Promise.all([
+    quiet(emailBuyerOrderPlaced(mail, method === "BANK_TRANSFER" ? bank : null)),
+    ...(pref?.email === false ? [] : sellerTo.map((to) => quiet(emailSellerNewOrder(to, mail, dash)))),
+  ]);
+
+  return {
+    reference: order.reference,
+    token: orderToken(order.id),
+    total: toMajor(totals.total, country),
+    method,
+  };
+}

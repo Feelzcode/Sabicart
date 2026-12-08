@@ -75,7 +75,8 @@ export function atelier(h: string): string {
   );
   // Checkout and links
   h = hashWiring(h, {
-    items: "bag.map(b=>{const p=byId(b.id);return{n:p.raw.n,p:p.price,q:b.q,o:opt(b),img:img(p.id,1)}})",
+    items:
+      "bag.map(b=>{const p=byId(b.id);return{id:p.id,n:p.raw.n,p:p.price,q:b.q,o:opt(b),img:img(p.id,1)}})",
     empty: "shop",
   });
   return h;

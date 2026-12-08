@@ -14,10 +14,18 @@ export default async function Overview() {
   const store = await getPrimaryStore(user.id);
   if (!store) redirect("/onboarding");
   const db = getDb();
-  const [products, zones, pay] = await Promise.all([
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const [products, zones, pay, sales, orderCount, toShip] = await Promise.all([
     db.product.count({ where: { storeId: store.id, status: { not: "ARCHIVED" } } }),
     db.deliveryZone.findMany({ where: { storeId: store.id }, orderBy: { position: "asc" } }),
     db.paymentSettings.findUnique({ where: { storeId: store.id } }),
+    db.order.aggregate({
+      where: { storeId: store.id, paidAt: { gte: monthStart }, status: { notIn: ["CANCELLED", "REFUNDED"] } },
+      _sum: { total: true },
+      _count: true,
+    }),
+    db.order.count({ where: { storeId: store.id, createdAt: { gte: monthStart } } }),
+    db.order.count({ where: { storeId: store.id, status: { in: ["AWAITING_PAYMENT", "PAID", "PACKED"] } } }),
   ]);
   const url = storeUrl(store.slug);
   const country = store.country as CountryCode;
@@ -68,13 +76,23 @@ export default async function Overview() {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div className="col-span-2 rounded-card bg-navy p-5 text-white sm:col-span-1">
           <small className="text-sm text-slate-300">Sales this month</small>
-          <b className="mt-2 block text-3xl">{formatMoney(0, country)}</b>
-          <small className="text-sm text-emerald">Your first sale is one share away</small>
+          <b className="mt-2 block text-3xl">{formatMoney(sales._sum.total ?? 0, country)}</b>
+          <small className="text-sm text-emerald">
+            {sales._count
+              ? `${sales._count} paid order${sales._count === 1 ? "" : "s"}`
+              : "Your first sale is one share away"}
+          </small>
         </div>
-        <Card>
-          <small className="text-sm text-muted">Orders</small>
-          <b className="mt-2 block text-3xl">0</b>
-        </Card>
+        <a
+          href="/dashboard/orders"
+          className="rounded-card border border-line bg-surface p-5 transition hover:border-slate-400"
+        >
+          <small className="text-sm text-muted">Orders this month</small>
+          <b className="mt-2 block text-3xl">{orderCount}</b>
+          {toShip ? (
+            <small className="text-sm font-semibold text-amber-700">{toShip} need attention</small>
+          ) : null}
+        </a>
         <Card>
           <small className="text-sm text-muted">Products</small>
           <b className="mt-2 block text-3xl">{products}</b>

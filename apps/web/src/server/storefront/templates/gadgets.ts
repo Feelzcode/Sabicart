@@ -90,7 +90,8 @@ export function gadgets(h: string): string {
     "const v=Object.entries(sel.o).map(([k,i])=>p.opts[k][i][0]).join(' · ');",
   );
   h = hashWiring(h, {
-    items: "bag.map(b=>{const p=byId(b.id);return{n:p.raw.n,p:b.price,q:b.q,o:b.v,img:img(b.pic,1)}})",
+    items:
+      "bag.map(b=>{const p=byId(b.id);return{id:p.id,n:p.raw.n,p:b.price,q:b.q,o:b.v,img:img(b.pic,1)}})",
   });
   return h;
 }
