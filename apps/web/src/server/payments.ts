@@ -249,6 +249,58 @@ export async function expireOnlineHolds(storeId?: string) {
   }
 }
 
+/**
+ * Bank-transfer orders the buyer hasn't paid (no "I've paid") within the hold are cancelled,
+ * the stock goes back, and both sides get an email. Orders where the buyer says they paid
+ * stay open for the seller to check.
+ */
+export async function expireTransferHolds(storeId?: string) {
+  const db = getDb();
+  const due = await db.order.findMany({
+    where: {
+      status: "AWAITING_PAYMENT",
+      paymentMethod: "BANK_TRANSFER",
+      holdExpiresAt: { lt: new Date() },
+      receipts: { none: {} },
+      ...(storeId ? { storeId } : {}),
+    },
+    include: { items: true },
+    take: 50,
+  });
+  for (const o of due) {
+    const r = await db.order.updateMany({
+      where: { id: o.id, status: "AWAITING_PAYMENT" },
+      data: {
+        status: "CANCELLED",
+        cancelledAt: new Date(),
+        holdExpiresAt: null,
+        note: `Cancelled automatically: payment not received within 24 hours.${o.note ? `\n\n${o.note}` : ""}`,
+      },
+    });
+    if (!r.count) continue;
+    for (const it of o.items)
+      if (it.productId)
+        await db.product.updateMany({
+          where: { id: it.productId, trackStock: true },
+          data: { stock: { increment: it.quantity } },
+        });
+    const { mail, ownerEmail, supportEmail } = await mailOrderOf(o.id);
+    const { emailBuyerUpdate: eb, emailSellerAutoCancelled } = await import("@/server/orders/emails");
+    await Promise.all([
+      quiet(eb(mail, "EXPIRED")),
+      ...[...new Set([ownerEmail, supportEmail].filter(Boolean) as string[])].map((to) =>
+        quiet(emailSellerAutoCancelled(to, mail)),
+      ),
+    ]);
+  }
+}
+
+/** Runs both expiry sweeps; cheap to call on page loads and from the daily cron. */
+export async function expireHolds(storeId?: string) {
+  await expireOnlineHolds(storeId).catch((e) => console.error("[expire online]", e));
+  await expireTransferHolds(storeId).catch((e) => console.error("[expire transfer]", e));
+}
+
 /** Paystack signs every webhook with the secret key of the account it came from. */
 export function validSignature(raw: string, signature: string | null, secret: string | undefined) {
   if (!signature || !secret) return false;

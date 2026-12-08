@@ -76,10 +76,10 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
   });
   if (!store) throw new OrderError("This store isn't taking orders right now.");
   const country = store.country as CountryCode;
-  const { channels, expireOnlineHolds, planOfOwner, ONLINE_HOLD_MINUTES, startOnlinePayment } = await import(
+  const { channels, expireHolds, planOfOwner, ONLINE_HOLD_MINUTES, startOnlinePayment } = await import(
     "@/server/payments"
   );
-  await expireOnlineHolds(store.id).catch((e) => console.error("[expire]", e));
+  await expireHolds(store.id);
   const ch = channels(store.paymentSetting, await planOfOwner(store.ownerId));
 
   const products = await db.product.findMany({
@@ -191,7 +191,14 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
         order.id,
         `${returnBase}?paid=${encodeURIComponent(order.reference)}&t=${token}`,
       );
-      return { reference: order.reference, token, total: toMajor(totals.total, country), method, payUrl };
+      return {
+        reference: order.reference,
+        token,
+        total: toMajor(totals.total, country),
+        method,
+        payUrl,
+        track: `${appUrl()}/track/${order.id}?k=${token}`,
+      };
     } catch (e) {
       console.error("[paystack init]", e);
       await db.$transaction(async (tx) => {
@@ -236,5 +243,6 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
     total: toMajor(totals.total, country),
     method,
     payUrl: null as string | null,
+    track: `${appUrl()}/track/${order.id}?k=${orderToken(order.id)}`,
   };
 }

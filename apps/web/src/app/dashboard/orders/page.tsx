@@ -33,8 +33,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const { f = "toship" } = await searchParams;
   const tab = TABS.find((t) => t[0] === f) ?? TABS[0];
   const db = getDb();
-  const { expireOnlineHolds } = await import("@/server/payments");
-  await expireOnlineHolds(store.id).catch(() => {});
+  const { expireHolds } = await import("@/server/payments");
+  await expireHolds(store.id);
   // Online orders only reach the seller once Paystack confirms the payment.
   const notPaying = { NOT: { paymentMethod: "PAYSTACK" as const, paidAt: null } };
   const [orders, counts] = await Promise.all([

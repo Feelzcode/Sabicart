@@ -229,7 +229,7 @@ export function OrderCard({ o }: { o: CardOrder }) {
           Stock is held for this order.{" "}
           {o.holdLeft > 0
             ? `${o.holdLeft} h left to pay.`
-            : "The 24 hours are up; cancel if the money hasn't come."}
+            : "It's cancelled automatically soon if the buyer doesn't pay."}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">

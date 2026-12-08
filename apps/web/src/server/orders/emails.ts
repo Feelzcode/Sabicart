@@ -1,10 +1,12 @@
 import "server-only";
 import { type CountryCode, formatMoney } from "@sabicart/core";
+import { hmac } from "@/server/crypto";
 import { layout, sendEmail } from "@/server/email";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export type MailOrder = {
+  id: string;
   reference: string;
   total: number;
   subtotal: number;
@@ -46,6 +48,9 @@ function itemsText(o: MailOrder) {
   ].join("\n");
 }
 
+const track = (o: MailOrder) =>
+  `${(process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}/track/${o.id}?k=${hmac(`order:${o.id}`).slice(0, 32)}`;
+
 const p = (s: string) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.55">${s}</p>`;
 const btn = (href: string, label: string) =>
   `<p style="margin:18px 0 4px"><a href="${href}" style="display:inline-block;background:#10B981;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">${esc(label)}</a></p>`;
@@ -67,7 +72,7 @@ export async function emailBuyerOrderPlaced(
     text: `Hi ${first}, thanks for your order ${o.reference} from ${o.store.name}.\n\n${itemsText(o)}\n\n${bank ? `Transfer ${m(o.total)} to ${bank.bankName} ${bank.accountNumber} (${bank.accountName}). Use ${o.reference} as the transfer note.` : `${o.store.name} will contact you to confirm your order and how to pay.`}`,
     html: layout(
       `Thanks for your order, ${first}`,
-      `${p(`Order <b>${o.reference}</b> from <b>${esc(o.store.name)}</b>.`)}${table(o)}${pay}`,
+      `${p(`Order <b>${o.reference}</b> from <b>${esc(o.store.name)}</b>.`)}${table(o)}${pay}${btn(track(o), "Track your order")}`,
     ),
   });
 }
@@ -107,7 +112,7 @@ export async function emailSellerBuyerPaid(
 /** To the buyer when the order moves along. */
 export async function emailBuyerUpdate(
   o: MailOrder,
-  kind: "PAID" | "SHIPPED" | "DELIVERED" | "CANCELLED",
+  kind: "PAID" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "EXPIRED",
   ship?: { line: string } | null,
 ) {
   if (!o.customer.email) return;
@@ -129,6 +134,10 @@ export async function emailBuyerUpdate(
       `Your order ${o.reference} was cancelled`,
       `${esc(o.store.name)} cancelled order <b>${o.reference}</b>. If you already paid, contact them about a refund.`,
     ],
+    EXPIRED: [
+      `Your order ${o.reference} was cancelled`,
+      `We didn't hear that you'd paid for order <b>${o.reference}</b> from ${esc(o.store.name)} within 24 hours, so it was cancelled and the items went back on sale. If you did pay, contact ${esc(o.store.name)} with your receipt.`,
+    ],
   };
   const t = T[kind];
   await sendEmail({
@@ -137,7 +146,48 @@ export async function emailBuyerUpdate(
     text: `${t[1].replace(/<[^>]+>/g, "")}\n\n${itemsText(o)}`,
     html: layout(
       t[0],
-      `${p(t[1])}${table(o)}${o.store.whatsapp ? p(`Questions? WhatsApp ${esc(o.store.name)}: <a href="https://wa.me/${o.store.whatsapp.replace(/\D/g, "")}">${esc(o.store.whatsapp)}</a>`) : ""}`,
+      `${p(t[1])}${table(o)}${kind === "EXPIRED" || kind === "CANCELLED" ? "" : btn(track(o), "Track your order")}${o.store.whatsapp ? p(`Questions? WhatsApp ${esc(o.store.name)}: <a href="https://wa.me/${o.store.whatsapp.replace(/\D/g, "")}">${esc(o.store.whatsapp)}</a>`) : ""}`,
+    ),
+  });
+}
+
+/** To the seller when an unpaid transfer order is cancelled automatically. */
+export async function emailSellerAutoCancelled(to: string, o: MailOrder) {
+  await sendEmail({
+    to,
+    subject: `${o.reference} was cancelled: not paid within 24 hours`,
+    text: `Order ${o.reference} from ${o.customer.name} wasn't paid within 24 hours, so SabiCart cancelled it and put the items back in stock. If the money does arrive, contact the buyer at ${o.customer.phone}.`,
+    html: layout(
+      `${o.reference} was cancelled`,
+      `${p(`<b>${esc(o.customer.name)}</b> didn't pay for order <b>${o.reference}</b> within 24 hours, so we cancelled it and put the items back in stock.`)}${p(`If the money does arrive later, contact them on ${esc(o.customer.phone)}.`)}`,
+    ),
+  });
+}
+
+/** To the seller (and SabiCart) when a buyer reports a problem from the tracking page. */
+export async function emailProblemReport(to: string, o: MailOrder, reason: string, details: string) {
+  await sendEmail({
+    to,
+    subject: `Problem reported on ${o.reference}: ${reason}`,
+    text: `${o.customer.name} (${o.customer.phone}, ${o.customer.email ?? ""}) reported a problem with order ${o.reference} from ${o.store.name}.\n\nReason: ${reason}\n${details ? `Details: ${details}\n` : ""}`,
+    html: layout(
+      `Problem reported on ${o.reference}`,
+      `${p(`<b>${esc(o.customer.name)}</b> · ${esc(o.customer.phone)}${o.customer.email ? ` · ${esc(o.customer.email)}` : ""}`)}${p(`<b>Reason:</b> ${esc(reason)}`)}${details ? p(`<b>Details:</b> ${esc(details)}`) : ""}${table(o)}${p("Please contact the buyer to sort this out.")}`,
+    ),
+  });
+}
+
+/** To the seller when the buyer confirms they got the order. */
+export async function emailSellerReceived(to: string, o: MailOrder) {
+  await sendEmail({
+    to,
+    subject: `${o.customer.name} got order ${o.reference}`,
+    text: `${o.customer.name} confirmed they received order ${o.reference}. It's now marked delivered.`,
+    html: layout(
+      `${o.reference} was received`,
+      p(
+        `<b>${esc(o.customer.name)}</b> confirmed they received order <b>${o.reference}</b>. It's now marked delivered.`,
+      ),
     ),
   });
 }

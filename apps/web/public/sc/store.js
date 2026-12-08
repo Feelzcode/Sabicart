@@ -179,7 +179,7 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
           : step === "paid"
           ? `${esc(S.name)} will confirm your order as soon as the money arrives.`
           : `${esc(S.name)} will contact you to confirm your order and how to pay.`
-      }${placed.emailed ? " We've emailed you a copy." : ""}</p>${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopener">Chat with ${esc(S.name)} on WhatsApp</a>` : ""}<button class="scx-btn scx-pri" data-x>Keep shopping</button></div></div>`;
+      }${placed.emailed ? " We've emailed you a copy." : ""}</p>${placed.track ? `<a class="scx-btn scx-pri" href="${esc(placed.track)}">Track my order</a>` : ""}${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopener">Chat with ${esc(S.name)} on WhatsApp</a>` : ""}<button class="scx-btn ${placed.track ? "scx-gh" : "scx-pri"}" data-x>Keep shopping</button></div></div>`;
     }
   }
   async function uploadReceipt(file) {
@@ -305,6 +305,7 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
     draw();
     api(`/${encodeURIComponent(placed.reference)}`, { token: placed.token, action: "verify" })
       .then((r) => {
+        if (r.track) placed.track = r.track;
         step = r.status === "paid" ? "online" : "pending";
         draw();
       })
