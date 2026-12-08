@@ -33,6 +33,7 @@ export type ScPayload = {
     zones: { n: string; fee: number; pickup: boolean }[];
     bank: { bankName: string; accountNumber: string; accountName: string } | null;
     cardSoon: boolean;
+    pay: { online: boolean; transfer: boolean; first: "ONLINE" | "TRANSFER" };
     returns: string;
     delivery: string;
     pickup: boolean;
@@ -91,10 +92,15 @@ export async function loadStorefront(key: string) {
 
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadStorefront>>>;
 
-export function toPayload(s: Loaded, base: string, open: string | null): ScPayload {
+export function toPayload(
+  s: Loaded,
+  base: string,
+  open: string | null,
+  ch: { online: boolean; transfer: boolean; transferBank: boolean; first: "ONLINE" | "TRANSFER" },
+): ScPayload {
   const m = (n: number) => toMajor(n, s.country as CountryCode);
   const ps = s.paymentSetting;
-  const bank = ps?.mode === "MANUAL" ? (ps.manualBank as ScPayload["store"]["bank"]) : null;
+  const bank = ch.transferBank ? (ps?.manualBank as ScPayload["store"]["bank"]) : null;
   const week = Date.now() - 14 * 864e5;
   const products: ScProduct[] = s.products.map((p) => ({
     id: p.slug,
@@ -132,7 +138,8 @@ export function toPayload(s: Loaded, base: string, open: string | null): ScPaylo
       freeMin: s.freeDeliveryMin == null ? null : m(s.freeDeliveryMin),
       zones: s.zones.map((z) => ({ n: z.name, fee: m(z.fee), pickup: z.isPickup })),
       bank: bank?.accountNumber ? bank : null,
-      cardSoon: ps?.mode !== "MANUAL",
+      cardSoon: false,
+      pay: { online: ch.online, transfer: ch.transfer, first: ch.first },
       returns: s.returnPolicy === "CUSTOM" ? (s.returnPolicyText ?? "") : (RETURNS[s.returnPolicy] ?? ""),
       delivery: deliveryLine(s.zones.filter((z) => !z.isPickup).map((z) => z.name)),
       pickup: s.zones.some((z) => z.isPickup),

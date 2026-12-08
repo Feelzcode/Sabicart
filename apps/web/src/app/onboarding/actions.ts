@@ -13,9 +13,8 @@ import {
 import { z } from "zod";
 import { storeUrl } from "@/lib/store-url";
 import { TEMPLATES, tierOf } from "@/lib/templates";
-import { encrypt } from "@/server/crypto";
 import { getDb } from "@/server/db";
-import { type Bank, checkSecretKey, listBanks, paystackEnabled, resolveAccount } from "@/server/paystack";
+import { type Bank, listBanks, paystackEnabled, resolveAccount } from "@/server/paystack";
 import { getCurrentUser, getPrimaryStore } from "@/server/session";
 import { getTemplateRules } from "@/server/settings";
 
@@ -100,10 +99,15 @@ export async function createStore(
   if (!d.zones.length && !d.pickup)
     return { ok: false, error: "Add at least one delivery area or store pickup" };
 
+  if (d.payMode === "OWN_PAYSTACK")
+    return {
+      ok: false,
+      error: "Your own Paystack account is on the Pro plan. Start with SabiCart Pay or bank transfer.",
+    };
   // Payment details
   let bankVerified = false;
-  let ownSecret: string | null = null;
-  if (d.payMode !== "OWN_PAYSTACK" && d.bank) {
+  const ownSecret: string | null = null;
+  if (d.bank) {
     if (!/^\d{6,20}$/.test(d.bank.accountNumber)) return { ok: false, error: "Check the account number" };
     if (paystackEnabled() && (d.country === "NG" || d.country === "GH")) {
       const r = await lookupAccount({
@@ -123,13 +127,6 @@ export async function createStore(
     return { ok: false, error: "Add the bank account we should pay you into" };
   if (d.payMode === "SABI_PAY" && !country.paystack)
     return { ok: false, error: "SabiCart Pay isn't available in your country yet" };
-  if (d.payMode === "OWN_PAYSTACK" && d.secretKey) {
-    if (!/^sk_(live|test)_/.test(d.secretKey))
-      return { ok: false, error: "Your secret key starts with sk_live_ or sk_test_" };
-    if (!(await checkSecretKey(d.secretKey)))
-      return { ok: false, error: "Paystack didn't accept that secret key" };
-    ownSecret = encrypt(d.secretKey);
-  }
 
   const db = getDb();
   const prefix = (d.storeName.replace(/[^A-Za-z]/g, "").slice(0, 2) || "SC").toUpperCase();
@@ -175,6 +172,8 @@ export async function createStore(
         paymentSetting: {
           create: {
             mode: d.payMode,
+            onlineEnabled: d.payMode === "SABI_PAY",
+            transferEnabled: d.payMode === "MANUAL",
             bankCode: d.bank?.code ?? null,
             bankName: d.bank?.name ?? null,
             accountNumber: d.bank?.accountNumber ?? null,

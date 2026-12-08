@@ -24,17 +24,30 @@ export default async function Overview() {
       _sum: { total: true },
       _count: true,
     }),
-    db.order.count({ where: { storeId: store.id, createdAt: { gte: monthStart } } }),
-    db.order.count({ where: { storeId: store.id, status: { in: ["AWAITING_PAYMENT", "PAID", "PACKED"] } } }),
+    db.order.count({
+      where: {
+        storeId: store.id,
+        createdAt: { gte: monthStart },
+        NOT: { paymentMethod: "PAYSTACK", paidAt: null },
+      },
+    }),
+    db.order.count({
+      where: {
+        storeId: store.id,
+        status: { in: ["AWAITING_PAYMENT", "PAID", "PACKED"] },
+        NOT: { paymentMethod: "PAYSTACK", paidAt: null },
+      },
+    }),
   ]);
   const url = storeUrl(store.slug);
   const country = store.country as CountryCode;
   const payLabel =
-    pay?.mode === "SABI_PAY"
-      ? "SabiCart Pay"
-      : pay?.mode === "OWN_PAYSTACK"
-        ? "Your Paystack"
-        : "Bank transfer / WhatsApp";
+    [
+      pay?.onlineEnabled ? (pay.mode === "OWN_PAYSTACK" ? "Your Paystack" : "SabiCart Pay") : null,
+      pay?.transferEnabled ? "Bank transfer" : null,
+    ]
+      .filter(Boolean)
+      .join(" + ") || "Not set up";
   const tasks = [
     { done: true, t: "Create your store", d: "Done. Your link is live." },
     {

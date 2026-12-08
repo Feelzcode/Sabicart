@@ -1,7 +1,8 @@
 import "server-only";
 import { env } from "@/env";
 
-const BASE = "https://api.paystack.co";
+/** PAYSTACK_API_BASE is only for local testing against a fake Paystack. */
+const BASE = process.env.PAYSTACK_API_BASE || "https://api.paystack.co";
 
 async function call<T>(path: string, secret = env().PAYSTACK_SECRET_KEY): Promise<T> {
   if (!secret) throw new Error("PAYSTACK_SECRET_KEY is not set");
@@ -64,3 +65,36 @@ export async function checkSecretKey(secret: string): Promise<boolean> {
     return false;
   }
 }
+
+/** POST to Paystack with a given secret key (SabiCart's or a seller's own). */
+export async function paystackPost<T>(
+  path: string,
+  body: unknown,
+  secret = env().PAYSTACK_SECRET_KEY,
+): Promise<T> {
+  if (!secret) throw new Error("PAYSTACK_SECRET_KEY is not set");
+  const res = await fetch(BASE + path, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => ({}))) as { status?: boolean; message?: string; data?: T };
+  if (!res.ok || !json.status || json.data === undefined)
+    throw new PaystackError(json.message ?? `Paystack error ${res.status}`, res.status);
+  return json.data;
+}
+
+export type PaystackTxn = {
+  status: string;
+  reference: string;
+  amount: number;
+  currency: string;
+  channel?: string;
+  fees?: number;
+  paid_at?: string;
+};
+
+/** Asks Paystack directly whether a payment went through. */
+export const verifyTransaction = (reference: string, secret?: string) =>
+  call<PaystackTxn>(`/transaction/verify/${encodeURIComponent(reference)}`, secret);

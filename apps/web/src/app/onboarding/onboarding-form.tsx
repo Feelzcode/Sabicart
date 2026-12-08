@@ -459,7 +459,10 @@ export function OnboardingForm({
 
         {step === 3 && (
           <section className="grid gap-5">
-            <Title t="How do you want to get paid?" d="You can change this any time in Payments." />
+            <Title
+              t="How do you want to get paid?"
+              d="Pick one to start. In Payments you can turn on both, and Pro sellers can connect their own Paystack."
+            />
             <div className="grid gap-3">
               {(
                 [
@@ -471,15 +474,9 @@ export function OnboardingForm({
                   ],
                   [
                     "MANUAL",
-                    "Bank transfer or WhatsApp",
-                    "Buyers transfer to you and upload a receipt, or send the order on WhatsApp. You confirm each one.",
+                    "Direct bank transfer",
+                    "Buyers transfer to your account and can attach a receipt. You confirm each payment.",
                     true,
-                  ],
-                  [
-                    "OWN_PAYSTACK",
-                    "My own Paystack account",
-                    "Money goes straight to your Paystack. No SabiCart fee per sale.",
-                    c.paystack,
                   ],
                 ] as const
               )

@@ -54,3 +54,18 @@ export async function buyerSaysPaid(
   );
   return { ok: true };
 }
+
+/** The buyer is back from Paystack: ask Paystack (never trust the page) and report the result. */
+export async function checkOnlinePayment(slug: string, reference: string, token: string) {
+  const o = await findOrder(slug, reference, token);
+  if (o.status !== "AWAITING_PAYMENT" && o.status !== "CANCELLED")
+    return { status: "paid" as const, reference: o.reference, total: o.total };
+  const { confirmPayment } = await import("@/server/payments");
+  const pay = await getDb().payment.findFirst({ where: { orderId: o.id }, orderBy: { createdAt: "desc" } });
+  const r = pay ? await confirmPayment(pay.reference) : "unknown";
+  return {
+    status: r === "paid" ? ("paid" as const) : ("pending" as const),
+    reference: o.reference,
+    total: o.total,
+  };
+}

@@ -100,7 +100,7 @@ export async function renderStore(
     `<link rel="canonical" href="${esc(meta.url)}">`,
     s.wa ? "" : `<style>a[href^="https://wa.me/0"]{display:none!important}</style>`,
     `<script>window.SC=${json}</script>`,
-    `<script src="/sc/store.js?v=3"></script>`,
+    `<script src="/sc/store.js?v=4"></script>`,
   ].join("\n");
   return h.replace(/%%(\w+)%%/g, (m, k: string) => tokens[k] ?? m).replace("</head>", `${head}\n</head>`);
 }

@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Settings" };
+
+const ITEMS = [
+  [
+    "/dashboard/settings/payments",
+    "Payments",
+    "How buyers pay you: online with Paystack, direct bank transfer, or both.",
+    true,
+  ],
+  [
+    "",
+    "Store details",
+    "Name, logo, banner, colours and contact details. Coming next with Customise store.",
+    false,
+  ],
+  ["", "Delivery & pickup", "Delivery areas, fees and free-delivery amount.", false],
+  ["", "Plan & billing", "Your plan, invoices and upgrades.", false],
+  ["", "Verification", "Bank name check, BVN, ID and business documents for higher selling limits.", false],
+] as const;
+
+export default function Settings() {
+  return (
+    <main className="mx-auto grid max-w-3xl gap-4 p-5 sm:p-8">
+      <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Settings</h1>
+      <div className="grid gap-3">
+        {ITEMS.map(([href, t, d, live]) =>
+          live ? (
+            <a
+              key={t}
+              href={href}
+              className="flex items-center justify-between gap-4 rounded-card border border-line bg-surface p-5 transition hover:border-slate-400"
+            >
+              <span>
+                <b className="block">{t}</b>
+                <small className="text-sm text-muted">{d}</small>
+              </span>
+              <span aria-hidden className="text-xl text-muted">
+                ›
+              </span>
+            </a>
+          ) : (
+            <div
+              key={t}
+              className="flex items-center justify-between gap-4 rounded-card border border-line bg-surface p-5 opacity-70"
+            >
+              <span>
+                <b className="block">{t}</b>
+                <small className="text-sm text-muted">{d}</small>
+              </span>
+              <span className="rounded-full bg-navy-select px-2.5 py-1 text-xs font-bold">Soon</span>
+            </div>
+          ),
+        )}
+      </div>
+    </main>
+  );
+}

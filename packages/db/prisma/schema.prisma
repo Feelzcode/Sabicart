@@ -632,6 +632,12 @@ model PaymentSettings {
   // Manual (bank transfer / WhatsApp)
   manualBank        Json? // country-specific fields: sort code, routing number…
   whatsappOrders    Boolean     @default(true)
+  /// Buyers can pay online with Paystack (through SabiCart Pay or the seller's own Paystack, see mode).
+  onlineEnabled     Boolean     @default(false)
+  /// Buyers can transfer straight to the seller's bank account (manualBank); the seller confirms.
+  transferEnabled   Boolean     @default(false)
+  /// Which option checkout shows first when both are on: "ONLINE" or "TRANSFER".
+  showFirst         String      @default("ONLINE")
   updatedAt         DateTime    @updatedAt
 
   store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)

@@ -42,6 +42,7 @@ export const CheckoutInput = z.object({
     .refine((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "That email doesn't look right"),
   address: z.string().trim().max(300).optional().default(""),
   note: z.string().trim().max(500).optional().default(""),
+  pay: z.enum(["ONLINE", "TRANSFER"]).optional(),
 });
 export type CheckoutInput = z.infer<typeof CheckoutInput>;
 
@@ -63,7 +64,7 @@ function parseOptions(groups: { name: string; values: { value: string }[] }[], r
   return out;
 }
 
-export async function createOrder(slug: string, input: CheckoutInput) {
+export async function createOrder(slug: string, input: CheckoutInput, returnBase: string) {
   const db = getDb();
   const store = await db.store.findFirst({
     where: { slug, status: "ACTIVE" },
@@ -75,6 +76,11 @@ export async function createOrder(slug: string, input: CheckoutInput) {
   });
   if (!store) throw new OrderError("This store isn't taking orders right now.");
   const country = store.country as CountryCode;
+  const { channels, expireOnlineHolds, planOfOwner, ONLINE_HOLD_MINUTES, startOnlinePayment } = await import(
+    "@/server/payments"
+  );
+  await expireOnlineHolds(store.id).catch((e) => console.error("[expire]", e));
+  const ch = channels(store.paymentSetting, await planOfOwner(store.ownerId));
 
   const products = await db.product.findMany({
     where: { storeId: store.id, slug: { in: input.items.map((i) => i.id) }, status: "ACTIVE" },
@@ -110,11 +116,13 @@ export async function createOrder(slug: string, input: CheckoutInput) {
     freeDeliveryMin: store.freeDeliveryMin,
   });
   const ps = store.paymentSetting;
-  const bank =
-    ps?.mode === "MANUAL"
-      ? ((ps.manualBank as { bankName: string; accountNumber: string; accountName: string } | null) ?? null)
-      : null;
-  const method = bank?.accountNumber ? "BANK_TRANSFER" : "WHATSAPP";
+  const bank = ch.transferBank
+    ? ((ps?.manualBank as { bankName: string; accountNumber: string; accountName: string } | null) ?? null)
+    : null;
+  const want = input.pay ?? (ch.online && (ch.first === "ONLINE" || !ch.transfer) ? "ONLINE" : "TRANSFER");
+  if (want === "ONLINE" && !ch.online)
+    throw new OrderError("Online payment isn't available for this store. Please choose another way to pay.");
+  const method = want === "ONLINE" ? "PAYSTACK" : bank?.accountNumber ? "BANK_TRANSFER" : "WHATSAPP";
   const phone = toE164(country, input.phone);
   const now = new Date();
 
@@ -155,7 +163,12 @@ export async function createOrder(slug: string, input: CheckoutInput) {
         deliveryZoneName: zone ? (zone.isPickup ? "Pickup" : zone.name) : "Delivery to be arranged",
         address: zone?.isPickup ? null : input.address || null,
         note: input.note || null,
-        holdExpiresAt: method === "BANK_TRANSFER" ? holdExpiry(now) : null,
+        holdExpiresAt:
+          method === "PAYSTACK"
+            ? new Date(now.getTime() + ONLINE_HOLD_MINUTES * 60_000)
+            : method === "BANK_TRANSFER"
+              ? holdExpiry(now)
+              : null,
         items: {
           create: lines.map((l) => ({
             productId: l.p.id,
@@ -170,6 +183,32 @@ export async function createOrder(slug: string, input: CheckoutInput) {
       include: { items: true, customer: true },
     });
   });
+
+  if (method === "PAYSTACK") {
+    const token = orderToken(order.id);
+    try {
+      const payUrl = await startOnlinePayment(
+        order.id,
+        `${returnBase}?paid=${encodeURIComponent(order.reference)}&t=${token}`,
+      );
+      return { reference: order.reference, token, total: toMajor(totals.total, country), method, payUrl };
+    } catch (e) {
+      console.error("[paystack init]", e);
+      await db.$transaction(async (tx) => {
+        await tx.order.update({
+          where: { id: order.id },
+          data: { status: "CANCELLED", cancelledAt: new Date(), holdExpiresAt: null },
+        });
+        for (const [id, q] of need)
+          await tx.product.updateMany({ where: { id, trackStock: true }, data: { stock: { increment: q } } });
+      });
+      throw new OrderError(
+        ch.transfer
+          ? "Online payment isn't working right now. Please try again, or pay by bank transfer."
+          : "Online payment isn't working right now. Please try again in a few minutes.",
+      );
+    }
+  }
 
   const mail: MailOrder = {
     ...order,
@@ -196,5 +235,6 @@ export async function createOrder(slug: string, input: CheckoutInput) {
     token: orderToken(order.id),
     total: toMajor(totals.total, country),
     method,
+    payUrl: null as string | null,
   };
 }

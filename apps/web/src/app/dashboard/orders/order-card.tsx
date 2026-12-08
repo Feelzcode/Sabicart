@@ -42,6 +42,7 @@ const ETAS = ["Today", "Tomorrow", "In 2–3 days", "In 3–5 days", "In 5–7 d
 function pill(o: CardOrder): [string, string] {
   switch (o.status) {
     case "AWAITING_PAYMENT":
+      if (o.method === "PAYSTACK") return ["Buyer is paying online", "bg-slate-100 text-slate-700"];
       if (o.method === "BANK_TRANSFER")
         return o.buyerSaysPaid
           ? [
@@ -232,7 +233,9 @@ export function OrderCard({ o }: { o: CardOrder }) {
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        {o.status === "AWAITING_PAYMENT" ? (
+        {o.status === "AWAITING_PAYMENT" && o.method === "PAYSTACK" ? (
+          <span className="text-sm text-muted">Waiting for Paystack. This updates by itself.</span>
+        ) : o.status === "AWAITING_PAYMENT" ? (
           <button type="button" className={cn(btn.primary, "h-11 flex-1")} onClick={() => setSheet("pay")}>
             {o.method === "BANK_TRANSFER" ? "Check & confirm payment" : "Confirm payment"}
           </button>

@@ -58,6 +58,7 @@ export async function createDemoStore(input: {
         paymentSetting: {
           create: {
             mode: "MANUAL",
+            transferEnabled: true,
             manualBank: {
               bankName: "DEMO BANK · do not pay",
               accountNumber: "0000000000",

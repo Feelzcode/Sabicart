@@ -33,14 +33,18 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const { f = "toship" } = await searchParams;
   const tab = TABS.find((t) => t[0] === f) ?? TABS[0];
   const db = getDb();
+  const { expireOnlineHolds } = await import("@/server/payments");
+  await expireOnlineHolds(store.id).catch(() => {});
+  // Online orders only reach the seller once Paystack confirms the payment.
+  const notPaying = { NOT: { paymentMethod: "PAYSTACK" as const, paidAt: null } };
   const [orders, counts] = await Promise.all([
     db.order.findMany({
-      where: { storeId: store.id, ...(tab[2] ? { status: { in: [...tab[2]] } } : {}) },
+      where: { storeId: store.id, ...notPaying, ...(tab[2] ? { status: { in: [...tab[2]] } } : {}) },
       orderBy: { createdAt: "desc" },
       take: 100,
       include: { items: true, customer: true, receipts: { orderBy: { createdAt: "desc" } }, shipment: true },
     }),
-    db.order.groupBy({ by: ["status"], where: { storeId: store.id }, _count: true }),
+    db.order.groupBy({ by: ["status"], where: { storeId: store.id, ...notPaying }, _count: true }),
   ]);
   const n = (sts: readonly string[] | null) =>
     counts.filter((c) => !sts || sts.includes(c.status)).reduce((a, c) => a + c._count, 0);

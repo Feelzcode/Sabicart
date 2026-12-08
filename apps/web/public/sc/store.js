@@ -60,6 +60,18 @@
 #scx .scx-bank div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #F1F2F4}#scx .scx-bank div:last-child{border:0}
 #scx .scx-bank span{color:#6B7280;font-size:13.5px}#scx .scx-bank b{font-weight:700;text-align:right}
 #scx .scx-cp{border:1px solid #D7DBE0;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;margin-left:8px;color:#14161A}
+#scx .scx-h4{font-size:16px;font-weight:700;margin:18px 0 10px}
+#scx .scx-pos{display:grid;gap:10px}
+#scx .scx-po{display:flex;gap:12px;text-align:left;width:100%;border:1.5px solid #E5E7EB;border-radius:16px;padding:14px;background:#fff;cursor:pointer;font:inherit;color:#14161A}
+#scx .scx-po[aria-pressed=true]{border-color:#10B981;background:#F0FDF7;box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+#scx .scx-rd{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #CBD5E1;margin-top:2px;position:relative}
+#scx .scx-po[aria-pressed=true] .scx-rd{border-color:#10B981}#scx .scx-po[aria-pressed=true] .scx-rd::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#10B981}
+#scx .scx-pb{display:grid;gap:6px}#scx .scx-pb b{font-size:15px}#scx .scx-pb small{color:#4B5563;font-size:13.5px;line-height:1.45}
+#scx .scx-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#DCFCE7;color:#047857;margin-left:6px;vertical-align:1px}
+#scx .scx-chs{display:flex;flex-wrap:wrap;gap:6px}
+#scx .scx-ch{display:inline-flex;align-items:center;height:22px;padding:0 8px;border:1px solid #E5E7EB;border-radius:6px;background:#fff;font-size:11.5px;font-weight:700;color:#334155}
+#scx .scx-ch.ps{background:#F2F9FF;border-color:#CFE3F5;color:#011B33}
+#scx .scx-spin{width:34px;height:34px;border-radius:50%;border:3px solid #E5E7EB;border-top-color:#10B981;margin:14px auto;animation:scs 1s linear infinite}@keyframes scs{to{transform:rotate(360deg)}}
 #scx .scx-ok{text-align:center;padding:8px 0}#scx .scx-ok i{display:grid;place-items:center;width:60px;height:60px;margin:6px auto 12px;border-radius:50%;background:#DCFCE7;color:#16A34A;font-style:normal;font-size:28px;font-weight:700}
 #scx .scx-ok p{color:#4B5563;margin:6px 0}
 `;
@@ -106,7 +118,20 @@
     }
   };
   const waLink = (text) => (S.wa ? `https://wa.me/${S.wa}?text=${encodeURIComponent(text)}` : null);
-  let placed = null, receipt = null, busy = false;
+  let placed = null, receipt = null, busy = false, pick = null;
+  const PAY = S.pay || { online: false, transfer: true, first: "TRANSFER" };
+  const BADGES = { NG: ["Visa", "Mastercard", "Verve", "Instant bank transfer", "USSD"], GH: ["Visa", "Mastercard", "Mobile money"], KE: ["Visa", "Mastercard", "M-Pesa"], ZA: ["Visa", "Mastercard", "EFT"] };
+  const country = { "en-NG": "NG", "en-GH": "GH", "en-KE": "KE", "en-ZA": "ZA" }[S.locale] || "NG";
+  const payOpts = () => {
+    const L = [];
+    if (PAY.online) L.push("ONLINE");
+    if (PAY.transfer) L.push("TRANSFER");
+    return PAY.first === "TRANSFER" ? L.reverse() : L;
+  };
+  const payCard = (k) =>
+    k === "ONLINE"
+      ? `<button type="button" class="scx-po" data-pk="ONLINE" aria-pressed="${pick === "ONLINE"}"><span class="scx-rd"></span><span class="scx-pb"><b>Pay online<span class="scx-tag">Instant confirmation</span></b><small>Secure payment with Paystack. Choose card, transfer or USSD on the next screen.</small><span class="scx-chs"><span class="scx-ch ps">Paystack</span>${(BADGES[country] || BADGES.NG).map((x) => `<span class="scx-ch">${x}</span>`).join("")}</span></span></button>`
+      : `<button type="button" class="scx-po" data-pk="TRANSFER" aria-pressed="${pick === "TRANSFER"}"><span class="scx-rd"></span><span class="scx-pb"><b>${S.bank ? `Transfer directly to ${esc(S.name)}` : "Order now, pay the seller"}</b><small>${S.bank ? "See the bank details after you place the order, then attach your receipt. The seller confirms it." : `${esc(S.name)} contacts you to confirm the order and how to pay.`}</small></span></button>`;
   const api = (path, body) =>
     fetch(`/api/store/${encodeURIComponent(S.slug)}/orders${path}`, {
       method: "POST",
@@ -129,9 +154,10 @@ ${zones().length ? `<label for="scz">Delivery or pickup</label><select id="scz">
 ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" autocomplete="street-address" value="${esc(form.ad)}">` : z && z.pickup && S.address ? `<p class="scx-nt" style="text-align:left">Pickup at ${esc(S.address)}</p>` : ""}
 <label for="scnt">Note for the seller (optional)</label><textarea id="scnt">${esc(form.nt)}</textarea>
 <div class="scx-tot"><div><span>Subtotal</span><span>${SC.N(sub())}</span></div>${z ? `<div><span>${z.pickup ? "Pickup" : "Delivery"}</span><span>${fee() ? SC.N(fee()) : "Free"}</span></div>` : ""}<div class="scx-g"><span>Total</span><span>${SC.N(sub() + fee())}</span></div></div>
+${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div class="scx-pos" role="radiogroup">${payOpts().map(payCard).join("")}</div>` : ""}
 <div class="scx-err" id="scerr" role="alert"></div>
-<button class="scx-btn scx-pri" data-next ${busy ? "disabled" : ""}>${busy ? "Placing your order…" : S.bank ? "Place order · Pay by transfer" : "Place order"}</button>
-<p class="scx-nt">${S.bank ? "You'll see the seller's account details next." : S.cardSoon ? "Card payment is coming soon. The seller confirms your order and how to pay." : "The seller confirms your order and how to pay."}</p></div>`;
+<button class="scx-btn scx-pri" data-next ${busy ? "disabled" : ""}>${busy ? (pick === "ONLINE" ? "Opening Paystack…" : "Placing your order…") : pick === "ONLINE" ? `Pay ${SC.N(sub() + fee())} now` : S.bank ? "Place order · Pay by transfer" : "Place order"}</button>
+<p class="scx-nt">${pick === "ONLINE" ? "You'll pay on Paystack's secure page. Your order is confirmed as soon as the payment goes through." : S.bank ? "You'll see the seller's account details next." : "The seller confirms your order and how to pay."}</p></div>`;
     } else if (step === "bank") {
       const b = S.bank;
       root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><h3>Order ${esc(placed.reference)} is saved</h3>
@@ -141,12 +167,18 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
 <div class="scx-err" id="scerr" role="alert"></div>
 <button class="scx-btn scx-pri" data-paid ${busy || receipt === "up" ? "disabled" : ""}>${busy ? "Sending…" : "I've paid"}</button>
 <p class="scx-nt">The seller confirms your order once the money arrives. ${placed.emailed ? "We've emailed you these details." : "Keep your reference: " + esc(placed.reference) + "."}</p></div>`;
+    } else if (step === "verifying") {
+      root.innerHTML = `<div class="scx-bg"></div><div class="scx-pn"><div class="scx-ok"><div class="scx-spin"></div><h3>Confirming your payment…</h3><p>Checking with Paystack. This takes a few seconds.</p></div></div>`;
+    } else if (step === "pending") {
+      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><h3>We haven't received the payment yet</h3><p>Order <b>${esc(placed.reference)}</b>. If you paid by bank transfer through Paystack it can take a minute.</p><button class="scx-btn scx-pri" data-recheck>Check again</button><p class="scx-nt">Your items are held for 30 minutes. If the payment didn't go through, you can shop again and place a new order.</p></div></div>`;
     } else {
       const wa = waLink(`Hello ${S.name}, I just placed order ${placed ? placed.reference : ""}.`);
-      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><i>✓</i><h3>${step === "paid" ? "Thank you!" : "Order placed"}</h3><p>Your order number is <b>${esc(placed.reference)}</b>.</p><p>${
-        step === "paid"
+      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><i>✓</i><h3>${step === "online" ? "Payment received" : step === "paid" ? "Thank you!" : "Order placed"}</h3><p>Your order number is <b>${esc(placed.reference)}</b>.</p><p>${
+        step === "online"
+          ? `${esc(S.name)} has your paid order and will get it ready.`
+          : step === "paid"
           ? `${esc(S.name)} will confirm your order as soon as the money arrives.`
-          : `${esc(S.name)} will contact you to confirm your order${S.cardSoon ? " and how to pay" : ""}.`
+          : `${esc(S.name)} will contact you to confirm your order and how to pay.`
       }${placed.emailed ? " We've emailed you a copy." : ""}</p>${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopener">Chat with ${esc(S.name)} on WhatsApp</a>` : ""}<button class="scx-btn scx-pri" data-x>Keep shopping</button></div></div>`;
     }
   }
@@ -171,10 +203,15 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
     }
   }
   function onClick(e) {
-    const t = e.target.closest("[data-x],[data-next],[data-copy],[data-paid]");
+    const t = e.target.closest("[data-x],[data-next],[data-copy],[data-paid],[data-pk],[data-recheck]");
     if (!t) return;
     const d = t.dataset;
     if ("x" in d) close();
+    else if (d.pk) {
+      keep();
+      pick = d.pk;
+      draw();
+    } else if ("recheck" in d) verify();
     else if ("copy" in d) {
       navigator.clipboard?.writeText(d.copy).then(() => {
         t.textContent = "Copied";
@@ -210,9 +247,23 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
         email: (form.em || "").trim(),
         address: (form.ad || "").trim(),
         note: (form.nt || "").trim(),
+        pay: pick || undefined,
+        base: SC.base,
       })
         .then((r) => {
           placed = { ...r, emailed: true };
+          if (r.payUrl) {
+            try {
+              sessionStorage.setItem("sc-paying", "1");
+            } catch (x) {}
+            const f = done;
+            done = null;
+            try {
+              f?.();
+            } catch (x) {}
+            location.href = r.payUrl;
+            return;
+          }
           busy = false;
           step = r.method === "BANK_TRANSFER" && S.bank ? "bank" : "done";
           draw();
@@ -249,6 +300,19 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
         });
     }
   }
+  function verify() {
+    step = "verifying";
+    draw();
+    api(`/${encodeURIComponent(placed.reference)}`, { token: placed.token, action: "verify" })
+      .then((r) => {
+        step = r.status === "paid" ? "online" : "pending";
+        draw();
+      })
+      .catch(() => {
+        step = "pending";
+        draw();
+      });
+  }
   function close() {
     root.classList.remove("on");
     document.documentElement.style.overflow = "";
@@ -258,6 +322,22 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
       c?.();
     } catch (e) {}
   }
+  // Back from Paystack: confirm with the server (which asks Paystack) and show the result.
+  try {
+    const q = new URLSearchParams(location.search);
+    const tok = q.get("t");
+    if (q.get("paid") && tok) {
+      placed = { reference: q.get("paid"), token: tok, emailed: true };
+      history.replaceState(history.state, "", location.pathname + location.hash);
+      const go = () => {
+        mount();
+        root.classList.add("on");
+        document.documentElement.style.overflow = "hidden";
+        verify();
+      };
+      document.readyState === "loading" ? addEventListener("DOMContentLoaded", go) : setTimeout(go, 0);
+    }
+  } catch (e) {}
   /** items: [{id, n, p, q, o, img}]; onDone clears the template's bag; onClose runs if the buyer backs out. */
   SC.checkout = (list, onDone, onClose) => {
     mount();
@@ -269,6 +349,7 @@ ${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" a
     placed = null;
     receipt = null;
     busy = false;
+    pick = payOpts()[0] || null;
     root.classList.add("on");
     document.documentElement.style.overflow = "hidden";
     draw();
