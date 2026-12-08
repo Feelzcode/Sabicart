@@ -15,6 +15,7 @@ export function ProductCard(p: {
   needsDescription: boolean;
   image: string | null;
   url: string;
+  storeName: string;
 }) {
   const [on, setOn] = useOptimistic(p.visible);
   const [, start] = useTransition();
@@ -68,7 +69,15 @@ export function ProductCard(p: {
             />
           </button>
         </div>
-        {on ? <ShareLink url={p.url} title={p.name} compact className="mt-2" /> : null}
+        {on ? (
+          <ShareLink
+            url={p.url}
+            title={p.name}
+            text={`${p.name} · ${p.price} · ${p.storeName}`}
+            compact
+            className="mt-2"
+          />
+        ) : null}
       </div>
     </article>
   );

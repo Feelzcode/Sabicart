@@ -50,7 +50,11 @@ export default async function Products({ searchParams }: { searchParams: Promise
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ShareLink url={storeUrl(store.slug)} title={store.name} />
+          <ShareLink
+            url={storeUrl(store.slug)}
+            title={store.name}
+            text={[store.name, store.description].filter(Boolean).join(" · ")}
+          />
           <a href="/dashboard/products/new" className={btn.primary}>
             + Add product
           </a>
@@ -83,6 +87,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
                 image={p.images[0] ? imageUrl(p.images[0].url, 500) : null}
                 priceMajor={toMajor(p.price, country)}
                 url={`${storeUrl(store.slug)}/p/${p.slug}`}
+                storeName={store.name}
               />
             ))}
           </div>

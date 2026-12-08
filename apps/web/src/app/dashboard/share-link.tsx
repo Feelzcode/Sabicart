@@ -20,14 +20,18 @@ function copyText(text: string) {
 export function ShareLink({
   url,
   title,
+  text,
   compact = false,
   className,
 }: {
   url: string;
   title: string;
+  /** The message sent with the link, e.g. "Ìfẹ́ Ankara Two-Piece · ₦55,000 · Kemi Fashion". */
+  text?: string;
   compact?: boolean;
   className?: string;
 }) {
+  const msg = text ?? title;
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
   const copy = () =>
@@ -46,14 +50,14 @@ export function ShareLink({
       {canShare ? (
         <button
           type="button"
-          onClick={() => navigator.share({ title, url }).catch(() => {})}
+          onClick={() => navigator.share({ title, text: msg, url }).catch(() => {})}
           className={base}
         >
           Share
         </button>
       ) : (
         <a
-          href={`https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`}
+          href={`https://wa.me/?text=${encodeURIComponent(`${msg}\n${url}`)}`}
           target="_blank"
           rel="noopener"
           className={base}
