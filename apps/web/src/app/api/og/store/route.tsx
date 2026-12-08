@@ -4,6 +4,9 @@ import { getDb } from "@/server/db";
 
 export const runtime = "nodejs";
 
+type Look = { bg: string; fg: string; mut: string; acc: string; accFg: string; banner?: string };
+const DEFAULT: Look = { bg: "#F7F6F2", fg: "#14161A", mut: "#5B5F66", acc: "#10B981", accFg: "#FFFFFF" };
+
 /** Each template's hero colours, so the preview looks like the store itself. */
 const LOOK: Record<
   string,
@@ -34,8 +37,6 @@ const LOOK: Record<
   gadgets: { bg: "#EEF1F5", fg: "#0F172A", mut: "#475569", acc: "#1769E8", accFg: "#FFFFFF" },
   food: { bg: "#17120F", fg: "#FFF7EE", mut: "#C9B8A6", acc: "#E8492C", accFg: "#FFFFFF" },
 };
-
-const DEFAULT = { bg: "#F7F6F2", fg: "#14161A", mut: "#5B5F66", acc: "#10B981", accFg: "#FFFFFF" };
 
 /** The hero photo as an inline JPG, cropped for the right half of the card. */
 async function photo(origin: string, url: string | null | undefined): Promise<string | null> {
