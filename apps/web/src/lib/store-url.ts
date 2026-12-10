@@ -1,14 +1,19 @@
 /**
- * Public address of a store.
- * - Path links (www.kobacart.com/s/<slug>) by default, so stores work without wildcard DNS.
- * - Subdomains (<slug>.kobacart.com) once STORE_SUBDOMAINS=1 is set in Vercel and *.kobacart.com is connected.
+ * Public addresses of a store.
+ * - storeUrl: www.kobacart.com/s/<slug>. Always works, so it's the main link everywhere.
+ * - subdomainUrl: <slug>.kobacart.com. Shown to sellers as a second, shorter link once an admin
+ *   turns store subdomains on in Site settings (after *.kobacart.com is connected in Vercel).
  */
 export function storeUrl(slug: string): string {
-  const root = process.env.APP_ROOT_DOMAIN ?? "localhost:3000";
   const app = process.env.APP_URL ?? "http://localhost:3000";
-  const sub =
-    process.env.STORE_SUBDOMAINS === "1" && !root.startsWith("localhost") && !root.endsWith(".vercel.app");
-  return sub ? `https://${slug}.${root}` : `${app.replace(/\/$/, "")}/s/${slug}`;
+  return `${app.replace(/\/$/, "")}/s/${slug}`;
+}
+
+/** The short subdomain link, or null when the root domain can't have subdomains (localhost, vercel.app). */
+export function subdomainUrl(slug: string): string | null {
+  const root = process.env.APP_ROOT_DOMAIN ?? "localhost:3000";
+  if (root.startsWith("localhost") || root.endsWith(".vercel.app")) return null;
+  return `https://${slug}.${root}`;
 }
 
 export const prettyUrl = (url: string) => url.replace(/^https?:\/\//, "");

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { storeUrl } from "@/lib/store-url";
+import { storeUrl, subdomainUrl } from "@/lib/store-url";
 import { getCatalog, getFeatures, storeExtras } from "@/server/billing";
 import { getDb } from "@/server/db";
 import { planFor } from "@/server/plan";
 import { getPrimaryStore, requireUser } from "@/server/session";
+import { getSubdomainsOn } from "@/server/settings";
 import { DomainsView } from "./domains-view";
 
 export const metadata: Metadata = { title: "Domains" };
@@ -33,6 +34,7 @@ export default async function Domains({ searchParams }: { searchParams: Promise<
       storeName={store.name}
       slug={store.slug}
       link={storeUrl(store.slug)}
+      short={(await getSubdomainsOn()) ? subdomainUrl(store.slug) : null}
       cat={cat}
       feat={feat}
       setupPaid={extras.domainSetup}

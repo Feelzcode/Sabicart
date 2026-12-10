@@ -50,3 +50,21 @@ export async function setTemplateRules(rules: TemplateRules, userId: string): Pr
     create: { key: "templates", value: rules, updatedById: userId },
   });
 }
+
+/** Store subdomains (<store>.kobacart.com) as a second link for sellers. Off until *.kobacart.com works. */
+export async function getSubdomainsOn(): Promise<boolean> {
+  try {
+    const row = await getDb().siteSetting.findUnique({ where: { key: "stores.subdomains" } });
+    return row?.value === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function setSubdomainsOn(on: boolean, userId: string) {
+  await getDb().siteSetting.upsert({
+    where: { key: "stores.subdomains" },
+    update: { value: on, updatedById: userId },
+    create: { key: "stores.subdomains", value: on, updatedById: userId },
+  });
+}

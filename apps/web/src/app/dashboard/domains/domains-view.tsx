@@ -17,6 +17,7 @@ export function DomainsView(p: {
   storeName: string;
   slug: string;
   link: string;
+  short: string | null;
   cat: Catalog;
   feat: Record<PaidFeature, FeatureState>;
   setupPaid: boolean;
@@ -66,6 +67,15 @@ export function DomainsView(p: {
           </span>
           <span className="text-sm font-bold text-emerald-deep">● Live</span>
         </div>
+        {p.short ? (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3">
+            <span className="min-w-0">
+              <small className="block text-xs text-muted">Short KobaCart link</small>
+              <b className="break-all">{p.short.replace(/^https?:\/\//, "")}</b>
+            </span>
+            <span className="text-sm font-bold text-emerald-deep">● Live</span>
+          </div>
+        ) : null}
         {p.domains.map((d) => (
           <div key={d.host} className="mt-2 grid gap-2 rounded-xl border border-line p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

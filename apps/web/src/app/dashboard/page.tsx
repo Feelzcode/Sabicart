@@ -2,9 +2,10 @@ import { type CountryCode, formatMoney } from "@sabicart/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { btn, Card } from "@/components/ui";
-import { prettyUrl, storeUrl } from "@/lib/store-url";
+import { prettyUrl, storeUrl, subdomainUrl } from "@/lib/store-url";
 import { getDb } from "@/server/db";
 import { getPrimaryStore, requireUser } from "@/server/session";
+import { getSubdomainsOn } from "@/server/settings";
 import { CopyLink } from "./copy-link";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -39,7 +40,9 @@ export default async function Overview() {
       },
     }),
   ]);
-  const url = storeUrl(store.slug);
+  const short = (await getSubdomainsOn()) ? subdomainUrl(store.slug) : null;
+  const url = short ?? storeUrl(store.slug);
+  const long = storeUrl(store.slug);
   const country = store.country as CountryCode;
   const payLabel =
     [
@@ -136,8 +139,15 @@ export default async function Overview() {
           </ol>
         </Card>
         <Card className="grid content-start gap-3">
-          <h2 className="text-lg font-bold">Your store link</h2>
+          <h2 className="text-lg font-bold">{short ? "Your store links" : "Your store link"}</h2>
+          {short ? <small className="-mb-1 text-xs font-semibold text-muted">Short link</small> : null}
           <CopyLink url={url} />
+          {short ? (
+            <>
+              <small className="-mb-1 text-xs font-semibold text-muted">Also works</small>
+              <CopyLink url={long} />
+            </>
+          ) : null}
           <a
             className={btn.ghost}
             target="_blank"
