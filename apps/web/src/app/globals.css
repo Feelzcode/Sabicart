@@ -23,3 +23,87 @@ html {
     transform: translateY(8px);
   }
 }
+
+/* Dark mode: keep the light status colours readable on dark surfaces. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .bg-white {
+  background-color: var(--color-surface);
+}
+:root[data-theme="dark"] .bg-white\/90 {
+  background-color: color-mix(in srgb, var(--color-surface) 90%, transparent);
+}
+:root[data-theme="dark"] .bg-slate-100 {
+  background-color: var(--color-sub);
+}
+:root[data-theme="dark"] .bg-slate-300 {
+  background-color: #334155;
+}
+:root[data-theme="dark"] .text-slate-700 {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .border-slate-400 {
+  border-color: #475569;
+}
+:root[data-theme="dark"] .bg-amber-50 {
+  background-color: #2a2210;
+}
+:root[data-theme="dark"] .bg-amber-100 {
+  background-color: #3a2e10;
+}
+:root[data-theme="dark"] .border-amber-300 {
+  border-color: #78591a;
+}
+:root[data-theme="dark"]
+  :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950) {
+  color: #fcd9a0;
+}
+:root[data-theme="dark"] .text-amber-900\/80 {
+  color: #fcd9a0cc;
+}
+:root[data-theme="dark"] .bg-red-50 {
+  background-color: #2a1212;
+}
+:root[data-theme="dark"] :is(.text-red-700, .text-red-800) {
+  color: #fca5a5;
+}
+:root[data-theme="dark"] :is(.bg-emerald-50, .bg-emerald-100) {
+  background-color: #0f2a20;
+}
+:root[data-theme="dark"] :is(.text-emerald-800, .text-emerald-900, .text-emerald-deep) {
+  color: #6ee7b7;
+}
+:root[data-theme="dark"] :is(.text-blue-800, .text-blue-900) {
+  color: #bfdbfe;
+}
+:root[data-theme="dark"] .bg-navy {
+  background-color: #16263f;
+}
+:root[data-theme="dark"] :is(.bg-blue-50, .bg-blue-100, .bg-sky-50) {
+  background-color: #10233f;
+}
+:root[data-theme="dark"] .border-sky-200 {
+  border-color: #1e3a5f;
+}
+:root[data-theme="dark"] :is(.bg-red-100) {
+  background-color: #3a1414;
+}
+:root[data-theme="dark"] :is(.border-red-200, .border-red-300) {
+  border-color: #7f1d1d;
+}
+:root[data-theme="dark"] .text-red-900 {
+  color: #fecaca;
+}
+:root[data-theme="dark"] .bg-orange-100 {
+  background-color: #3a2210;
+}
+:root[data-theme="dark"] .text-orange-800 {
+  color: #fdba74;
+}
+:root[data-theme="dark"] .text-emerald-700 {
+  color: #6ee7b7;
+}
+:root[data-theme="dark"] .border-slate-300 {
+  border-color: #334155;
+}

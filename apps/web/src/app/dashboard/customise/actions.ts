@@ -3,7 +3,7 @@
 import { type CountryCode, toE164 } from "@sabicart/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { LookSchema, TC } from "@/lib/look";
+import { coverFree, LookSchema, TC } from "@/lib/look";
 import { TEMPLATES, tierOf } from "@/lib/templates";
 import { getDb } from "@/server/db";
 import { planFor } from "@/server/plan";
@@ -69,6 +69,8 @@ export async function saveCustomise(
   )
     return { ok: false, error: "Any colour is on the Growth plan. Pick one of the colours shown." };
   if (look.font && !tc?.fonts.some((f) => f[0] === look.font)) delete look.font;
+  if (starter && look.cover && !coverFree(look.cover, tpl.id))
+    return { ok: false, error: "That share cover style is on the Growth plan." };
   if (look.hero?.img && !isOurImage(look.hero.img))
     return { ok: false, error: "That banner photo didn't upload. Try again." };
   if (d.logoUrl && !isOurImage(d.logoUrl)) return { ok: false, error: "That logo didn't upload. Try again." };

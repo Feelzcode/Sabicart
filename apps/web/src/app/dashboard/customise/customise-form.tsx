@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { fitAccent, type Look, tcOf } from "@/lib/look";
 import { shrinkImage } from "@/lib/shrink-image";
 import { customiseTicket, saveCustomise } from "./actions";
+import { ShareCover } from "./share-cover";
 
 type StoreIn = {
   slug: string;
@@ -280,13 +281,13 @@ export function CustomiseForm({
 
   const input =
     "h-11 w-full rounded-xl border border-line bg-surface px-3 text-[15px] outline-none focus:border-ink";
-  const card = "grid gap-5 rounded-card border border-line bg-surface p-5";
+  const card = "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 rounded-card border border-line bg-surface p-5";
 
-  const scale = dev === "mob" ? Math.min(w, 340) / 390 : w / 1366;
+  const scale = Math.max(0.05, dev === "mob" ? Math.min(w, 340) / 390 : w / 1366);
   const frameH = dev === "mob" ? 720 : Math.round(w * 0.62);
 
   return (
-    <main className="mx-auto grid max-w-7xl gap-4 p-4 pb-28 sm:p-6">
+    <main className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4 p-4 pb-28 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-extrabold tracking-tight">Customise store</h1>
@@ -340,8 +341,13 @@ export function CustomiseForm({
         />
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,460px)_1fr]">
-        <div className={cn("grid gap-4", mode === "preview" && "hidden lg:grid")}>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,460px)_1fr]">
+        <div
+          className={cn(
+            "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4",
+            mode === "preview" && "hidden lg:grid",
+          )}
+        >
           <div className="flex gap-1 overflow-x-auto rounded-xl bg-sub p-1">
             {TABS.map(([k, n]) => (
               <button
@@ -847,6 +853,17 @@ export function CustomiseForm({
               <p className="text-xs text-muted">
                 These show as buttons at the bottom of your store. Leave one empty to hide it.
               </p>
+              <ShareCover
+                slug={store.slug}
+                tpl={d.tpl}
+                look={L}
+                name={d.name}
+                tag={d.tagline}
+                logo={d.logo}
+                growth={growth}
+                setLook={setL}
+                say={(t) => setMsg({ t, ok: false })}
+              />
             </section>
           ) : null}
         </div>

@@ -42,6 +42,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
   const preview = url.searchParams.get("cz") === "1";
   const tryTpl = url.searchParams.get("tpl");
   const templateId = preview && tryTpl && TC[tryTpl] ? tryTpl : store.templateId;
+  const look = readLook(store.theme);
   const html = await renderStore(
     templateId,
     sc,
@@ -66,13 +67,15 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
             .filter(Boolean)
             .join(" · "),
       image: product
-        ? cl(product.img[0] ?? firstImg)
+        ? look.cover && look.cover !== "classic"
+          ? `${origin}/api/og/product?s=${encodeURIComponent(store.slug)}&p=${encodeURIComponent(product.id)}&v=${store.updatedAt.getTime().toString(36)}`
+          : cl(product.img[0] ?? firstImg)
         : `${origin}/api/og/store?s=${encodeURIComponent(store.slug)}&v=${store.updatedAt.getTime().toString(36)}`,
       product: product ? { price: product.p, currency: sc.store.currency } : null,
       url: `${origin}${base}${product ? `/p/${encodeURIComponent(product.id)}` : ""}`,
       app: (process.env.APP_URL ?? origin).replace(/\/$/, ""),
     },
-    { look: readLook(store.theme), preview },
+    { look, preview },
   );
   return new Response(html, {
     headers: {

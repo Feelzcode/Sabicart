@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { getDb } from "@/server/db";
+import { coverFonts, renderCover } from "@/server/og/cover";
+import { coverFor, loadCoverStore, readDraft } from "@/server/og/cover-data";
 
 export const runtime = "nodejs";
 
@@ -60,6 +62,21 @@ async function photo(origin: string, url: string | null | undefined): Promise<st
 export async function GET(req: Request) {
   const u = new URL(req.url);
   const slug = u.searchParams.get("s") ?? "";
+  // Share covers (Customise store → Links). Stores that haven't picked one keep the classic card below.
+  const draft = readDraft(u.searchParams.get("d"));
+  const cs = await loadCoverStore(slug);
+  if (!cs) return new Response("Not found", { status: 404 });
+  const n = u.searchParams.get("n");
+  const cv = coverFor(cs, draft, n == null ? undefined : Math.max(0, Math.min(3, Number(n) || 0)));
+  if (cv.style !== "classic") {
+    const fonts = await coverFonts();
+    return new ImageResponse(await renderCover(cv.style, cv.input, u.origin, cv.opt, fonts.length > 0), {
+      width: 1200,
+      height: 630,
+      ...(fonts.length ? { fonts } : {}),
+      headers: { "cache-control": draft ? "private, no-store" : "public, max-age=3600, s-maxage=86400" },
+    });
+  }
   const store = await getDb().store.findFirst({
     where: { slug, status: "ACTIVE" },
     select: {
@@ -125,6 +142,10 @@ export async function GET(req: Request) {
         <img src={img} width={540} height={630} style={{ objectFit: "cover" }} alt="" />
       ) : null}
     </div>,
-    { width: 1200, height: 630, headers: { "cache-control": "public, max-age=3600, s-maxage=86400" } },
+    {
+      width: 1200,
+      height: 630,
+      headers: { "cache-control": draft ? "private, no-store" : "public, max-age=3600, s-maxage=86400" },
+    },
   );
 }

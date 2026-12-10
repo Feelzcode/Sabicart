@@ -28,6 +28,23 @@ export const LookSchema = z.object({
   links: z
     .object({ ig: short(60).optional(), tt: short(60).optional(), fb: short(120).optional() })
     .optional(),
+  cover: z
+    .enum(["classic", "collage", "cards", "curve", "bold", "diagonal", "framed", "editorial"])
+    .optional(),
+  covx: z
+    .partialRecord(
+      z.enum(["collage", "cards", "curve", "bold", "diagonal", "framed", "editorial"]),
+      z.object({
+        bg: hex.optional(),
+        fg: hex.optional(),
+        ac: hex.optional(),
+        sh: hex.optional(),
+        al: z.enum(["l", "c"]).optional(),
+        w: z.enum(["compact", "wide"]).optional(),
+        hide: z.partialRecord(z.enum(["logo", "kind", "tag", "chips", "addr"]), z.boolean()).optional(),
+      }),
+    )
+    .optional(),
 });
 export type Look = z.infer<typeof LookSchema>;
 
@@ -266,4 +283,91 @@ export function fitAccent(acc: string, tc: Tc): { hex: string; adjusted: boolean
     k++;
   }
   return { hex: hx, adjusted: k > 0 };
+}
+
+/* ---- share covers ---- */
+export const COVERS = [
+  ["classic", "Classic"],
+  ["collage", "Collage"],
+  ["cards", "Product cards"],
+  ["curve", "Soft curve"],
+  ["bold", "Bold"],
+  ["diagonal", "Diagonal"],
+  ["framed", "Framed"],
+  ["editorial", "Editorial"],
+] as const;
+export type CoverId = (typeof COVERS)[number][0];
+export type StyleId = Exclude<CoverId, "classic">;
+export type CoverOpt = NonNullable<NonNullable<Look["covx"]>["collage"]>;
+/** The style each template suggests. */
+export const COVER_FOR: Record<string, StyleId> = {
+  atelier: "editorial",
+  beauty: "curve",
+  gadgets: "diagonal",
+  food: "cards",
+  jewellery: "framed",
+  boutique: "collage",
+  streetwear: "diagonal",
+  resort: "editorial",
+  luxe: "framed",
+  starter: "cards",
+};
+export const KIND_LABEL: Record<string, string> = {
+  FASHION: "Fashion",
+  FOOD: "Fresh meals",
+  BEAUTY: "Beauty & skincare",
+  GADGETS: "Gadgets",
+  OTHER: "Online store",
+};
+/** Starter gets Classic, Collage and the template's suggested style; the rest are Growth. */
+export const coverFree = (c: CoverId, tpl: string) =>
+  c === "classic" || c === "collage" || c === COVER_FOR[tpl];
+
+export const mixHex = (a: string, b: string, k: number) =>
+  toHex(rgb(a).map((v, i) => v * k + (rgb(b)[i] ?? 0) * (1 - k)));
+const darken = (h: string, f: number) => toHex(rgb(h).map((v) => v * f));
+export const textOn = (bg: string) =>
+  contrast("#FFFFFF", bg) >= contrast("#141414", bg) ? "#FFFFFF" : "#141414";
+
+/** The brand colours a cover is built from. */
+export function coverBase(acc: string) {
+  let D = acc;
+  for (let k = 0; contrast(D, "#FFFFFF") < 5 && k < 40; k++) D = darken(D, 0.9);
+  const N = mixHex(D, "#0A0A0B", 0.35);
+  let G = acc;
+  for (let k = 0; contrast(G, N) < 4.5 && k < 40; k++) G = toHex(rgb(G).map((v) => v + (255 - v) * 0.12));
+  return { A: acc, D, N, G, tint: mixHex(acc, "#FFFFFF", 0.13), cream: mixHex(acc, "#FBF8F3", 0.06) };
+}
+export type CoverBase = ReturnType<typeof coverBase>;
+
+/** Final colours for one cover: the seller's overrides, or readable defaults. */
+export function coverColours(st: StyleId, b: CoverBase, o: CoverOpt = {}) {
+  const dark = darken(b.D, 0.55);
+  const ink = darken(b.D, 0.45);
+  const df = {
+    collage: { bg: b.D, fg: "#FFFFFF", ac: "#FFFFFF", al: "l" },
+    cards: { bg: b.D, fg: "#FFFFFF", ac: "#FFFFFF", al: "l" },
+    curve: { bg: b.cream, fg: dark, ac: b.D, al: "l" },
+    bold: { bg: b.N, fg: "#FFFFFF", ac: b.G, al: "l" },
+    diagonal: { bg: b.N, fg: "#FFFFFF", ac: b.G, al: "l" },
+    framed: { bg: b.N, fg: "#EDE6DA", ac: b.G, al: "l" },
+    editorial: { bg: b.cream, fg: ink, ac: ink, al: "c" },
+  }[st];
+  const BG = o.bg ?? df.bg;
+  const FG = o.fg ?? (contrast(df.fg, BG) >= 4.5 ? df.fg : textOn(BG));
+  const AC = o.ac ?? (contrast(df.ac, BG) >= 3 ? df.ac : FG);
+  const SH =
+    st === "curve" && o.sh
+      ? mixHex(o.sh, BG, 0.26)
+      : (o.sh ??
+        {
+          curve: mixHex(AC, BG, 0.22),
+          diagonal: AC,
+          bold: mixHex(AC, BG, 0.4),
+          framed: mixHex(AC, BG, 0.7),
+          collage: b.tint,
+          cards: b.tint,
+          editorial: AC,
+        }[st]);
+  return { BG, FG, AC, SH, al: (o.al ?? df.al) as "l" | "c" };
 }

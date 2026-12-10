@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { themeBootScript } from "@/components/theme-menu";
 
 export const metadata: Metadata = {
   title: { default: "SabiCart: your Instagram & WhatsApp store in 5 minutes", template: "%s · SabiCart" },
@@ -11,8 +12,10 @@ export const viewport: Viewport = { themeColor: "#0A1628" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: sets light or dark before the page draws */}
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
