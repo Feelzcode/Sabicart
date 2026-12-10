@@ -1,3 +1,5 @@
+import type { TemplateTier } from "@sabicart/core";
+
 export type Category = "FASHION" | "FOOD" | "BEAUTY" | "GADGETS" | "OTHER";
 
 export interface Template {
@@ -7,8 +9,8 @@ export interface Template {
   /** "ANY" suits every kind of seller. */
   category: Category | "ANY";
   description: string;
-  /** Default tier; admins can change it in /admin/templates. */
-  tier: "free" | "paid";
+  /** Default tier; admins can change it in /admin/templates. free = every plan, growth = included in Growth, pro = Pro Luxury. */
+  tier: TemplateTier;
 }
 
 export const TEMPLATES: Template[] = [
@@ -42,7 +44,7 @@ export const TEMPLATES: Template[] = [
     look: "Dark Streetwear",
     category: "FASHION",
     description: "Drop countdowns, night photos, bold type.",
-    tier: "paid",
+    tier: "growth",
   },
   {
     id: "resort",
@@ -50,7 +52,7 @@ export const TEMPLATES: Template[] = [
     look: "Cream Luxury",
     category: "FASHION",
     description: "Calm luxury with a stylist chat button.",
-    tier: "paid",
+    tier: "growth",
   },
   {
     id: "luxe",
@@ -58,7 +60,7 @@ export const TEMPLATES: Template[] = [
     look: "Cream Luxe",
     category: "FASHION",
     description: "Bags, watches, fragrance and gold, with gift wrapping.",
-    tier: "paid",
+    tier: "pro",
   },
   {
     id: "jewellery",
@@ -66,7 +68,7 @@ export const TEMPLATES: Template[] = [
     look: "Dark Gold",
     category: "FASHION",
     description: "Black velvet and gold, karat and size options.",
-    tier: "paid",
+    tier: "pro",
   },
   {
     id: "food",
@@ -102,7 +104,8 @@ export const CATEGORIES: { id: Category; label: string }[] = [
   { id: "OTHER", label: "Something else" },
 ];
 
-export type TemplateRules = Record<string, { on: boolean; tier: "free" | "paid" }>;
+/** Stored admin choices. Older rows may still say "paid", which means Growth. */
+export type TemplateRules = Record<string, { on: boolean; tier: TemplateTier | "paid" }>;
 
 /** Templates a seller can pick for this category, after admin rules. Starter is always offered. */
 export function templatesFor(c: Category, rules: TemplateRules = {}) {
@@ -111,5 +114,14 @@ export function templatesFor(c: Category, rules: TemplateRules = {}) {
   return match.length > 1 ? match : on.filter((t) => t.category === "FASHION" || t.category === "ANY");
 }
 
-export const tierOf = (id: string, rules: TemplateRules = {}) =>
-  rules[id]?.tier ?? TEMPLATES.find((t) => t.id === id)?.tier ?? "free";
+export const tierOf = (id: string, rules: TemplateRules = {}): TemplateTier => {
+  const r = rules[id]?.tier;
+  if (r === "paid") return "growth";
+  return r ?? TEMPLATES.find((t) => t.id === id)?.tier ?? "free";
+};
+
+export const TIER_LABEL: Record<TemplateTier, string> = {
+  free: "Every plan",
+  growth: "Growth",
+  pro: "Pro Luxury",
+};

@@ -3,7 +3,7 @@
 import { COUNTRIES, type CountryCode, slugify } from "@sabicart/core";
 import { cn } from "@sabicart/ui";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { LogoMark } from "@/components/logo";
+import { LogoMark, Wordmark } from "@/components/logo";
 import { Button, btn, Field, Input, Select } from "@/components/ui";
 import { CATEGORIES, type Category, type TemplateRules, templatesFor, tierOf } from "@/lib/templates";
 import { banksFor, checkSlug, createStore, lookupAccount, type OnboardingInput } from "./actions";
@@ -172,7 +172,7 @@ export function OnboardingForm({
       <header className="sticky top-0 z-10 border-b border-line bg-surface/90 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-4 px-5 py-3">
           <span className="flex items-center gap-2 font-extrabold">
-            <LogoMark /> <span className="hidden sm:inline">SabiCart</span>
+            <LogoMark /> <Wordmark className="hidden sm:inline-block" />
           </span>
           <ol className="flex flex-1 items-center gap-2">
             {STEPS.map((s, i) => (
@@ -334,7 +334,7 @@ export function OnboardingForm({
                     type="button"
                     onClick={() => setTpl(t.id)}
                     aria-pressed={tpl === t.id}
-                    disabled={!paidTemplatesOk && tierOf(t.id, templateRules) === "paid"}
+                    disabled={!paidTemplatesOk && tierOf(t.id, templateRules) !== "free"}
                     className="group relative overflow-hidden disabled:cursor-not-allowed disabled:opacity-60 rounded-card border border-line bg-surface text-left transition duration-300 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,23,42,.08)] aria-pressed:border-navy aria-pressed:bg-navy-select"
                   >
                     {/* biome-ignore lint/performance/noImgElement: static preview screenshot */}
@@ -343,9 +343,9 @@ export function OnboardingForm({
                       alt=""
                       className="aspect-[16/10] w-full object-cover object-top"
                     />
-                    {!paidTemplatesOk && tierOf(t.id, templateRules) === "paid" ? (
+                    {!paidTemplatesOk && tierOf(t.id, templateRules) !== "free" ? (
                       <span className="absolute left-2 top-2 rounded-full bg-navy px-2 py-0.5 text-[11px] font-bold text-white">
-                        Growth &amp; Pro
+                        {tierOf(t.id, templateRules) === "pro" ? "Pro Luxury" : "Growth"}
                       </span>
                     ) : null}
                     <span className="block p-3">
@@ -470,7 +470,7 @@ export function OnboardingForm({
                 [
                   [
                     "SABI_PAY",
-                    "SabiCart Pay",
+                    "KobaCart Pay",
                     "Buyers pay by card, transfer or USSD. We pay into your bank automatically. Small fee per sale.",
                     c.paystack,
                   ],

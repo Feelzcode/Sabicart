@@ -43,7 +43,7 @@ export default async function Overview() {
   const country = store.country as CountryCode;
   const payLabel =
     [
-      pay?.onlineEnabled ? (pay.mode === "OWN_PAYSTACK" ? "Your Paystack" : "SabiCart Pay") : null,
+      pay?.onlineEnabled ? (pay.mode === "OWN_PAYSTACK" ? "Your Paystack" : "KobaCart Pay") : null,
       pay?.transferEnabled ? "Bank transfer" : null,
     ]
       .filter(Boolean)

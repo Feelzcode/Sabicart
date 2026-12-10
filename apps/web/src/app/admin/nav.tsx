@@ -7,6 +7,7 @@ const ITEMS = [
   ["/admin", "Overview"],
   ["/admin/stores", "All stores"],
   ["/admin/subscriptions", "Subscriptions"],
+  ["/admin/prices", "Prices & switches"],
   ["/admin/templates", "Templates"],
   ["/admin/verification", "Verification"],
   ["/admin/payouts", "Payouts"],

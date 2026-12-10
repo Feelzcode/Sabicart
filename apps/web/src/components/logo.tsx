@@ -24,7 +24,35 @@ export function Logo({ light = false }: { light?: boolean }) {
       className={`inline-flex items-center gap-2 text-lg font-extrabold tracking-tight ${light ? "text-white" : "text-ink"}`}
     >
       <LogoMark />
-      SabiCart
+      <Wordmark />
     </a>
+  );
+}
+
+/** "KobaCart" with the cart drawn into the C and the red dot. Text colour comes from the parent. */
+export function Wordmark({ className = "" }: { className?: string }) {
+  return (
+    <span className={`wm ${className}`} role="img" aria-label="KobaCart">
+      Koba
+      <svg viewBox="230 75 495 415" fill="none" aria-hidden="true" className="kc">
+        <clipPath id="kcc">
+          <path d="M300 30H800V500H474Z" />
+        </clipPath>
+        <path
+          clipPath="url(#kcc)"
+          d="M404.9 302.5A145 145 0 1 1 682.9 220.2"
+          stroke="currentColor"
+          strokeWidth="70"
+        />
+        <g stroke="#10B981" strokeWidth="25" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M248 95 312 108 422 405H678" />
+          <path d="M403 352 648 325 692 232" />
+          <circle cx="450" cy="446" r="20" strokeWidth="20" />
+          <circle cx="615" cy="446" r="20" strokeWidth="20" />
+        </g>
+      </svg>
+      art
+      <i className="kd" />
+    </span>
   );
 }

@@ -43,6 +43,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
   const tryTpl = url.searchParams.get("tpl");
   const templateId = preview && tryTpl && TC[tryTpl] ? tryTpl : store.templateId;
   const look = readLook(store.theme);
+  const { planFor } = await import("@/server/plan");
+  const { badgeHidden } = await import("@/server/billing");
+  const hideBadge = await badgeHidden(store.id, await planFor(store.ownerId));
   const html = await renderStore(
     templateId,
     sc,
@@ -75,7 +78,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
       url: `${origin}${base}${product ? `/p/${encodeURIComponent(product.id)}` : ""}`,
       app: (process.env.APP_URL ?? origin).replace(/\/$/, ""),
     },
-    { look, preview },
+    { look, preview, hideBadge },
   );
   return new Response(html, {
     headers: {

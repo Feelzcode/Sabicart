@@ -1,3 +1,4 @@
+import { templateAccess, templatePrice } from "@sabicart/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { readLook } from "@/lib/look";
@@ -17,6 +18,8 @@ export default async function Customise() {
   if (!store) redirect("/onboarding");
   const rules = await getTemplateRules();
   const plan = await planFor(store.ownerId);
+  const { getCatalog, getFeatures, ownedTemplates } = await import("@/server/billing");
+  const [cat, feat, owned] = await Promise.all([getCatalog(), getFeatures(), ownedTemplates(store.ownerId)]);
   return (
     <CustomiseForm
       store={{
@@ -34,8 +37,13 @@ export default async function Customise() {
         id: t.id,
         name: t.name,
         look: t.look,
-        paid: tierOf(t.id, rules) === "paid",
+        paid: tierOf(t.id, rules) !== "free",
+        tier: tierOf(t.id, rules),
+        access: templateAccess(tierOf(t.id, rules), plan, owned.includes(t.id)),
+        price: templatePrice(cat, tierOf(t.id, rules)),
       }))}
+      plan={plan}
+      canBuyTemplates={feat.tpl === "live"}
     />
   );
 }

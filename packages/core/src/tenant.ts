@@ -1,8 +1,8 @@
 /**
  * Works out which store a request is for.
- * - asa-atelier.sabicart.ng → { kind: "subdomain", slug: "asa-atelier" }
+ * - asa-atelier.kobacart.com → { kind: "subdomain", slug: "asa-atelier" }
  * - shop.asaatelier.com     → { kind: "custom", hostname: "shop.asaatelier.com" }
- * - sabicart.ng / www / app → null (marketing site and dashboard)
+ * - kobacart.com / www / app → null (marketing site and dashboard)
  */
 export type Tenant = { kind: "subdomain"; slug: string } | { kind: "custom"; hostname: string } | null;
 

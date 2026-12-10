@@ -17,7 +17,7 @@ export default function Track() {
         </p>
         <FindForm />
       </section>
-      <p className="text-center text-xs text-muted">Powered by SabiCart</p>
+      <p className="text-center text-xs text-muted">Powered by KobaCart</p>
     </main>
   );
 }

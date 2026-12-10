@@ -66,7 +66,7 @@ export async function checkSecretKey(secret: string): Promise<boolean> {
   }
 }
 
-/** POST to Paystack with a given secret key (SabiCart's or a seller's own). */
+/** POST to Paystack with a given secret key (KobaCart's or a seller's own). */
 export async function paystackPost<T>(
   path: string,
   body: unknown,

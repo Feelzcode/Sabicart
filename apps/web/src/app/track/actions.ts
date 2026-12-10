@@ -62,7 +62,7 @@ export async function confirmReceived(id: string, k: string): Promise<{ ok: bool
 
 const REASONS = ["Not received", "Damaged", "Wrong item, size or colour", "Missing items", "Other"];
 
-/** The buyer reports a problem: the seller and SabiCart get an email. */
+/** The buyer reports a problem: the seller and KobaCart get an email. */
 export async function reportProblem(
   id: string,
   k: string,

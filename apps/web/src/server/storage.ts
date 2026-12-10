@@ -42,7 +42,7 @@ export function uploadTicket(folder: string): UploadTicket {
 /** Only accept image URLs from our own Cloudinary account. */
 export function isOurImage(url: string): boolean {
   const name = env().CLOUDINARY_CLOUD_NAME;
-  if (/^\/templates\/[a-z]+\/img\/[a-z0-9-]+\.webp$/.test(url)) return true; // SabiCart demo photos
+  if (/^\/templates\/[a-z]+\/img\/[a-z0-9-]+\.webp$/.test(url)) return true; // KobaCart demo photos
   return Boolean(name) && url.startsWith(`https://res.cloudinary.com/${name}/image/upload/`);
 }
 

@@ -107,3 +107,27 @@ html {
 :root[data-theme="dark"] .border-slate-300 {
   border-color: #334155;
 }
+
+/* KobaCart wordmark */
+.wm {
+  white-space: nowrap;
+  display: inline-block;
+  line-height: 1;
+}
+.wm svg.kc {
+  width: 0.914em;
+  height: 0.766em;
+  vertical-align: -0.028em;
+  margin: 0 0.02em 0 -0.07em;
+  display: inline;
+  overflow: visible;
+}
+.wm .kd {
+  display: inline-block;
+  width: 0.22em;
+  height: 0.22em;
+  border-radius: 50%;
+  background: #e5383b;
+  margin-left: 0.07em;
+  vertical-align: baseline;
+}

@@ -1,5 +1,7 @@
 "use server";
 
+import type { TemplateTier } from "@sabicart/core";
+
 import { revalidatePath } from "next/cache";
 import { TEMPLATES } from "@/lib/templates";
 import { requireAdmin } from "@/server/admin";
@@ -36,10 +38,7 @@ export async function storeAction(
   return { ok: true };
 }
 
-export async function setTemplate(
-  id: string,
-  patch: { on?: boolean; tier?: "free" | "paid" },
-): Promise<void> {
+export async function setTemplate(id: string, patch: { on?: boolean; tier?: TemplateTier }): Promise<void> {
   const admin = await requireAdmin();
   const t = TEMPLATES.find((x) => x.id === id);
   if (!t) return;

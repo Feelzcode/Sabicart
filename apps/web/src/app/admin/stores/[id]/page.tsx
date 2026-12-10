@@ -49,7 +49,7 @@ export default async function StoreDetail({ params }: { params: Promise<{ id: st
         pay?.onlineEnabled
           ? pay.mode === "OWN_PAYSTACK"
             ? "Own Paystack"
-            : `SabiCart Pay${pay.accountName ? ` · ${pay.accountName}` : ""}${pay.bankVerifiedAt ? " ✓" : ""}`
+            : `KobaCart Pay${pay.accountName ? ` · ${pay.accountName}` : ""}${pay.bankVerifiedAt ? " ✓" : ""}`
           : null,
         pay?.transferEnabled ? "Bank transfer" : null,
       ]

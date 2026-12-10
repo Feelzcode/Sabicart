@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LogoMark } from "@/components/logo";
+import { LogoMark, Wordmark } from "@/components/logo";
 import { requireAdmin } from "@/server/admin";
 import { getDb } from "@/server/db";
 import { AdminNav } from "./nav";
@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <a href="/admin" className="mb-5 flex items-center gap-2.5 px-2 text-white">
           <LogoMark />
           <span className="font-extrabold leading-tight">
-            SabiCart
+            <Wordmark />
             <small className="block text-[11px] font-bold uppercase tracking-wider text-emerald">Admin</small>
           </span>
         </a>
@@ -54,7 +54,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className="min-w-0 px-4 pb-16 pt-5 sm:px-8">
         <div className="mb-3 flex items-center justify-between lg:hidden">
           <span className="flex items-center gap-2 font-extrabold">
-            <LogoMark /> SabiCart{" "}
+            <LogoMark /> <Wordmark />{" "}
             <span className="rounded-full bg-navy px-2 py-0.5 text-[11px] font-bold text-white">Admin</span>
           </span>
           <span className="flex gap-3 text-sm font-semibold text-muted">

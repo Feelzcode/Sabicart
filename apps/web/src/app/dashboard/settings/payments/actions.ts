@@ -10,7 +10,7 @@ import { planOfOwner } from "@/server/payments";
 import { checkSecretKey, paystackEnabled, resolveAccount } from "@/server/paystack";
 import { getPrimaryStore, requireUser } from "@/server/session";
 
-/** With a Paystack test key, or on a SabiCart admin's own (test) store, the payout name doesn't have to match. */
+/** With a Paystack test key, or on a KobaCart admin's own (test) store, the payout name doesn't have to match. */
 const testMode = () => Boolean(env().PAYSTACK_SECRET_KEY?.startsWith("sk_test_"));
 
 async function mine() {

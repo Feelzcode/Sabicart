@@ -13,9 +13,10 @@ export default async function Templates() {
     <>
       <PageTitle>Templates</PageTitle>
       <p className="mb-4 max-w-3xl text-muted">
-        Templates are built and tested by the SabiCart team. Here you choose which ones sellers can pick, and
-        whether they're free or need a paid plan. Stores already using a template keep it if you switch it
-        off.
+        Templates are built and tested by the KobaCart team. Here you choose which ones sellers can pick and
+        their tier. Every plan: free for all. Growth: included in Growth, Starter can buy it. Pro Luxury:
+        included in Pro, Growth can buy it. Prices are set in Prices &amp; switches. Stores already using a
+        template keep it if you switch it off.
       </p>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
         {TEMPLATES.map((t) => (

@@ -242,14 +242,14 @@ export function PaymentsForm(p: {
                 [
                   [
                     "SABI_PAY",
-                    "SabiCart Pay",
+                    "KobaCart Pay",
                     `No Paystack account needed. Payouts to your bank are automatic. Fee per sale on your plan: ${FEE[p.plan] ?? "2.5%"}. Paystack's own fee is paid by you, never added to the buyer's total.`,
                   ],
                   [
                     "OWN_PAYSTACK",
                     "My own Paystack account",
                     pro
-                      ? "Money goes straight to your Paystack. No SabiCart fee per sale."
+                      ? "Money goes straight to your Paystack. No KobaCart fee per sale."
                       : "Available on Pro Brand.",
                   ],
                 ] as const
@@ -362,7 +362,7 @@ export function PaymentsForm(p: {
             </span>
             <p className="mt-1 text-sm text-muted">
               Buyers transfer to your own account and can attach a receipt. You check your bank app, then tap
-              Confirm in Orders. No SabiCart fee.
+              Confirm in Orders. No KobaCart fee.
             </p>
           </div>
           <Toggle on={s.transfer} onChange={(v) => set({ transfer: v })} label="Direct bank transfer" />
@@ -377,7 +377,7 @@ export function PaymentsForm(p: {
                   checked={s.same}
                   onChange={(e) => set({ same: e.target.checked })}
                 />
-                Use the same account as my SabiCart Pay payouts
+                Use the same account as my KobaCart Pay payouts
               </label>
             ) : null}
             {sameOk && s.same ? null : (

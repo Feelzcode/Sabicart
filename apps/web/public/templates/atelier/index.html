@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Àṣà Atelier – SabiCart Template</title>
+<title>Àṣà Atelier – KobaCart Template</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@ nav.main a:hover{color:var(--cta)}
 .drawerNav{position:fixed;inset:0 auto 0 0;width:min(320px,86%);background:#fff;z-index:60;transform:translateX(-100%);transition:transform .3s;padding:22px}
 .drawerNav.on{transform:none}.drawerNav a{display:block;padding:14px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;letter-spacing:.06em;font-size:15px}
 </style>
-<div class="note">SabiCart template preview · sample brand and products · no real payments</div>
+<div class="note">KobaCart template preview · sample brand and products · no real payments</div>
 <header><div class="wrap">
  <button class="ib menu" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
  <a class="brand" href="#home">ÀṢÀ ATELIER</a>
@@ -142,7 +142,7 @@ fieldset{border:0;padding:0;margin:24px 0 0}legend{font-family:Jost;font-size:20
 <div class="proc" id="proc"><div><div class="spin"></div><b>Confirming payment…</b><br><small style="color:var(--mut)">Template preview: nothing is charged</small></div></div>
 
 <footer><div class="wrap"><div class="cols"><div><b>ÀṢÀ ATELIER</b><p>Contemporary Ankara, cut and finished in Lagos. Made to order in your size, delivered nationwide.</p></div><div><p>Yaba, Lagos<br>Mon–Sat, 9am–6pm</p></div><div><p>Shop · Sizes · Delivery · Returns</p></div></div>
-<div class="scwrap"><a class="scpow" href="/" target="_top"><i>S</i>Powered by SabiCart</a></div></div></footer>
+<div class="scwrap"><a class="scpow" href="/" target="_top"><i>S</i>Powered by KobaCart</a></div></div></footer>
 
 <script>
 {
@@ -214,7 +214,7 @@ function checkout(){if(!bag.length){location.hash='shop';return}
  <fieldset><legend>Contact</legend><div class="two"><div class="f"><label for="nm">Full name</label><input id="nm" autocomplete="name"></div><div class="f"><label for="ph">Phone (WhatsApp)</label><input id="ph" inputmode="tel" autocomplete="tel"></div></div><div class="f"><label for="em">Email for your receipt</label><input id="em" type="email" autocomplete="email"></div></fieldset>
  <fieldset><legend>Delivery</legend><div class="f"><label for="ar">City delivery</label><select id="ar">${AREAS.map((a,i)=>`<option value="${i}" ${i==area?'selected':''}>${a[0]}: ${a[1]?N(a[1]):'Free'}</option>`).join('')}</select></div>${fee?'<div class="f"><label for="ad">Delivery address</label><input id="ad" autocomplete="street-address"></div>':''}</fieldset>
  <fieldset><legend>Payment</legend><div class="pm">${[['card','Card','Visa, Mastercard, Verve'],['transfer','Bank transfer','One-time account number'],['ussd','USSD','Dial your bank\'s short code']].map(m=>`<button type="button" class="pmb" data-pm="${m[0]}" aria-pressed="${m[0]==pm}"><span>${m[1]}<small>${m[2]}</small></span><span>${m[0]==pm?'●':'○'}</span></button>`).join('')}</div></fieldset>
- <div class="err" id="cerr"></div><button class="cta" type="submit" style="width:100%;margin-top:6px">Pay ${N(tot)} now</button><p class="pay" style="justify-content:flex-start">On a live SabiCart this opens Paystack's secure checkout. In this preview nothing is charged.</p></form>
+ <div class="err" id="cerr"></div><button class="cta" type="submit" style="width:100%;margin-top:6px">Pay ${N(tot)} now</button><p class="pay" style="justify-content:flex-start">On a live KobaCart this opens Paystack's secure checkout. In this preview nothing is charged.</p></form>
  <aside class="sum"><h2 style="font-size:22px;margin-bottom:8px">Order summary</h2>${bag.map(b=>{const p=byId(b.id);return `<div class="sr"><img src="${img(p.id,1)}" alt=""><div>${p.name} ×${b.q}<small>${opt(b)}</small></div><span class="price">${N(p.price*b.q)}</span></div>`}).join('')}
  <div class="sl"><span>Subtotal</span><span class="price">${N(sub())}</span></div><div class="sl"><span>Delivery</span><span class="price">${fee?N(fee):'Free'}</span></div><div class="sl big"><span>Total</span><span class="price">${N(tot)}</span></div></aside></div></div></section>`;return tot};
  let tot=draw();

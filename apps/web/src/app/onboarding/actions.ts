@@ -95,7 +95,7 @@ export async function createStore(
   if (!slugCheck.ok) return { ok: false, error: slugCheck.error ?? "Pick another store link" };
   const country = COUNTRIES[d.country];
   const { planFor } = await import("@/server/plan");
-  if (tierOf(d.templateId, await getTemplateRules()) === "paid" && (await planFor(user.id)) === "STARTER")
+  if (tierOf(d.templateId, await getTemplateRules()) !== "free" && (await planFor(user.id)) === "STARTER")
     return { ok: false, error: "That template needs a Growth or Pro plan. Pick another for now." };
   if (!d.zones.length && !d.pickup)
     return { ok: false, error: "Add at least one delivery area or store pickup" };
@@ -103,7 +103,7 @@ export async function createStore(
   if (d.payMode === "OWN_PAYSTACK")
     return {
       ok: false,
-      error: "Your own Paystack account is on the Pro plan. Start with SabiCart Pay or bank transfer.",
+      error: "Your own Paystack account is on the Pro plan. Start with KobaCart Pay or bank transfer.",
     };
   // Payment details
   let bankVerified = false;
@@ -127,7 +127,7 @@ export async function createStore(
   if (d.payMode === "SABI_PAY" && !d.bank)
     return { ok: false, error: "Add the bank account we should pay you into" };
   if (d.payMode === "SABI_PAY" && !country.paystack)
-    return { ok: false, error: "SabiCart Pay isn't available in your country yet" };
+    return { ok: false, error: "KobaCart Pay isn't available in your country yet" };
 
   const db = getDb();
   const prefix = (d.storeName.replace(/[^A-Za-z]/g, "").slice(0, 2) || "SC").toUpperCase();

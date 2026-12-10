@@ -1,5 +1,6 @@
 "use client";
 
+import type { TemplateTier } from "@sabicart/core";
 import { cn } from "@sabicart/ui";
 import { useOptimistic, useTransition } from "react";
 import { setTemplate } from "../actions";
@@ -10,11 +11,11 @@ export function TemplateCard(p: {
   look: string;
   uses: number;
   on: boolean;
-  tier: "free" | "paid";
+  tier: TemplateTier;
 }) {
   const [s, set] = useOptimistic({ on: p.on, tier: p.tier });
   const [, start] = useTransition();
-  const save = (patch: { on?: boolean; tier?: "free" | "paid" }) =>
+  const save = (patch: { on?: boolean; tier?: TemplateTier }) =>
     start(async () => {
       set({ ...s, ...patch });
       await setTemplate(p.id, patch);
@@ -44,18 +45,18 @@ export function TemplateCard(p: {
         <small className="text-[12.5px] text-muted">
           {p.look} · {p.uses} store{p.uses === 1 ? "" : "s"}
         </small>
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-3 grid gap-2">
           <fieldset className="flex gap-1 rounded-lg border border-line bg-sub p-0.5">
-            <legend className="sr-only">Who can use it</legend>
-            {(["free", "paid"] as const).map((t) => (
+            <legend className="sr-only">Template tier</legend>
+            {(["free", "growth", "pro"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 aria-pressed={s.tier === t}
                 onClick={() => save({ tier: t })}
-                className="rounded-md px-2.5 py-1 text-xs font-semibold text-muted aria-pressed:bg-navy-select aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_#0A1628]"
+                className="flex-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold text-muted aria-pressed:bg-navy-select aria-pressed:text-ink aria-pressed:shadow-[inset_0_0_0_1px_#0A1628]"
               >
-                {t === "free" ? "Free" : "Paid plans"}
+                {t === "free" ? "Every plan" : t === "growth" ? "Growth" : "Pro Luxury"}
               </button>
             ))}
           </fieldset>

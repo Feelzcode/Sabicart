@@ -144,7 +144,7 @@ export function LoginForm({
         <Button disabled={sending}>{sending ? "Sending code…" : "Email me a code"}</Button>
       </form>
       <p className="mt-6 text-center text-[13px] text-muted">
-        By continuing you agree to SabiCart's terms and privacy policy.
+        By continuing you agree to KobaCart's terms and privacy policy.
       </p>
     </div>
   );

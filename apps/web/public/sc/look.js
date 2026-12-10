@@ -1,4 +1,4 @@
-/* SabiCart: applies a store's "Customise store" settings to its template.
+/* KobaCart: applies a store's "Customise store" settings to its template.
    Loaded only for stores that saved settings, and inside the dashboard preview.
    Everything it changes can be undone, so the preview can re-apply on every edit. */
 (() => {
@@ -215,14 +215,14 @@
       });
     }
 
-    // SabiCart's badge keeps SabiCart's look, whatever the seller's colour and corners
+    // KobaCart's badge keeps KobaCart's look, whatever the seller's colour and corners
     pows.forEach((e) => { css(e, "border-radius", e.__c[3]); if (e.matches("a.pow i, a.scpow i")) { css(e, "background-color", "#10B981"); css(e, "color", "#FFFFFF"); } else { css(e, "color", e.__c[1]); css(e, "border-color", e.__c[2]); if (e.matches("a.pow, a.scpow")) css(e, "background-color", e.__c[0]); } });
     // re-apply when the template redraws itself (opening a product, switching tabs)
     mo = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(apply, 180); });
     mo.observe(d.body, { childList: true, subtree: true });
   }
 
-  const start = () => { try { apply(); } catch (e) { console.warn("SabiCart look:", e); } };
+  const start = () => { try { apply(); } catch (e) { console.warn("KobaCart look:", e); } };
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
   else setTimeout(start, 0);
 

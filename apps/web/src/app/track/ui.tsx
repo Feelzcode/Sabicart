@@ -150,7 +150,7 @@ export function BuyerActions({
             ) : sheet === "report" ? (
               <>
                 <h2 className="text-xl font-extrabold">Report a problem</h2>
-                <p className="mt-1 mb-3 text-sm text-muted">{store} and SabiCart get your report by email.</p>
+                <p className="mt-1 mb-3 text-sm text-muted">{store} and KobaCart get your report by email.</p>
                 <b className="text-sm">What went wrong?</b>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {REASONS.map((r) => (
@@ -199,7 +199,7 @@ export function BuyerActions({
                 </span>
                 <h2 className="text-xl font-extrabold">Report sent</h2>
                 <p className="mt-1 mb-4 text-sm text-muted">
-                  {store} will contact you to sort it out. SabiCart has a copy too.
+                  {store} will contact you to sort it out. KobaCart has a copy too.
                 </p>
                 <button type="button" className={cn(btn.primary, "w-full")} onClick={() => setSheet(null)}>
                   Done

@@ -39,7 +39,7 @@ export function computeTotals({ lines, zone, freeDeliveryMin = null, discount = 
 }
 
 /**
- * SabiCart's fee on a SabiCart Pay sale. Charged on the goods only, not on delivery.
+ * KobaCart's fee on a KobaCart Pay sale. Charged on the goods only, not on delivery.
  * Own Paystack and manual payments are free.
  */
 export function platformFee(plan: PlanId, mode: "OWN_PAYSTACK" | "SABI_PAY" | "MANUAL", t: Totals): Minor {

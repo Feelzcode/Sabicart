@@ -8,6 +8,13 @@ const ITEMS = [
   ["/dashboard/orders", "Orders", "M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6M9 12h6"],
   ["/dashboard/products", "Products", "M3 7.5 12 3l9 4.5v9L12 21l-9-4.5ZM3 7.5l9 4.5 9-4.5M12 12v9"],
   ["/dashboard/customise", "Customise store", "m14.5 4.5 5 5L9 20H4v-5L14.5 4.5ZM12 7l5 5"],
+  ["/dashboard/billing", "Plan & billing", "M3 8l4 4 5-7 5 7 4-4-2 11H5ZM5 19h14", "desk"],
+  [
+    "/dashboard/domains",
+    "Domains",
+    "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+    "desk",
+  ],
   [
     "/dashboard/settings",
     "Settings",
@@ -21,7 +28,7 @@ export function DashNav({ mobile = false }: { mobile?: boolean }) {
   if (mobile)
     return (
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {ITEMS.map(([href, label, d]) => (
+        {ITEMS.filter((i) => i[3] !== "desk").map(([href, label, d]) => (
           <a
             key={href}
             href={href}

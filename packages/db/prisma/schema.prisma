@@ -190,6 +190,10 @@ model User {
   ownedStores   Store[]            @relation("StoreOwner")
   memberships   StoreMember[]
   subscription  Subscription?
+  purchases     Purchase[]
+  waLedger      WaLedger[]
+  /// 1 = joined before the December 2026 limits (Starter keeps 25 products).
+  planVersion   Int                @default(2)
   invoices      Invoice[]
   notifications NotificationPref[]
   pushSubs      PushSubscription[]
@@ -240,10 +244,96 @@ model Subscription {
   currentPeriodEnd  DateTime?
   cancelAtPeriodEnd Boolean            @default(false)
   graceUntil        DateTime?
+  /// Plan to move to at the end of the period (downgrade or cancel). Null = keep renewing.
+  scheduledPlan     Plan?
+  periodStart       DateTime?
+  /// What was paid for the current period, in kobo. Used to work out credit when upgrading.
+  paidAmount        Int                @default(0)
+  /// Plan credit in kobo (unused days from an upgrade). Only spent on KobaCart plans.
+  credit            Int                @default(0)
+  /// Paystack reusable card authorization, AES-256-GCM encrypted. Saved only with the seller's consent.
+  cardAuthEnc       String?
+  cardEmail         String?
+  cardBrand         String?
+  cardLast4         String?            @db.VarChar(4)
+  cardExp           String?            @db.VarChar(7)
+  autoRenew         Boolean            @default(false)
+  renewTries        Int                @default(0)
+  remindedAt        DateTime?
+  /// Set when an admin gave the plan by hand (for sellers who paid by transfer).
+  grantedById       String?
+  grantNote         String?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum PurchaseKind {
+  PLAN
+  SLOTS
+  TEMPLATE
+  BADGE
+  DOMAIN_CONNECT
+  DOMAIN_NEW
+  WA_CREDITS
+}
+
+enum PurchaseStatus {
+  PENDING
+  PAID
+  FAILED
+  /// Paid twice for something that can only be bought once: refund it.
+  DUPLICATE
+  REFUNDED
+}
+
+/// Everything a seller buys from KobaCart. Items paid together share one Paystack reference (checkout).
+model Purchase {
+  id         String         @id @default(cuid())
+  userId     String
+  storeId    String?
+  kind       PurchaseKind
+  /// "GROWTH:MONTHLY", a template id, a domain name, a WhatsApp bundle size…
+  item       String
+  /// Price in kobo, before plan credit.
+  amount     Int
+  creditUsed Int            @default(0)
+  checkout   String
+  status     PurchaseStatus @default(PENDING)
+  meta       Json?
+  expiresAt  DateTime?
+  paidAt     DateTime?
+  /// Store id once a +20 slot pack is paid: the database allows only one pack per store, ever.
+  slotKey    String?        @unique
+  /// "<userId>:<templateId>" once a template is paid: one purchase per template per account.
+  tplKey     String?        @unique
+  /// Domain work KobaCart finishes by hand (connect or register) is ticked off here.
+  done       Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Deleting a store deletes its slot pack with it.
+  store Store? @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([checkout])
+  @@index([userId, createdAt])
+  @@index([storeId])
+}
+
+/// WhatsApp message credits bought by a seller. Balance = sum of delta. Bought credits never expire.
+model WaLedger {
+  id        String   @id @default(cuid())
+  userId    String
+  delta     Int
+  reason    String
+  /// Purchase or message id, so the same credit or charge is never applied twice.
+  ref       String?  @unique
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Invoice {
@@ -333,6 +423,7 @@ model Store {
   paymentSetting PaymentSettings?
   payouts        Payout[]
   domains        Domain[]
+  purchases      Purchase[]
   bioPage        BioPage?
   auditLogs      AuditLog[]
 

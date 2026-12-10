@@ -1,4 +1,4 @@
-/** Sample products for demo stores. Photos are SabiCart's own template photos. */
+/** Sample products for demo stores. Photos are KobaCart's own template photos. */
 type DemoProduct = {
   n: string;
   c: string;

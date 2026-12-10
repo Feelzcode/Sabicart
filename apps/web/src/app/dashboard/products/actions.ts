@@ -1,6 +1,6 @@
 "use server";
 
-import { type CountryCode, checkLimit, slugify, toMinor } from "@sabicart/core";
+import { type CountryCode, slugify, toMinor } from "@sabicart/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/server/db";
@@ -73,8 +73,14 @@ export async function saveProduct(
   if (!d.id) {
     const { planFor } = await import("@/server/plan");
     const count = await db.product.count({ where: { storeId: store.id, status: { not: "ARCHIVED" } } });
-    const limit = checkLimit(await planFor(store.ownerId), "maxProducts", count);
-    if (limit) return { ok: false, error: limit };
+    const plan = await planFor(store.ownerId);
+    const { productCap } = await import("@/server/billing");
+    const cap = await productCap(store.id, store.ownerId, plan);
+    if (count >= cap)
+      return {
+        ok: false,
+        error: `Your store can have ${cap} products on ${plan === "STARTER" ? "Starter" : plan === "GROWTH" ? "Growth" : "Pro Brand"}. Add 20 more once in Plan & billing, or upgrade.`,
+      };
   } else {
     const own = await db.product.findFirst({ where: { id: d.id, storeId: store.id }, select: { id: true } });
     if (!own) return { ok: false, error: "Product not found" };

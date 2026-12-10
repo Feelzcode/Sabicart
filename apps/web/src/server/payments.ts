@@ -41,7 +41,7 @@ const secretFor = (ps: Settings) =>
     ? decrypt(ps.paystackSecretEnc)
     : env().PAYSTACK_SECRET_KEY;
 
-/** Creates the seller's Paystack subaccount the first time SabiCart Pay is used, so payouts go to their bank. */
+/** Creates the seller's Paystack subaccount the first time KobaCart Pay is used, so payouts go to their bank. */
 async function ensureSubaccount(ps: Settings, store: { name: string; supportEmail: string | null }) {
   if (ps.mode !== "SABI_PAY" || ps.subaccountCode) return ps.subaccountCode;
   if (!ps.bankCode || !ps.accountNumber) throw new Error("Add your payout bank account in Payments first");
@@ -87,7 +87,7 @@ export async function startOnlinePayment(orderId: string, returnUrl: string) {
   };
   if (ps.mode === "SABI_PAY") {
     body.subaccount = await ensureSubaccount(ps, order.store);
-    body.transaction_charge = fee; // SabiCart's share, in kobo
+    body.transaction_charge = fee; // KobaCart's share, in kobo
     body.bearer = "subaccount"; // the seller pays Paystack's fee, never the buyer
   }
   const init = await paystackPost<{ authorization_url: string }>(

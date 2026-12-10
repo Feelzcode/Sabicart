@@ -1,4 +1,4 @@
-import { formatMoney, PLANS, type PlanId } from "@sabicart/core";
+import { formatMoney, type PlanId } from "@sabicart/core";
 import { getDb } from "@/server/db";
 import { mrr } from "../data";
 import { Box, Kpi, PageTitle, PlanBadge, td, th } from "../ui";
@@ -21,8 +21,9 @@ export default async function Subscriptions() {
   const n = (p: PlanId) => counts.find((c) => c.plan === p)?._count ?? 0;
   const starter = Math.max(n("STARTER"), users - n("GROWTH") - n("PRO"));
   const total = Math.max(1, starter + n("GROWTH") + n("PRO"));
+  const cat = await (await import("@/server/billing")).getCatalog();
   const price = (p: PlanId, i: string) =>
-    formatMoney(i === "YEARLY" ? PLANS[p].yearly : PLANS[p].monthly, "NG");
+    formatMoney(p === "STARTER" ? 0 : cat[p][i === "YEARLY" ? "YEARLY" : "MONTHLY"], "NG");
   return (
     <>
       <PageTitle>Subscriptions</PageTitle>

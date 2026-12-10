@@ -1,4 +1,4 @@
-/* SabiCart storefront runtime: shared helpers and checkout for every template. */
+/* KobaCart storefront runtime: shared helpers and checkout for every template. */
 (() => {
   const SC = window.SC;
   if (!SC) return;

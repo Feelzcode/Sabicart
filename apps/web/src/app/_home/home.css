@@ -2,7 +2,7 @@
 
 /* VOICE: confident Nigerian SaaS: fast, clear, proud of the stores it makes
    IDEA: a shop window wall: real storefronts glowing in phones on a deep navy night, one emerald "go" light
-   PICTURE: screenshots of the 7 working SabiCart templates inside phones, moving between hero slides
+   PICTURE: screenshots of the 7 working KobaCart templates inside phones, moving between hero slides
    COLOUR and TYPE: canvas #F8FAFC / #0B1120, navy hero #0B1120, emerald #10B981 for every action; Plus Jakarta Sans
    LAYOUT: marketing home (2-slide hero) → onboarding wizard → dashboard (sidebar / bottom tabs) → buyer quick-view → live templates */
 :root{color-scheme:light dark;--bg:light-dark(#F8FAFC,#0B1120);--sf:light-dark(#FFFFFF,#111827);--sub:light-dark(#F1F5F9,#1E293B);--ink:light-dark(#0F172A,#F8FAFC);--mut:light-dark(#64748B,#94A3B8);--line:light-dark(#E2E8F0,#1E293B);--em:#10B981;--emh:#059669;--navy:#0B1120;
@@ -719,3 +719,11 @@ h2 .vpp{margin-left:8px;vertical-align:middle}
 :root:has(.sc-home[data-home-theme="system"]) {
   color-scheme: light dark;
 }
+
+/* pricing: yearly line and extras */
+.sc-home .pc .yr{color:var(--mut);font-size:13px;margin:-6px 0 10px;font-weight:600}
+.sc-home .xtras{max-width:980px;margin:26px auto 0;border:1px solid var(--line);border-radius:18px;padding:18px 20px;background:var(--sf,#fff)}
+.sc-home .xtras h3{font-size:17px;margin:0 0 12px}
+.sc-home .xtras>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.sc-home .xtras span{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--sub,#F3F5F8)}
+.sc-home .xtras b{font-size:14px}.sc-home .xtras em{font-style:normal;font-weight:800;color:#047857}.sc-home .xtras small{color:var(--mut);font-size:12.5px}

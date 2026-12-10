@@ -222,11 +222,12 @@ export function HomeClient({ theme }: { theme: "light" | "dark" | "system" }) {
       };
     const openLaunch = () => {
       if (!mbox || !modal) return;
-      mbox.innerHTML = `<h2>Launch your store <button data-x aria-label="Close">✕</button></h2><p style="color:var(--mut);margin:-6px 0 16px">Free to start. You can change everything later.</p><form id="lmf" class="lf"><div class="f"><label for="lme">Email</label><input id="lme" type="email" required autocomplete="email" placeholder="you@example.com"></div><div class="f"><label for="lms">Store name</label><input id="lms" required autocomplete="off" placeholder="e.g. Zuri Luxe"><div class="hint">Your link: <b id="lml">yourbrand.sabicart.ng</b></div></div><button class="btn" style="width:100%;color:#fff">Launch My Store</button></form>`;
+      mbox.innerHTML = `<h2>Launch your store <button data-x aria-label="Close">✕</button></h2><p style="color:var(--mut);margin:-6px 0 16px">Free to start. You can change everything later.</p><form id="lmf" class="lf"><div class="f"><label for="lme">Email</label><input id="lme" type="email" required autocomplete="email" placeholder="you@example.com"></div><div class="f"><label for="lms">Store name</label><input id="lms" required autocomplete="off" placeholder="e.g. Zuri Luxe"><div class="hint">Your link: <b id="lml">yourbrand.kobacart.com</b></div></div><button class="btn" style="width:100%;color:#fff">Launch My Store</button></form>`;
       modal.classList.add("on");
       const lms = $<HTMLInputElement>("#lms");
       const lml = $("#lml");
-      if (lms && lml) lms.oninput = () => (lml.textContent = `${slug(lms.value) || "yourbrand"}.sabicart.ng`);
+      if (lms && lml)
+        lms.oninput = () => (lml.textContent = `${slug(lms.value) || "yourbrand"}.kobacart.com`);
       setTimeout(() => $<HTMLInputElement>("#lme")?.focus(), 80);
       const f = $<HTMLFormElement>("#lmf");
       if (f)

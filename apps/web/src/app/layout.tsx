@@ -3,7 +3,7 @@ import "./globals.css";
 import { themeBootScript } from "@/components/theme-menu";
 
 export const metadata: Metadata = {
-  title: { default: "SabiCart: your Instagram & WhatsApp store in 5 minutes", template: "%s · SabiCart" },
+  title: { default: "KobaCart: your Instagram & WhatsApp store in 5 minutes", template: "%s · KobaCart" },
   description:
     "Turn your Instagram and WhatsApp into a real online store. Product links, delivery fees and checkout. By Sabi Hustle.",
 };

@@ -156,7 +156,7 @@ export async function emailSellerAutoCancelled(to: string, o: MailOrder) {
   await sendEmail({
     to,
     subject: `${o.reference} was cancelled: not paid within 24 hours`,
-    text: `Order ${o.reference} from ${o.customer.name} wasn't paid within 24 hours, so SabiCart cancelled it and put the items back in stock. If the money does arrive, contact the buyer at ${o.customer.phone}.`,
+    text: `Order ${o.reference} from ${o.customer.name} wasn't paid within 24 hours, so KobaCart cancelled it and put the items back in stock. If the money does arrive, contact the buyer at ${o.customer.phone}.`,
     html: layout(
       `${o.reference} was cancelled`,
       `${p(`<b>${esc(o.customer.name)}</b> didn't pay for order <b>${o.reference}</b> within 24 hours, so we cancelled it and put the items back in stock.`)}${p(`If the money does arrive later, contact them on ${esc(o.customer.phone)}.`)}`,
@@ -164,7 +164,7 @@ export async function emailSellerAutoCancelled(to: string, o: MailOrder) {
   });
 }
 
-/** To the seller (and SabiCart) when a buyer reports a problem from the tracking page. */
+/** To the seller (and KobaCart) when a buyer reports a problem from the tracking page. */
 export async function emailProblemReport(to: string, o: MailOrder, reason: string, details: string) {
   await sendEmail({
     to,

@@ -29,7 +29,7 @@ async function template(id: string): Promise<string> {
   const patch = PATCHES[id];
   if (!patch) throw new Error(`No storefront adapter for template ${id}`);
   // Shared clean-up for every template.
-  h = rep(h, /<div class="[a-z]+">SabiCart template preview[^<]*<\/div>\n?/, "", { optional: true });
+  h = rep(h, /<div class="[a-z]+">KobaCart template preview[^<]*<\/div>\n?/, "", { optional: true });
   h = h
     .replace(/(["'`(])img\//g, `$1/templates/${id}/img/`)
     .replace(/\.\.\/\$\{f\}\/img\//g, "/templates/${f}/img/")
@@ -72,7 +72,7 @@ export async function renderStore(
     app: string;
     product?: { price: number; currency: string } | null;
   },
-  opts: { look?: Look; preview?: boolean } = {},
+  opts: { look?: Look; preview?: boolean; hideBadge?: boolean } = {},
 ): Promise<string> {
   const h = await template(templateId);
   const s = sc.store;
@@ -126,6 +126,11 @@ export async function renderStore(
     `<meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}">`,
     `<link rel="canonical" href="${esc(meta.url)}">`,
     s.wa ? "" : `<style>a[href^="https://wa.me/0"]{display:none!important}</style>`,
+    opts.hideBadge ? `<style>a.pow,a.scpow{display:none!important}</style>` : "",
+    // "Ask the seller" WhatsApp links for buyers: free, opens the buyer's own WhatsApp.
+    s.wa && !opts.preview
+      ? `<script>window.SC_WA=${JSON.stringify(s.wa)}</script><script src="/templates/sc-ask.js?v=1" defer></script>`
+      : "",
     `<script>window.SC=${json}</script>`,
     `<script src="/sc/store.js?v=5"></script>`,
     styled ? `${early}<script src="/sc/look.js?v=1" defer></script>` : "",

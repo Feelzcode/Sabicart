@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sage Studio – SabiCart Template</title>
+<title>Sage Studio – KobaCart Template</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -34,7 +34,7 @@ header .wrap{height:60px;display:flex;align-items:center;justify-content:space-b
 .tabbar b{position:absolute;top:6px;left:54%;background:var(--sage);color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center}
 body{padding-bottom:64px}header .hic{display:none}}
 </style>
-<div class="note">SabiCart template preview · sample brand and products · no real payments</div>
+<div class="note">KobaCart template preview · sample brand and products · no real payments</div>
 <header><div class="wrap"><a class="logo" href="#home">SAGE STUDIO</a><div class="hic">
 <button class="ib" data-open="search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
 <button class="ib" data-open="bag" aria-label="Bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h2l2.2 11h11.3L21 7H6"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><b class="bc">0</b></button></div></div></header>
@@ -122,7 +122,7 @@ footer{background:var(--stone);padding:32px 0 40px;font-size:13.5px;color:#555}f
 <div class="sheet srch" id="search"><input id="sq" placeholder="Search linen dresses, sets, bags…" aria-label="Search"><div class="sr" id="sres"></div></div>
 <div class="proc" id="proc"><div><div class="spin"></div><b>Confirming payment…</b><br><small style="color:var(--mut)">Template preview: nothing is charged</small></div></div>
 
-<footer><div class="wrap"><b>SAGE STUDIO</b><p>Easy linen for warm days, made in Lagos. Delivery to Lagos, Abuja, Port Harcourt and nationwide.</p><div class="scwrap" style="text-align:left"><a class="scpow" href="/" target="_top"><i>S</i>Powered by SabiCart</a></div></div></footer>
+<footer><div class="wrap"><b>SAGE STUDIO</b><p>Easy linen for warm days, made in Lagos. Delivery to Lagos, Abuja, Port Harcourt and nationwide.</p><div class="scwrap" style="text-align:left"><a class="scpow" href="/" target="_top"><i>S</i>Powered by KobaCart</a></div></div></footer>
 
 <script>
 {
@@ -190,7 +190,7 @@ function checkout(){if(!bag.length){location.hash='home';return}
  <div><div class="f"><label for="nm">Full Name</label><input id="nm" autocomplete="name"></div><div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="email"></div><div class="f"><label for="ph">Phone (WhatsApp)</label><input id="ph" inputmode="tel" autocomplete="tel"></div>
  <div class="f"><label for="ar">City Delivery</label><select id="ar">${AREAS.map((a,i)=>`<option value="${i}" ${i==area?'selected':''}>${a[0]} — ${a[1]?N(a[1]):'Free'}</option>`).join('')}</select></div>${fee?'<div class="f"><label for="ad">Delivery Address</label><input id="ad" autocomplete="street-address"></div>':''}
  <div class="f"><label>Pay with</label><div class="pms">${['Card','Transfer','USSD'].map(m=>`<button type="button" class="pmb" data-pm="${m}" aria-pressed="${m==pm}">${m}</button>`).join('')}</div></div>
- <div class="err" id="cerr"></div><button class="btn" type="submit" style="width:100%">Pay ${N(tot)} Now</button><p class="secure">On a live SabiCart this opens Paystack's secure checkout. In this preview nothing is charged.</p></div></form></div>`;return tot};
+ <div class="err" id="cerr"></div><button class="btn" type="submit" style="width:100%">Pay ${N(tot)} Now</button><p class="secure">On a live KobaCart this opens Paystack's secure checkout. In this preview nothing is charged.</p></div></form></div>`;return tot};
  let tot=draw();
  app.onchange=e=>{if(e.target.id=='ar'){keep();area=+e.target.value;tot=draw();put()}};
  app.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.pm){keep();pm=t.dataset.pm;tot=draw();put()}else if(t.dataset.go)location.hash=t.dataset.go};

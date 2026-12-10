@@ -44,8 +44,20 @@ export async function saveCustomise(
     return { ok: false, error: "That template isn't available." };
   const plan = await planFor(store.ownerId);
   const starter = plan === "STARTER";
-  if (starter && tpl.id !== store.templateId && tierOf(tpl.id, rules) === "paid")
-    return { ok: false, error: `${tpl.name} is a Growth template. Upgrade to publish it.` };
+  if (tpl.id !== store.templateId) {
+    const { ownedTemplates } = await import("@/server/billing");
+    const { templateAccess } = await import("@sabicart/core");
+    const tier = tierOf(tpl.id, rules);
+    const a = templateAccess(tier, plan, (await ownedTemplates(store.ownerId)).includes(tpl.id));
+    if (a === "buy" || a === "upgrade")
+      return {
+        ok: false,
+        error:
+          a === "buy"
+            ? `${tpl.name} isn't on your plan yet. Buy it in the template market or upgrade to publish it.`
+            : `${tpl.name} comes with Pro Brand. Upgrade to publish it.`,
+      };
+  }
   const tc = TC[tpl.id];
   const look = d.look;
   if (starter && look.font && look.font !== "own")

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dàn Beauty – SabiCart Template</title>
+<title>Dàn Beauty – KobaCart Template</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -38,7 +38,7 @@ nav.m{display:flex;gap:clamp(14px,2.2vw,30px)}nav.m a{color:var(--ink);text-deco
 @media(max-width:860px){nav.m{display:none}.mb{display:grid;place-items:center;order:-1}}
 .mnav{position:fixed;inset:0 auto 0 0;width:min(320px,86%);background:var(--bg);z-index:60;transform:translateX(-100%);transition:transform .3s;padding:24px}.mnav.on{transform:none}.mnav a{display:block;padding:14px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
 </style>
-<div class="note">SabiCart template preview · sample brand and products · no real payments</div>
+<div class="note">KobaCart template preview · sample brand and products · no real payments</div>
 <div class="ann">Free delivery in Lagos on orders over ₦25,000 · Build a routine of 3, save 10%</div>
 <header><div class="wrap"><button class="mb" data-open="mnav" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <a class="logo" href="#home">Dàn Beauty</a>
@@ -125,7 +125,7 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--mut);font-siz
 <aside class="bag" id="bag" aria-label="Bag"><div class="bh"><h2>Your bag</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="bl" id="bagList"></div><div class="bf" id="bagFoot"></div></aside>
 <div class="proc" id="proc"><div><div class="spin"></div><b>Confirming payment…</b><br><small style="color:var(--mut)">Template preview: nothing is charged</small></div></div>
 
-<footer><div class="wrap"><b>Dàn Beauty</b> · Skincare, body care, hair and scent for melanin-rich skin. Lekki, Lagos. Delivered nationwide.<br><span class="scwrap" style="display:block"><a class="scpow" href="/" target="_top"><i>S</i>Powered by SabiCart</a></span></div></footer>
+<footer><div class="wrap"><b>Dàn Beauty</b> · Skincare, body care, hair and scent for melanin-rich skin. Lekki, Lagos. Delivered nationwide.<br><span class="scwrap" style="display:block"><a class="scpow" href="/" target="_top"><i>S</i>Powered by KobaCart</a></span></div></footer>
 
 <script>
 {
@@ -213,7 +213,7 @@ function checkout(){if(!bag.length){location.hash='home';return}
  <div class="panel"><h2>Payment</h2><div class="pms">${['Card','Transfer','USSD'].map(m=>`<button type="button" class="op" data-pm="${m}" aria-pressed="${m==pm}">${m}</button>`).join('')}</div></div></div>
  <aside class="panel"><h2>Order summary</h2>${bag.map(b=>`<div class="ln"><span>${byId(b.id).name} ×${b.q}<br><small>${b.v}</small></span><span class="price">${N(b.price*b.q)}</span></div>`).join('')}
  <div class="ln"><span>Subtotal</span><span class="price">${N(sub())}</span></div><div class="ln"><span>Delivery</span><span class="price">${fee()?N(fee()):'Free'}</span></div><div class="ln big"><span>Total</span><span class="price">${N(tot)}</span></div>
- <div class="err" id="cerr"></div><button class="bt" type="submit" style="width:100%">Pay ${N(tot)}</button><p style="font-size:12.5px;color:var(--mut);margin:10px 0 0;text-align:center">On a live SabiCart this opens Paystack's secure checkout. In this preview nothing is charged.</p></aside></form></div>`;return tot};
+ <div class="err" id="cerr"></div><button class="bt" type="submit" style="width:100%">Pay ${N(tot)}</button><p style="font-size:12.5px;color:var(--mut);margin:10px 0 0;text-align:center">On a live KobaCart this opens Paystack's secure checkout. In this preview nothing is charged.</p></aside></form></div>`;return tot};
  let tot=draw();
  app.onchange=e=>{if(e.target.id=='ar'){keep();area=+e.target.value;tot=draw();put()}};
  app.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.pm){keep();pm=t.dataset.pm;tot=draw();put()}};

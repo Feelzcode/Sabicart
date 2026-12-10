@@ -3,6 +3,7 @@
 import { cn } from "@sabicart/ui";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Checkout } from "@/components/checkout";
 import { fitAccent, type Look, tcOf } from "@/lib/look";
 import { shrinkImage } from "@/lib/shrink-image";
 import { customiseTicket, saveCustomise } from "./actions";
@@ -17,7 +18,17 @@ type StoreIn = {
   logoUrl: string | null;
   whatsapp: string;
 };
-type Tpl = { id: string; name: string; look: string; paid: boolean };
+type Tpl = {
+  id: string;
+  name: string;
+  look: string;
+  paid: boolean;
+  tier: "free" | "growth" | "pro";
+  access: "included" | "owned" | "buy" | "upgrade";
+  price: number;
+};
+const TIER_NAME = { free: "Every plan", growth: "Growth", pro: "Pro Luxury" } as const;
+const naira = (k: number) => `₦${Math.round(k / 100).toLocaleString("en-NG")}`;
 type Draft = { tpl: string; name: string; tagline: string; logo: string | null; wa: string; look: Look };
 
 const LIGHT = [
@@ -127,13 +138,20 @@ export function CustomiseForm({
   store,
   look,
   growth,
-  templates,
+  templates: tplsIn,
+  canBuyTemplates,
 }: {
   store: StoreIn;
   look: Look;
   growth: boolean;
   templates: Tpl[];
+  plan: "STARTER" | "GROWTH" | "PRO";
+  canBuyTemplates: boolean;
 }) {
+  const [templates, setTemplates] = useState(tplsIn);
+  const [market, setMarket] = useState<"all" | "free" | "growth" | "pro" | "mine">("all");
+  const [buyTpl, setBuyTpl] = useState<Tpl | null>(null);
+  const [checkoutTpl, setCheckoutTpl] = useState<Tpl | null>(null);
   const router = useRouter();
   const initial: Draft = useMemo(
     () => ({
@@ -152,6 +170,10 @@ export function CustomiseForm({
   const [dev, setDev] = useState<"mob" | "desk">("mob");
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [gallery, setGallery] = useState(false);
+  // Open the template market when linked from Plan & billing.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("market") === "1") setGallery(true);
+  }, []);
   const [keepAcc, setKeepAcc] = useState(true);
   const [confirmReset, setConfirmReset] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -259,6 +281,10 @@ export function CustomiseForm({
 
   function save() {
     setMsg(null);
+    if (tpl && d.tpl !== initial.tpl && (tpl.access === "buy" || tpl.access === "upgrade")) {
+      setBuyTpl(tpl);
+      return;
+    }
     start(async () => {
       const r = await saveCustomise({
         templateId: d.tpl,
@@ -380,7 +406,7 @@ export function CustomiseForm({
                   <b className="block truncate">{tpl?.name}</b>
                   <span className="text-sm text-muted">
                     {tpl?.look}
-                    {tpl?.paid ? " · Growth" : ""}
+                    {tpl?.paid ? ` · ${TIER_NAME[tpl.tier]}` : ""}
                   </span>
                 </div>
                 <button
@@ -391,10 +417,12 @@ export function CustomiseForm({
                   Change
                 </button>
               </div>
-              {tpl?.paid && !growth && d.tpl !== initial.tpl ? (
+              {tpl && d.tpl !== initial.tpl && (tpl.access === "buy" || tpl.access === "upgrade") ? (
                 <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                  🔒 <b>This is a Growth template.</b> You can try it here. Publishing it needs the Growth
-                  plan.
+                  🔒 <b>This is a {TIER_NAME[tpl.tier]} template.</b> You can try it here.{" "}
+                  {tpl.access === "buy" && canBuyTemplates
+                    ? `To publish it, buy it once for ${naira(tpl.price)} or upgrade.`
+                    : `Publishing it needs ${tpl.tier === "pro" ? "Pro Brand" : "Growth"}.`}
                 </p>
               ) : null}
               <button
@@ -814,7 +842,7 @@ export function CustomiseForm({
               </div>
               <p className="rounded-xl bg-sub p-3 text-sm text-muted">
                 ✓ The <b>Verified seller</b> badge can&apos;t be switched on here. It appears by itself once
-                SabiCart has checked your ID and bank details.
+                KobaCart has checked your ID and bank details.
               </p>
             </section>
           ) : null}
@@ -929,15 +957,37 @@ export function CustomiseForm({
         >
           <div className="max-h-[88vh] w-full max-w-2xl overflow-auto rounded-card bg-surface p-5">
             <div className="mb-2 flex items-center justify-between">
-              <h2 className="text-xl font-extrabold">Choose a template</h2>
+              <h2 className="text-xl font-extrabold">Template market</h2>
               <button type="button" onClick={() => setGallery(false)} aria-label="Close">
                 ✕
               </button>
             </div>
             <p className="mb-3 text-sm text-muted">
-              Your products, name, logo, banner and links come with you. Nothing changes on your live store
-              until you publish.
+              Try any template: nothing changes on your live store until you publish. Your products, name,
+              logo and links come with you.
             </p>
+            {/* biome-ignore lint/a11y/useSemanticElements: styled custom control with the right ARIA role */}
+            <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Show">
+              {(
+                [
+                  ["all", "All"],
+                  ["free", "Every plan"],
+                  ["growth", "Growth"],
+                  ["pro", "Pro Luxury"],
+                  ["mine", "On my plan"],
+                ] as const
+              ).map(([k, l]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={market === k}
+                  onClick={() => setMarket(k)}
+                  className="rounded-full border border-line px-3 py-1.5 text-[13px] font-semibold text-muted aria-pressed:border-ink aria-pressed:bg-navy-select aria-pressed:text-ink"
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
             {L.acc ? (
               <label className="mb-3 flex items-center gap-2 rounded-xl border border-line p-3 text-sm font-bold">
                 <input
@@ -954,39 +1004,151 @@ export function CustomiseForm({
               </label>
             ) : null}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {templates.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => (t.id === d.tpl ? setGallery(false) : switchTpl(t.id))}
-                  className={cn(
-                    "relative rounded-xl border p-2 text-left",
-                    t.id === d.tpl ? "border-ink ring-1 ring-ink" : "border-line",
-                  )}
-                >
-                  {/* biome-ignore lint/performance/noImgElement: template thumbnail */}
-                  <img
-                    src={`/shots/${t.id}-home.webp`}
-                    alt=""
-                    loading="lazy"
-                    className="aspect-[3/4] w-full rounded-lg object-cover object-top"
-                  />
-                  <b className="mt-2 block truncate text-sm">{t.name}</b>
-                  <small className="text-xs text-muted">{t.look}</small>
-                  {t.id === d.tpl ? (
-                    <em className="absolute top-3 left-3 rounded bg-navy px-2 py-0.5 text-[11px] font-bold text-white not-italic">
-                      Current
+              {templates
+                .filter((t) =>
+                  market === "all"
+                    ? true
+                    : market === "mine"
+                      ? t.access === "included" || t.access === "owned"
+                      : t.tier === market,
+                )
+                .map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => (t.id === d.tpl ? setGallery(false) : switchTpl(t.id))}
+                    className={cn(
+                      "relative rounded-xl border p-2 text-left",
+                      t.id === d.tpl ? "border-ink ring-1 ring-ink" : "border-line",
+                    )}
+                  >
+                    {/* biome-ignore lint/performance/noImgElement: template thumbnail */}
+                    <img
+                      src={`/shots/${t.id}-home.webp`}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[3/4] w-full rounded-lg object-cover object-top"
+                    />
+                    <b className="mt-2 block truncate text-sm">{t.name}</b>
+                    <small className="block text-xs text-muted">{t.look}</small>
+                    <small className="mt-1 block text-[11.5px] leading-snug text-muted">
+                      {t.tier === "free"
+                        ? "Free on every plan"
+                        : t.tier === "growth"
+                          ? `Growth · included, or ${naira(t.price)} on Starter`
+                          : `Pro Luxury · included, or ${naira(t.price)} on Growth`}
+                    </small>
+                    <em
+                      className={cn(
+                        "mt-1.5 inline-block rounded-md px-2 py-0.5 text-[11.5px] font-bold not-italic",
+                        t.id === d.tpl || t.access === "included" || t.access === "owned"
+                          ? "bg-emerald/15 text-emerald-deep"
+                          : t.access === "buy" && canBuyTemplates
+                            ? "bg-ink text-white"
+                            : "bg-sub text-muted",
+                      )}
+                    >
+                      {t.id === d.tpl
+                        ? "Current"
+                        : t.access === "owned"
+                          ? "Owned"
+                          : t.access === "included"
+                            ? "Included"
+                            : t.access === "buy" && canBuyTemplates
+                              ? `Buy ${naira(t.price)}`
+                              : t.tier === "pro"
+                                ? "Needs Pro"
+                                : "Needs Growth"}
                     </em>
-                  ) : t.paid ? (
-                    <em className="absolute top-3 left-3 rounded bg-navy-select px-2 py-0.5 text-[11px] font-bold text-ink not-italic">
-                      Growth
-                    </em>
-                  ) : null}
-                </button>
-              ))}
+                    {t.tier !== "free" ? (
+                      <em
+                        className={cn(
+                          "absolute top-3 left-3 rounded px-2 py-0.5 text-[11px] font-bold not-italic",
+                          t.tier === "pro" ? "bg-[#1F2937] text-[#F5D9A6]" : "bg-navy-select text-ink",
+                        )}
+                      >
+                        {TIER_NAME[t.tier]}
+                      </em>
+                    ) : null}
+                  </button>
+                ))}
             </div>
           </div>
         </div>
+      ) : null}
+
+      {buyTpl ? (
+        // biome-ignore lint/a11y/noStaticElementInteractions: backdrop closes the dialog; keyboard users have Escape and the close button
+        <div
+          role="presentation"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          onClick={(e) => e.target === e.currentTarget && setBuyTpl(null)}
+          onKeyDown={(e) => e.key === "Escape" && setBuyTpl(null)}
+        >
+          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-card bg-surface p-5">
+            <h2 className="text-xl font-extrabold">{buyTpl.name}</h2>
+            <p className="mt-1 text-sm text-muted">
+              A {TIER_NAME[buyTpl.tier]} template.{" "}
+              {buyTpl.access === "buy"
+                ? "Buy it once and keep it, or get it with a plan."
+                : "It comes with Pro Brand."}
+            </p>
+            <div className="mt-4 grid gap-2">
+              {buyTpl.access === "buy" ? (
+                <button
+                  type="button"
+                  disabled={!canBuyTemplates}
+                  onClick={() => {
+                    setCheckoutTpl(buyTpl);
+                    setBuyTpl(null);
+                  }}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-line p-3.5 text-left hover:border-ink disabled:opacity-60"
+                >
+                  <span>
+                    <b className="block">Buy this template</b>
+                    <small className="text-[13px] text-muted">
+                      {canBuyTemplates
+                        ? "Yours to keep, on all your stores, even if you change plans."
+                        : "Coming soon"}
+                    </small>
+                  </span>
+                  <b className="whitespace-nowrap">{naira(buyTpl.price)}</b>
+                </button>
+              ) : null}
+              <a
+                href="/dashboard/billing"
+                className="flex items-center justify-between gap-3 rounded-xl border border-line p-3.5 hover:border-ink"
+              >
+                <span>
+                  <b className="block">Upgrade to {buyTpl.tier === "pro" ? "Pro Brand" : "Growth"}</b>
+                  <small className="text-[13px] text-muted">
+                    {buyTpl.tier === "pro"
+                      ? "Every template included, and more."
+                      : "Every Growth template included, and more."}
+                  </small>
+                </span>
+                <span aria-hidden>›</span>
+              </a>
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              If you later move to a plan that includes it, there’s no refund for the purchase.
+            </p>
+          </div>
+        </div>
+      ) : null}
+      {checkoutTpl ? (
+        <Checkout
+          title={`Buy ${checkoutTpl.name}`}
+          items={[{ kind: "TEMPLATE", id: checkoutTpl.id }]}
+          note="One-time payment. The template belongs to your account and works on all your stores."
+          onClose={() => setCheckoutTpl(null)}
+          onPaid={() => {
+            const id = checkoutTpl.id;
+            setTemplates((ts) => ts.map((t) => (t.id === id ? { ...t, access: "owned" } : t)));
+            setCheckoutTpl(null);
+            setMsg({ t: `${checkoutTpl.name} is yours. Tap Save & publish to put it live.`, ok: true });
+          }}
+        />
       ) : null}
 
       {confirmReset ? (

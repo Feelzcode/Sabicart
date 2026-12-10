@@ -11,7 +11,7 @@ export default async function Payouts() {
     <>
       <PageTitle>Payouts</PageTitle>
       <p className="mb-4 max-w-3xl text-muted">
-        Stores paid through SabiCart Pay. Paystack subaccounts, balances and payout schedules fill in when
+        Stores paid through KobaCart Pay. Paystack subaccounts, balances and payout schedules fill in when
         payments go live (step 5).
       </p>
       <section className="overflow-x-auto rounded-card border border-line bg-surface">
@@ -52,7 +52,7 @@ export default async function Payouts() {
             {!rows.length ? (
               <tr>
                 <td colSpan={5} className={`${td} py-10 text-center text-muted`}>
-                  No stores use SabiCart Pay yet.
+                  No stores use KobaCart Pay yet.
                 </td>
               </tr>
             ) : null}

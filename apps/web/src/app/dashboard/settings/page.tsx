@@ -22,7 +22,13 @@ const ITEMS = [
     true,
   ],
   ["", "Delivery & pickup", "Delivery areas, fees and free-delivery amount.", false],
-  ["", "Plan & billing", "Your plan, invoices and upgrades.", false],
+  [
+    "/dashboard/billing",
+    "Plan & billing",
+    "Your plan, extras like +20 products, saved card and receipts.",
+    true,
+  ],
+  ["/dashboard/domains", "Domains", "Your KobaCart link and your own domain.", true],
   ["", "Verification", "Bank name check, BVN, ID and business documents for higher selling limits.", false],
 ] as const;
 

@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 /**
  * GET /api/og?src=/templates/<t>/img/<name>.webp
  * Link previews need a JPG at 1200×630: WhatsApp and some apps don't show WebP previews.
- * Cloudinary photos are converted by Cloudinary itself; this covers SabiCart's own demo photos.
+ * Cloudinary photos are converted by Cloudinary itself; this covers KobaCart's own demo photos.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);

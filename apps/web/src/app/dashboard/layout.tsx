@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { LogoMark } from "@/components/logo";
+import { LogoMark, Wordmark } from "@/components/logo";
 import { ThemeMenu } from "@/components/theme-menu";
 import { storeUrl } from "@/lib/store-url";
 import { isAdminEmail } from "@/server/admin";
@@ -17,7 +17,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface p-4 lg:flex">
         <span className="mb-5 flex items-center gap-2 px-2 font-extrabold">
-          <LogoMark /> SabiCart
+          <LogoMark /> <Wordmark />
         </span>
         <div className="mb-4 flex items-center gap-3 rounded-button border border-line px-3 py-2.5">
           <span className="grid size-9 place-items-center rounded-lg bg-navy text-sm font-bold text-white">

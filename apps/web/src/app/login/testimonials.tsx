@@ -21,7 +21,7 @@ export function Testimonials() {
   return (
     <aside className="relative hidden overflow-hidden bg-[radial-gradient(120%_90%_at_100%_0%,#1C3358_0%,#0A1628_60%)] p-12 text-white lg:flex lg:flex-col lg:justify-end">
       <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-emerald/20 blur-3xl" />
-      <p className="mb-auto text-sm font-semibold text-emerald">SabiCart by Sabi Hustle</p>
+      <p className="mb-auto text-sm font-semibold text-emerald">KobaCart by Sabi Hustle</p>
       <div className="relative min-h-56">
         {QUOTES.map(([q, who], k) => (
           <figure

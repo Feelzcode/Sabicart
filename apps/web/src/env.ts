@@ -17,7 +17,7 @@ const schema = z.object({
   PAYSTACK_PUBLIC_KEY: z.string().optional(),
   PAYSTACK_SECRET_KEY: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default("SabiCart <onboarding@resend.dev>"),
+  EMAIL_FROM: z.string().default("KobaCart <onboarding@resend.dev>"),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   /** Comma-separated emails that can open /admin. */

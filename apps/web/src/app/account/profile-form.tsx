@@ -104,8 +104,8 @@ export function ProfileForm(p: {
         </Field>
       </div>
       <p className="text-[13px] text-muted">
-        Use the name on your bank account. SabiCart Pay checks that your payout account is in this name.
-        {p.admin ? " As a SabiCart admin, this check is skipped on your own test stores." : ""}
+        Use the name on your bank account. KobaCart Pay checks that your payout account is in this name.
+        {p.admin ? " As a KobaCart admin, this check is skipped on your own test stores." : ""}
       </p>
       {msg ? (
         <p className={cn("text-sm font-semibold", msg.ok ? "text-emerald-deep" : "text-red-700")}>{msg.t}</p>
