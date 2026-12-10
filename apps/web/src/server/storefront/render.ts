@@ -1,6 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { fitAccent, GOOGLE_FONT, isPlainLook, type Look, tcOf } from "@/lib/look";
 import type { ScPayload } from "./data";
 import { rep } from "./patch-utils";
 import { PATCHES } from "./templates";
@@ -71,6 +72,7 @@ export async function renderStore(
     app: string;
     product?: { price: number; currency: string } | null;
   },
+  opts: { look?: Look; preview?: boolean } = {},
 ): Promise<string> {
   const h = await template(templateId);
   const s = sc.store;
@@ -93,7 +95,20 @@ export async function renderStore(
     PERKS: esc([s.delivery, s.pickup ? "Pickup available" : "", s.returns].filter(Boolean).join(" · ")),
     FOOT: esc([s.name, s.address, s.delivery, s.returns].filter(Boolean).join(" · ")),
   };
-  const json = JSON.stringify(sc)
+  const look = opts.look ?? {};
+  const styled = opts.preview || !isPlainLook(look);
+  const tc = tcOf(templateId);
+  const payload = styled ? { ...sc, look, tc } : sc;
+  // Brand colour and font are set on the server too, so the page doesn't flash the template's own colour first.
+  let early = "";
+  if (styled && look.acc) {
+    const a = fitAccent(look.acc, tc).hex;
+    early += `<style>:root{${tc.acc.map((v) => `${v}:${a}`).join(";")}}</style>`;
+  }
+  const font = styled ? tc.fonts.find((f) => f[0] === look.font && f[0] !== "own") : undefined;
+  if (font && GOOGLE_FONT[font[2]])
+    early += `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${GOOGLE_FONT[font[2]]}&display=swap"><style>h1,h2,h3,.logo,.brand,.brand b{font-family:"${font[2]}",Georgia,sans-serif!important}</style>`;
+  const json = JSON.stringify(payload)
     .replace(/</g, "\\u003c")
     .replace(/\u2028|\u2029/g, "");
   const head = [
@@ -113,6 +128,10 @@ export async function renderStore(
     s.wa ? "" : `<style>a[href^="https://wa.me/0"]{display:none!important}</style>`,
     `<script>window.SC=${json}</script>`,
     `<script src="/sc/store.js?v=5"></script>`,
-  ].join("\n");
+    styled ? `${early}<script src="/sc/look.js?v=1" defer></script>` : "",
+    opts.preview ? `<meta name="robots" content="noindex">` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
   return h.replace(/%%(\w+)%%/g, (m, k: string) => tokens[k] ?? m).replace("</head>", `${head}\n</head>`);
 }

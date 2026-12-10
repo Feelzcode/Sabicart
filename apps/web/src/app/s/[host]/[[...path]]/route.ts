@@ -1,4 +1,5 @@
 import { resolveTenant } from "@sabicart/core";
+import { readLook, TC } from "@/lib/look";
 import { loadStorefront, toPayload } from "@/server/storefront/data";
 import { renderStore } from "@/server/storefront/render";
 
@@ -37,37 +38,48 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
             ? `${origin}${u}`
             : u;
 
-  const html = await renderStore(store.templateId, sc, {
-    title: product ? `${product.n} · ${store.name}` : store.name,
-    description: product
-      ? [
-          new Intl.NumberFormat(sc.store.locale, {
-            style: "currency",
-            currency: sc.store.currency,
-            maximumFractionDigits: 0,
-          }).format(product.p),
-          product.sum,
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : [
-          store.description || `Shop ${store.name} online.`,
-          sc.store.delivery,
-          sc.store.pickup ? "Pickup available" : "",
-        ]
-          .filter(Boolean)
-          .join(" · "),
-    image: product
-      ? cl(product.img[0] ?? firstImg)
-      : `${origin}/api/og/store?s=${encodeURIComponent(store.slug)}&v=${store.updatedAt.getTime().toString(36)}`,
-    product: product ? { price: product.p, currency: sc.store.currency } : null,
-    url: `${origin}${base}${product ? `/p/${encodeURIComponent(product.id)}` : ""}`,
-    app: (process.env.APP_URL ?? origin).replace(/\/$/, ""),
-  });
+  // Dashboard preview: ?cz=1, optionally with another template to try (?tpl=…). Never cached.
+  const preview = url.searchParams.get("cz") === "1";
+  const tryTpl = url.searchParams.get("tpl");
+  const templateId = preview && tryTpl && TC[tryTpl] ? tryTpl : store.templateId;
+  const html = await renderStore(
+    templateId,
+    sc,
+    {
+      title: product ? `${product.n} · ${store.name}` : store.name,
+      description: product
+        ? [
+            new Intl.NumberFormat(sc.store.locale, {
+              style: "currency",
+              currency: sc.store.currency,
+              maximumFractionDigits: 0,
+            }).format(product.p),
+            product.sum,
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : [
+            store.description || `Shop ${store.name} online.`,
+            sc.store.delivery,
+            sc.store.pickup ? "Pickup available" : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+      image: product
+        ? cl(product.img[0] ?? firstImg)
+        : `${origin}/api/og/store?s=${encodeURIComponent(store.slug)}&v=${store.updatedAt.getTime().toString(36)}`,
+      product: product ? { price: product.p, currency: sc.store.currency } : null,
+      url: `${origin}${base}${product ? `/p/${encodeURIComponent(product.id)}` : ""}`,
+      app: (process.env.APP_URL ?? origin).replace(/\/$/, ""),
+    },
+    { look: readLook(store.theme), preview },
+  );
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, max-age=0, s-maxage=30, stale-while-revalidate=300",
+      "cache-control": preview
+        ? "private, no-store"
+        : "public, max-age=0, s-maxage=30, stale-while-revalidate=300",
     },
   });
 }

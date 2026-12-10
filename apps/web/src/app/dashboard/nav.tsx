@@ -7,6 +7,7 @@ const ITEMS = [
   ["/dashboard", "Overview", "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"],
   ["/dashboard/orders", "Orders", "M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6M9 12h6"],
   ["/dashboard/products", "Products", "M3 7.5 12 3l9 4.5v9L12 21l-9-4.5ZM3 7.5l9 4.5 9-4.5M12 12v9"],
+  ["/dashboard/customise", "Customise store", "m14.5 4.5 5 5L9 20H4v-5L14.5 4.5ZM12 7l5 5"],
   [
     "/dashboard/settings",
     "Settings",
@@ -19,7 +20,7 @@ export function DashNav({ mobile = false }: { mobile?: boolean }) {
   const active = (href: string) => (href === "/dashboard" ? path === href : path.startsWith(href));
   if (mobile)
     return (
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {ITEMS.map(([href, label, d]) => (
           <a
             key={href}
@@ -30,7 +31,7 @@ export function DashNav({ mobile = false }: { mobile?: boolean }) {
             )}
           >
             <Icon d={d} />
-            {label}
+            {label.replace(" store", "")}
           </a>
         ))}
       </nav>
