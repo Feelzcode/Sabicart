@@ -3,15 +3,14 @@
 import { useEffect, useState } from "react";
 
 /**
- * Login side panel: real seller quotes (shared with their permission), each beside a demo store
- * built from the template closest to their trade. Swap in a seller's own storefront picture and link
- * once they send it.
+ * Login side panel: real seller quotes (shared with their permission), each beside a card for their
+ * store and the KobaCart template it uses. Swap in a picture of the seller's own storefront when they send one.
  */
 const SLIDES = [
   {
-    id: "atelier",
-    store: "Àṣà Atelier",
-    line: "Fashion template · demo store",
+    id: "streetwear",
+    store: "DAngels Drip",
+    line: "Built on the Òru Wear template",
     quote:
       "I used to spend my evenings replying “How much?” and sending the same pictures again and again. Now I post one link, and buyers check prices and sizes themselves before they message me.",
     who: "Emeka Nelson",
@@ -19,8 +18,8 @@ const SLIDES = [
   },
   {
     id: "food",
-    store: "Mama Tòkunbọ̀ Kitchen",
-    line: "Food template · demo store",
+    store: "Frances Bakes",
+    line: "Built on the Mama Tòkunbọ̀ Kitchen template",
     quote:
       "Orders used to get buried in my chats, and I’d have to ask for the date, size and flavour one by one. With KobaCart, the details arrive together, so I can get on with baking.",
     who: "Uchenna Frances",
@@ -28,8 +27,8 @@ const SLIDES = [
   },
   {
     id: "jewellery",
-    store: "Ọ̀ṣọ́ Fine Jewellery",
-    line: "Jewellery template · demo store",
+    store: "Moreni Gem",
+    line: "Built on the Ọ̀ṣọ́ Fine Jewellery template",
     quote:
       "My products looked scattered on my status and disappeared after a day. Now I have a clean store I can share anywhere, and customers can find what they want without scrolling through old posts.",
     who: "Moreni",
@@ -70,13 +69,13 @@ export function Testimonials() {
                 />
                 <div className="min-w-0 flex-1">
                   <b className="block truncate text-lg font-extrabold">{s.store}</b>
-                  <small className="mt-1 block truncate text-sm text-slate-500">{s.line}</small>
+                  <small className="mt-1 block text-[13px] leading-snug text-slate-500">{s.line}</small>
                   <a
                     href={`/demo/${s.id}`}
                     tabIndex={k === i ? 0 : -1}
                     className="mt-4 flex h-10 items-center justify-center rounded-xl bg-emerald text-sm font-bold text-white"
                   >
-                    View demo store
+                    See the template
                   </a>
                 </div>
               </div>
@@ -101,7 +100,7 @@ export function Testimonials() {
         ))}
       </div>
       <p className="relative mt-6 text-xs text-slate-400">
-        Words from KobaCart sellers. Store cards show demo templates.
+        Words from KobaCart sellers. Pictures show the template each store uses.
       </p>
     </aside>
   );
