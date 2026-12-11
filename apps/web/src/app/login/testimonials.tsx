@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 const SLIDES = [
   {
     id: "resort",
+    pos: "50% 88%",
     store: "DAngels Drip",
     line: "Built on the Ìmọ́lẹ̀ Resort template",
     quote:
@@ -18,6 +19,7 @@ const SLIDES = [
   },
   {
     id: "food",
+    pos: "50% 32%",
     store: "Frances Bakes",
     line: "Built on the Mama Tòkunbọ̀ Kitchen template",
     quote:
@@ -27,6 +29,7 @@ const SLIDES = [
   },
   {
     id: "jewellery",
+    pos: "50% 32%",
     store: "Moreni Gem",
     line: "Built on the Ọ̀ṣọ́ Fine Jewellery template",
     quote:
@@ -65,7 +68,8 @@ export function Testimonials() {
                 <img
                   src={`/templates/${s.id}-home.webp`}
                   alt=""
-                  className="h-32 w-28 flex-none rounded-xl bg-slate-100 object-cover object-[50%_32%]"
+                  className="h-32 w-28 flex-none rounded-xl bg-slate-100 object-cover"
+                  style={{ objectPosition: s.pos }}
                 />
                 <div className="min-w-0 flex-1">
                   <b className="block truncate text-lg font-extrabold">{s.store}</b>
