@@ -8,9 +8,9 @@ import { useEffect, useState } from "react";
  */
 const SLIDES = [
   {
-    id: "streetwear",
+    id: "atelier",
     store: "DAngels Drip",
-    line: "Built on the Òru Wear template",
+    line: "Built on the Àṣà Atelier template",
     quote:
       "I used to spend my evenings replying “How much?” and sending the same pictures again and again. Now I post one link, and buyers check prices and sizes themselves before they message me.",
     who: "Emeka Nelson",
