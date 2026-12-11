@@ -14,6 +14,18 @@ const ITEMS = [
     "M2 6h11v10H2zM13 10h4l3 3v3h-7M6 18a1.8 1.8 0 1 0 0 .1M17 18a1.8 1.8 0 1 0 0 .1",
     "desk",
   ],
+  [
+    "/dashboard/problems",
+    "Problems",
+    "M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z",
+    "desk",
+  ],
+  [
+    "/dashboard/reviews",
+    "Reviews & trust",
+    "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z",
+    "desk",
+  ],
   ["/dashboard/billing", "Plan & billing", "M3 8l4 4 5-7 5 7 4-4-2 11H5ZM5 19h14", "desk"],
   [
     "/dashboard/domains",

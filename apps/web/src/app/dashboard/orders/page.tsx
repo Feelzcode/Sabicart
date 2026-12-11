@@ -133,12 +133,37 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
     })),
   }));
   const first = late[0];
+  const openCases = await getDb().case.count({
+    where: { storeId: store.id, stage: { in: ["OPEN", "DECLINED"] } },
+  });
   return (
     <main className="mx-auto grid max-w-6xl gap-4 p-5 sm:p-8">
       <header>
         <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Orders</h1>
         <p className="text-muted">New orders also arrive in your email.</p>
+        <nav className="mt-2 flex gap-3 text-sm font-semibold text-emerald-deep lg:hidden">
+          <a href="/dashboard/problems">Problems</a>
+          <a href="/dashboard/reviews">Reviews &amp; trust</a>
+        </nav>
       </header>
+      {openCases ? (
+        <a
+          href="/dashboard/problems"
+          className="flex flex-wrap items-center gap-3 rounded-card border border-amber-200 bg-amber-50 p-4"
+        >
+          <span aria-hidden className="text-xl">
+            ⚠️
+          </span>
+          <div className="min-w-0 flex-1">
+            <b className="text-amber-950">
+              {openCases === 1 ? "1 buyer reported a problem" : `${openCases} buyers reported a problem`}
+            </b>
+            <p className="text-sm text-amber-950/80">
+              Reply and offer a fix before they ask KobaCart to step in.
+            </p>
+          </div>
+        </a>
+      ) : null}
       {sellerRefunds ? (
         <a
           href="/dashboard/orders?f=refunds"

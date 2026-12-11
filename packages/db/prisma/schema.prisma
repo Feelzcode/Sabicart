@@ -140,6 +140,49 @@ enum PaymentPurpose {
   DELIVERY
 }
 
+/// A buyer's report on an order. The seller can fix it first; KobaCart decides if they can't agree.
+enum CaseStage {
+  OPEN // waiting for the seller
+  OFFERED // seller offered a refund or replacement
+  DECLINED // buyer declined the offer
+  ESCALATED // KobaCart is reviewing
+  REFUND // resolved with a refund
+  REPLACEMENT // resolved with a replacement
+  SELLER_WON // KobaCart sided with the seller
+  WITHDRAWN // buyer closed it
+}
+
+enum CaseFrom {
+  BUYER
+  SELLER
+  KOBACART
+}
+
+enum ReviewStatus {
+  VISIBLE
+  PENDING // held for moderation (e.g. caught by the language filter)
+  HIDDEN
+}
+
+enum ReviewFlag {
+  AUTO
+  SELLER
+  BUYER
+}
+
+enum DataRequestType {
+  DELETE
+  EXPORT
+  CORRECT
+}
+
+enum DataRequestStatus {
+  PENDING_CODE
+  CONFIRMED
+  DONE
+  CANCELLED
+}
+
 enum PaymentStatus {
   PENDING
   SUCCESS
@@ -213,6 +256,10 @@ model User {
   twoFactorEnabled  Boolean   @default(false)
   deactivatedAt     DateTime?
   deleteScheduledAt DateTime?
+  phoneVerifiedAt   DateTime?
+  /// When the seller agreed to the seller policies, and which version.
+  policyAcceptedAt  DateTime?
+  policyVersion     String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -420,6 +467,8 @@ model Store {
   status           StoreStatus   @default(ACTIVE)
   /// Set by SabiCart admin: payouts are paused while a store is reviewed.
   payoutsHeld      Boolean       @default(false)
+  /// Admin override for the Trusted seller badge: null = automatic.
+  trustedOverride  Boolean?
   country          String        @db.VarChar(2)
   currency         String        @db.VarChar(3)
   whatsapp         String? // E.164
@@ -457,6 +506,8 @@ model Store {
   purchases      Purchase[]
   bioPage        BioPage?
   auditLogs      AuditLog[]
+  cases          Case[]
+  reviews        Review[]
 
   @@index([ownerId])
 }
@@ -711,6 +762,8 @@ model Order {
   payments     Payment[]
   receipts     PaymentReceipt[]
   shipment     Shipment?
+  case         Case?
+  review       Review?
 
   @@unique([storeId, number])
   @@index([storeId, status, createdAt])
@@ -929,4 +982,91 @@ model SiteSetting {
   value       Json
   updatedAt   DateTime @updatedAt
   updatedById String?
+}
+
+model Case {
+  id          String    @id @default(cuid())
+  storeId     String
+  orderId     String    @unique
+  reason      String
+  details     String?
+  photos      String[]  @default([])
+  stage       CaseStage @default(OPEN)
+  /// { kind: "FULL" | "PARTIAL" | "REPLACEMENT", amount?, address?, courier?, eta? }
+  offer       Json?
+  /// { note, files[], rider?, phone?, from: "BUYER" | "SELLER" }
+  evidence    Json?
+  /// Set by KobaCart's decision: only seller-fault cases count against Trusted seller.
+  sellerFault Boolean?
+  outcome     String?
+  decidedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  closedAt    DateTime?
+
+  store    Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  order    Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  messages CaseMessage[]
+
+  @@index([storeId, stage])
+  @@index([stage, createdAt])
+}
+
+model CaseMessage {
+  id        String   @id @default(cuid())
+  caseId    String
+  from      CaseFrom
+  body      String
+  createdAt DateTime @default(now())
+
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+}
+
+/// Only buyers with a delivered order can review, once per order.
+model Review {
+  id             String       @id @default(cuid())
+  storeId        String
+  orderId        String       @unique
+  rating         Int
+  sellerRating   Int
+  deliveryRating Int
+  body           String?
+  photoUrl       String?
+  buyerName      String
+  productName    String?
+  reply          String?
+  repliedAt      DateTime?
+  status         ReviewStatus @default(VISIBLE)
+  flag           ReviewFlag?
+  flagReason     String?
+  hiddenReason   String?
+  createdAt      DateTime     @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, status, createdAt])
+  @@index([flag, status])
+}
+
+/// Requests under the Nigeria Data Protection Act: copy, correct or delete personal data.
+model DataRequest {
+  id          String            @id @default(cuid())
+  reference   String            @unique
+  email       String
+  role        String // BUYER or SELLER
+  userId      String?
+  type        DataRequestType
+  status      DataRequestStatus @default(PENDING_CODE)
+  codeHash    String?
+  codeExpires DateTime?
+  reason      String?
+  note        String?
+  createdAt   DateTime          @default(now())
+  confirmedAt DateTime?
+  completedAt DateTime?
+
+  @@index([status, createdAt])
 }

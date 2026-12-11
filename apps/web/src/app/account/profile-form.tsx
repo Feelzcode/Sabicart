@@ -96,7 +96,11 @@ export function ProfileForm(p: {
         <Field label="Last name" htmlFor="last">
           <Input id="last" name="last" defaultValue={p.lastName} autoComplete="family-name" />
         </Field>
-        <Field label="Phone number" htmlFor="phone">
+        <Field
+          label="Phone number"
+          htmlFor="phone"
+          hint="Checking your phone by WhatsApp or SMS is coming soon."
+        >
           <Input id="phone" name="phone" defaultValue={p.phone} inputMode="tel" autoComplete="tel" />
         </Field>
         <Field label="Email" hint="You log in with this" htmlFor="email">

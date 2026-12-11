@@ -68,10 +68,11 @@ async function tellAdmins(subject: string, text: string) {
  * Paystack payments: KobaCart asks Paystack for a refund (with the seller's own key for own Paystack),
  * and the order only shows Refunded once Paystack confirms. Direct transfers: only the seller can send it back.
  */
-export async function startRefund(orderId: string, why: string) {
+export async function startRefund(orderId: string, why: string, partial?: number) {
   const db = getDb();
   const o = await db.order.findUniqueOrThrow({ where: { id: orderId } });
-  const amount = o.total; // the items and any fixed delivery fee; a later delivery fee was never paid
+  // The items and any fixed delivery fee (a later delivery fee was never paid), or a part of it.
+  const amount = partial && partial < o.total ? partial : o.total;
   if (o.paymentMethod !== "PAYSTACK") {
     await db.order.update({
       where: { id: o.id },
@@ -93,7 +94,11 @@ export async function startRefund(orderId: string, why: string) {
   let ok = false;
   if (pay && ps)
     try {
-      await paystackPost("/refund", { transaction: pay.reference }, secretFor(ps));
+      await paystackPost(
+        "/refund",
+        { transaction: pay.reference, ...(amount < pay.amount ? { amount } : {}) },
+        secretFor(ps),
+      );
       ok = true;
     } catch (e) {
       console.error("[refund]", o.reference, e);

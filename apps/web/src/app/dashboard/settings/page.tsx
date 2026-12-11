@@ -34,6 +34,13 @@ const ITEMS = [
     true,
   ],
   ["/dashboard/domains", "Domains", "Your KobaCart link and your own domain.", true],
+  [
+    "/dashboard/reviews",
+    "Reviews & trust",
+    "Reply to reviews and see how close you are to the Trusted seller badge.",
+    true,
+  ],
+  ["/dashboard/settings/policies", "Seller policies", "The rules every KobaCart store follows.", true],
   ["", "Verification", "Bank name check, BVN, ID and business documents for higher selling limits.", false],
 ] as const;
 
@@ -71,6 +78,15 @@ export default function Settings() {
           ),
         )}
       </div>
+      <p className="text-sm text-muted">
+        <a className="font-semibold text-emerald-deep" href="/legal/data?as=seller&type=copy">
+          Get a copy of your data
+        </a>{" "}
+        ·{" "}
+        <a className="font-semibold text-red-700" href="/legal/data?as=seller&type=delete">
+          Delete my account
+        </a>
+      </p>
     </main>
   );
 }

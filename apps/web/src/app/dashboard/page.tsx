@@ -6,6 +6,7 @@ import { prettyUrl, storeUrl, subdomainUrl } from "@/lib/store-url";
 import { getDb } from "@/server/db";
 import { getPrimaryStore, requireUser } from "@/server/session";
 import { getSubdomainsOn } from "@/server/settings";
+import { trustStats } from "@/server/trust";
 import { CopyLink } from "./copy-link";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -74,6 +75,7 @@ export default async function Overview() {
     { done: false, t: "Share your link", d: "Post it on your WhatsApp Status and Instagram bio." },
   ];
   const left = tasks.filter((t) => !t.done).length;
+  const trust = await trustStats(store.id);
   return (
     <main className="mx-auto grid max-w-5xl gap-5 p-5 sm:p-8">
       <header>
@@ -89,6 +91,20 @@ export default async function Overview() {
           <span className="size-2 rounded-full bg-emerald" /> Store live · {prettyUrl(url)}
         </a>
       </header>
+      <a
+        href="/dashboard/reviews"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface p-4"
+      >
+        <span>
+          <b>{trust.trusted ? "★ Trusted seller" : "Trusted seller"}</b>
+          <small className="block text-muted">
+            {trust.trusted
+              ? "Buyers see the badge on your store."
+              : `${trust.checks.filter((c) => c.ok).length} of ${trust.checks.length} checks met · ${trust.reviews} review${trust.reviews === 1 ? "" : "s"}`}
+          </small>
+        </span>
+        <span className="text-sm font-semibold text-emerald-deep">See progress →</span>
+      </a>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div className="col-span-2 rounded-card bg-navy p-5 text-white sm:col-span-1">
           <small className="text-sm text-slate-300">Sales this month</small>

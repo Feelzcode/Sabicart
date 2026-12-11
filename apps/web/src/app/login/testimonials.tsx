@@ -48,7 +48,9 @@ export function Testimonials() {
   return (
     <aside className="relative hidden overflow-hidden bg-[radial-gradient(120%_90%_at_100%_0%,#1C3358_0%,#0A1628_60%)] p-12 text-white lg:flex lg:flex-col lg:justify-center">
       <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-emerald/20 blur-3xl" />
-      <p className="absolute top-12 left-12 text-sm font-semibold text-emerald">KobaCart by Sabi Hustle</p>
+      <p className="absolute top-12 left-12 text-sm font-semibold text-emerald">
+        KobaCart · AdharaEdu Tech Solutions Limited
+      </p>
       <div className="relative grid max-w-lg">
         {SLIDES.map((s, k) => (
           <figure

@@ -8,7 +8,10 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
-  const held = await getDb().store.count({ where: { payoutsHeld: true } });
+  const [held, cases] = await Promise.all([
+    getDb().store.count({ where: { payoutsHeld: true } }),
+    getDb().case.count({ where: { stage: "ESCALATED" } }),
+  ]);
   const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase() || "A";
   return (
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
@@ -20,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <small className="block text-[11px] font-bold uppercase tracking-wider text-emerald">Admin</small>
           </span>
         </a>
-        <AdminNav held={held} />
+        <AdminNav held={held} cases={cases} />
         <div className="mt-auto grid gap-3 border-t border-white/10 pt-4">
           <a href="/dashboard" className="px-2 text-sm font-semibold hover:text-white">
             My store ↗
@@ -62,7 +65,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <a href="/dashboard">My store</a>
           </span>
         </div>
-        <AdminNav mobile held={held} />
+        <AdminNav mobile held={held} cases={cases} />
         {children}
       </div>
     </div>

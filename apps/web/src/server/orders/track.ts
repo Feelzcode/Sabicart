@@ -12,6 +12,8 @@ export async function trackedOrder(orderId: string) {
       items: true,
       customer: true,
       shipment: true,
+      case: { select: { id: true, stage: true } },
+      review: { select: { id: true } },
       payments: { where: { status: "SUCCESS" }, take: 1 },
       store: {
         select: {

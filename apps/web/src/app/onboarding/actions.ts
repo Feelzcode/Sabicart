@@ -11,6 +11,7 @@ import {
   validateStoreSlug,
 } from "@sabicart/core";
 import { z } from "zod";
+import { POLICY_VERSION } from "@/lib/legal";
 import { storeUrl } from "@/lib/store-url";
 import { TEMPLATES, tierOf } from "@/lib/templates";
 import { getDb } from "@/server/db";
@@ -59,6 +60,7 @@ export async function lookupAccount(input: {
 }
 
 const schema = z.object({
+  policy: z.literal(true, { message: "Agree to the seller policies to create your store" }),
   firstName: z.string().trim().min(1, "Enter your first name").max(60),
   lastName: z.string().trim().min(1, "Enter your last name").max(60),
   country: z.enum(Object.keys(COUNTRIES) as [CountryCode, ...CountryCode[]]),
@@ -139,6 +141,8 @@ export async function createStore(
         lastName: d.lastName,
         phone: toE164(d.country, d.whatsapp),
         phoneCountry: d.country,
+        policyAcceptedAt: new Date(),
+        policyVersion: POLICY_VERSION,
       },
     });
     await tx.store.create({

@@ -72,7 +72,7 @@ export async function renderStore(
     app: string;
     product?: { price: number; currency: string } | null;
   },
-  opts: { look?: Look; preview?: boolean; hideBadge?: boolean } = {},
+  opts: { look?: Look; preview?: boolean; hideBadge?: boolean; trust?: unknown } = {},
 ): Promise<string> {
   const h = await template(templateId);
   const s = sc.store;
@@ -132,6 +132,10 @@ export async function renderStore(
       ? `<script>window.SC_WA=${JSON.stringify(s.wa)}</script><script src="/templates/sc-ask.js?v=1" defer></script>`
       : "",
     `<script>window.SC=${json}</script>`,
+    // Verified reviews and the Trusted seller badge (only real, checked data).
+    opts.trust
+      ? `<script>window.SC_APP=${JSON.stringify(meta.app)};window.SC_TRUST=${JSON.stringify(opts.trust).replace(/</g, "\\u003c").replace(/\$/g, "\\u0024")}</script><script src="/templates/sc-trust.js?v=1" defer></script>`
+      : "",
     `<script src="/sc/store.js?v=5"></script>`,
     styled ? `${early}<script src="/sc/look.js?v=1" defer></script>` : "",
     opts.preview ? `<meta name="robots" content="noindex">` : "",

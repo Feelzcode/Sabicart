@@ -9,20 +9,29 @@ const ITEMS = [
   ["/admin/subscriptions", "Subscriptions"],
   ["/admin/prices", "Prices & switches"],
   ["/admin/templates", "Templates"],
+  ["/admin/trust", "Trust & Safety"],
   ["/admin/verification", "Verification"],
   ["/admin/payouts", "Payouts"],
   ["/admin/settings", "Site settings"],
 ] as const;
 
-export function AdminNav({ mobile = false, held = 0 }: { mobile?: boolean; held?: number }) {
+export function AdminNav({
+  mobile = false,
+  held = 0,
+  cases = 0,
+}: {
+  mobile?: boolean;
+  held?: number;
+  cases?: number;
+}) {
   const path = usePathname();
   const on = (h: string) => (h === "/admin" ? path === h : path.startsWith(h));
-  const badge = (h: string) =>
-    h === "/admin/verification" && held ? (
-      <em className="ml-auto rounded-full bg-amber-400 px-2 text-xs font-bold not-italic text-black">
-        {held}
-      </em>
+  const badge = (h: string) => {
+    const n = h === "/admin/verification" ? held : h === "/admin/trust" ? cases : 0;
+    return n ? (
+      <em className="ml-auto rounded-full bg-amber-400 px-2 text-xs font-bold not-italic text-black">{n}</em>
     ) : null;
+  };
   if (mobile)
     return (
       <nav className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden" aria-label="Admin sections">

@@ -3,8 +3,9 @@
 import { cn } from "@sabicart/ui";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
+import { PhotoPicker } from "@/components/photo-picker";
 import { btn, Input } from "@/components/ui";
-import { confirmReceived, findOrder, reportProblem, unlockOrder } from "./actions";
+import { buyerPhotoUpload, confirmReceived, findOrder, reportProblem, unlockOrder } from "./actions";
 
 export function UnlockForm({ id }: { id: string }) {
   const [s, act, pending] = useActionState(unlockOrder, undefined);
@@ -79,12 +80,20 @@ export function BuyerActions({
   status,
   pickup,
   store,
+  report,
+  review,
+  canReport: reportOpen,
 }: {
   id: string;
   k: string;
   status: string;
   pickup: boolean;
   store: string;
+  /** The buyer already reported this order. */
+  report: boolean;
+  /** "new" = can leave a review, "done" = already reviewed, null = not yet. */
+  review: "new" | "done" | null;
+  canReport: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -92,7 +101,8 @@ export function BuyerActions({
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [err, setErr] = useState("");
-  const canReport = ["PAID", "PACKED", "SHIPPED", "DELIVERED"].includes(status);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const canReport = !report && reportOpen;
   return (
     <>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -101,7 +111,16 @@ export function BuyerActions({
             {pickup ? "I've picked it up" : "I got my order"}
           </button>
         ) : null}
-        {canReport ? (
+        {review === "new" ? (
+          <a className={cn(btn.primary, "w-full")} href={`/review/${id}?k=${k}`}>
+            Leave a review
+          </a>
+        ) : null}
+        {report ? (
+          <a className={cn(btn.ghost, "w-full")} href={`/report/${id}?k=${k}`}>
+            View your report
+          </a>
+        ) : canReport ? (
           <button type="button" className={cn(btn.ghost, "w-full")} onClick={() => setSheet("report")}>
             Report a problem
           </button>
@@ -150,7 +169,10 @@ export function BuyerActions({
             ) : sheet === "report" ? (
               <>
                 <h2 className="text-xl font-extrabold">Report a problem</h2>
-                <p className="mt-1 mb-3 text-sm text-muted">{store} and KobaCart get your report by email.</p>
+                <p className="mt-1 mb-3 text-sm text-muted">
+                  {store} gets the chance to fix it first. If you can’t agree, you can ask KobaCart to step
+                  in.
+                </p>
                 <b className="text-sm">What went wrong?</b>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {REASONS.map((r) => (
@@ -176,6 +198,16 @@ export function BuyerActions({
                   className="mt-1 w-full rounded-xl border border-line p-3 text-[15px]"
                   placeholder="Tell us what happened"
                 />
+                <b className="mt-3 block text-sm">
+                  Photos <span className="font-normal text-muted">optional, up to 3</span>
+                </b>
+                <div className="mt-1">
+                  <PhotoPicker
+                    value={photos}
+                    onChange={setPhotos}
+                    getTicket={() => buyerPhotoUpload(id, k)}
+                  />
+                </div>
                 {err ? <p className="mt-2 text-sm font-semibold text-red-700">{err}</p> : null}
                 <button
                   type="button"
@@ -183,8 +215,12 @@ export function BuyerActions({
                   disabled={!reason || pending}
                   onClick={() =>
                     start(async () => {
-                      const r = await reportProblem(id, k, reason ?? "", details);
+                      const r = await reportProblem(id, k, reason ?? "", details, photos);
                       if (!r.ok) return setErr(r.error ?? "Try again");
+                      if (r.url) {
+                        location.href = r.url;
+                        return;
+                      }
                       setSheet("sent");
                     })
                   }

@@ -66,6 +66,7 @@ export function OnboardingForm({
     state: "idle",
   });
   const [pk, setPk] = useState("");
+  const [policy, setPolicy] = useState(false);
   const [sk, setSk] = useState("");
 
   // Store name typed on the homepage
@@ -134,7 +135,7 @@ export function OnboardingForm({
     first.trim() && last.trim() && wa.replace(/\D/g, "").length >= 7,
     storeName.trim().length >= 2 && slugState?.ok && tpl,
     (zones.length > 0 || pickup) && zonesValid && (!pickup || pickupAddress.trim()),
-    bankReady,
+    bankReady && policy,
   ][step];
 
   function submit() {
@@ -166,6 +167,7 @@ export function OnboardingForm({
         bank,
         publicKey: pk || undefined,
         secretKey: sk || undefined,
+        policy: true,
       });
       if (r.ok) setDone({ slug: r.slug, url: r.url });
       else setErr(r.error);
@@ -627,6 +629,36 @@ export function OnboardingForm({
                 </Field>
               </div>
             )}
+            <label className="flex items-start gap-3 rounded-card border border-line bg-surface p-4 text-sm">
+              <input
+                id="obpol"
+                type="checkbox"
+                className="mt-0.5 size-4"
+                checked={policy}
+                onChange={(e) => setPolicy(e.target.checked)}
+              />
+              <span>
+                I agree to the{" "}
+                <a
+                  href="/legal#seller"
+                  target="_blank"
+                  rel="noopener"
+                  className="font-semibold text-emerald-deep underline"
+                >
+                  KobaCart seller policies
+                </a>{" "}
+                and{" "}
+                <a
+                  href="/legal"
+                  target="_blank"
+                  rel="noopener"
+                  className="font-semibold text-emerald-deep underline"
+                >
+                  privacy policy
+                </a>
+                .
+              </span>
+            </label>
             {err ? (
               <p className="rounded-button bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>
             ) : null}

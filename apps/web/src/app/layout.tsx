@@ -5,7 +5,7 @@ import { themeBootScript } from "@/components/theme-menu";
 export const metadata: Metadata = {
   title: { default: "KobaCart: your Instagram & WhatsApp store in 5 minutes", template: "%s · KobaCart" },
   description:
-    "Turn your Instagram and WhatsApp into a real online store. Product links, delivery fees and checkout. By Sabi Hustle.",
+    "Turn your Instagram and WhatsApp into a real online store. Product links, delivery fees and checkout.",
 };
 
 export const viewport: Viewport = { themeColor: "#0A1628" };

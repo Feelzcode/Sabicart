@@ -1,11 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { env } from "@/env";
 import { getDb } from "@/server/db";
 import { orderToken, quiet } from "@/server/orders/core";
-import { emailProblemReport, emailSellerReceived, type MailOrder } from "@/server/orders/emails";
+import { emailSellerReceived, type MailOrder } from "@/server/orders/emails";
 import { canView, findByReference, phoneMatches, trackedOrder } from "@/server/orders/track";
+import { isOurImage, storageReady, uploadTicket } from "@/server/storage";
 
 const mailOf = (o: NonNullable<Awaited<ReturnType<typeof trackedOrder>>>): MailOrder => ({
   ...o,
@@ -60,29 +60,31 @@ export async function confirmReceived(id: string, k: string): Promise<{ ok: bool
   return { ok: true };
 }
 
-const REASONS = ["Not received", "Damaged", "Wrong item, size or colour", "Missing items", "Other"];
-
-/** The buyer reports a problem: the seller and KobaCart get an email. */
+/** The buyer reports a problem: it opens a case the seller answers first. */
 export async function reportProblem(
   id: string,
   k: string,
   reason: string,
   details: string,
-): Promise<{ ok: boolean; error?: string }> {
+  photos: string[] = [],
+): Promise<{ ok: boolean; error?: string; url?: string }> {
   const o = await trackedOrder(id);
   if (!o || !canView(o, k, undefined)) return { ok: false, error: "Order not found" };
-  if (!REASONS.includes(reason)) return { ok: false, error: "Pick what went wrong" };
-  const text = details.trim().slice(0, 1000);
-  const admins = (env().ADMIN_EMAILS ?? "").split(/[\s,;]+/).filter(Boolean);
-  const to = [...new Set([...(await sellerEmails(o.store.id, o.store.supportEmail)), ...admins])];
-  await Promise.all(to.map((t) => quiet(emailProblemReport(t, mailOf(o), reason, text))));
+  const { REASONS, openCase } = await import("@/server/cases");
+  if (!(REASONS as readonly string[]).includes(reason)) return { ok: false, error: "Pick what went wrong" };
+  if (photos.some((u) => !isOurImage(u)))
+    return { ok: false, error: "A photo didn't upload. Please try again." };
+  const r = await openCase(o.id, reason, details.trim().slice(0, 1000), photos.slice(0, 3));
+  if ("error" in r) return { ok: false, error: r.error };
   await getDb().auditLog.create({
-    data: {
-      storeId: o.store.id,
-      action: "order.problem_reported",
-      target: o.reference,
-      meta: { reason, details: text },
-    },
+    data: { storeId: o.store.id, action: "order.problem_reported", target: o.reference, meta: { reason } },
   });
-  return { ok: true };
+  return { ok: true, url: `/report/${o.id}?k=${orderToken(o.id)}` };
+}
+
+/** Signed upload for report and review photos. */
+export async function buyerPhotoUpload(id: string, k: string) {
+  const o = await trackedOrder(id);
+  if (!o || !canView(o, k, undefined) || !storageReady()) return { ticket: null };
+  return { ticket: uploadTicket(`sabicart/cases/${o.store.id}`) };
 }

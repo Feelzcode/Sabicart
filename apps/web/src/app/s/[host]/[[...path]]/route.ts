@@ -82,7 +82,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
       url: `${origin}${base}${product ? `/p/${encodeURIComponent(product.id)}` : ""}`,
       app: (process.env.APP_URL ?? origin).replace(/\/$/, ""),
     },
-    { look, preview, hideBadge },
+    { look, preview, hideBadge, trust: await (await import("@/server/trust")).storeTrust(store.id) },
   );
   return new Response(html, {
     headers: {

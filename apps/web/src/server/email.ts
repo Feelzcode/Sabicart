@@ -39,7 +39,7 @@ export function layout(title: string, body: string): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:10px;overflow:hidden">
 <tr><td style="padding:20px 28px;border-bottom:1px solid #EEF0F2"><b style="font-size:18px;color:#0A1628">KobaCart</b></td></tr>
 <tr><td style="padding:28px"><h1 style="font-size:20px;margin:0 0 12px;color:#0F172A">${esc(title)}</h1>${body}</td></tr>
-<tr><td style="padding:16px 28px;background:#FAFAF9;color:#6B7280;font-size:12px">KobaCart by Sabi Hustle · Lagos, Nigeria · WhatsApp +234 816 048 6223</td></tr>
+<tr><td style="padding:16px 28px;background:#FAFAF9;color:#6B7280;font-size:12px">KobaCart · operated by AdharaEdu Tech Solutions Limited (RC 9430024) · Enugu, Nigeria · WhatsApp +234 816 048 6223</td></tr>
 </table></td></tr></table></body></html>`;
 }
 

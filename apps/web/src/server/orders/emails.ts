@@ -146,7 +146,7 @@ export async function emailBuyerUpdate(
     ],
     DELIVERED: [
       `Your order ${o.reference} was delivered`,
-      `${esc(o.store.name)} marked <b>${o.reference}</b> as delivered. Thank you for shopping with them.`,
+      `${esc(o.store.name)} marked <b>${o.reference}</b> as delivered. Thank you for shopping with them.<br><br>How was it? You can leave a review, or report a problem within a few days, from your order page.`,
     ],
     CANCELLED: [
       `Your order ${o.reference} was cancelled`,
@@ -164,7 +164,7 @@ export async function emailBuyerUpdate(
     text: `${t[1].replace(/<[^>]+>/g, "")}\n\n${itemsText(o)}`,
     html: layout(
       t[0],
-      `${p(t[1])}${table(o)}${kind === "EXPIRED" || kind === "CANCELLED" ? "" : btn(track(o), "Track your order")}${o.store.whatsapp ? p(`Questions? WhatsApp ${esc(o.store.name)}: <a href="https://wa.me/${o.store.whatsapp.replace(/\D/g, "")}">${esc(o.store.whatsapp)}</a>`) : ""}`,
+      `${p(t[1])}${table(o)}${kind === "EXPIRED" || kind === "CANCELLED" ? "" : btn(track(o), kind === "DELIVERED" ? "Review or report a problem" : "Track your order")}${o.store.whatsapp ? p(`Questions? WhatsApp ${esc(o.store.name)}: <a href="https://wa.me/${o.store.whatsapp.replace(/\D/g, "")}">${esc(o.store.whatsapp)}</a>`) : ""}`,
     ),
   });
 }
@@ -337,5 +337,25 @@ export async function emailSellerDeliveryUpdate(
     subject: t[0],
     text: `${t[1].replace(/<[^>]+>/g, "")}\n\n${dash}`,
     html: layout(t[0], `${p(t[1])}${btn(dash, "Open orders")}`),
+  });
+}
+
+/** Trust & Safety: one plain update about a buyer's report (case) to the buyer or the seller. */
+export async function emailCaseUpdate(
+  to: string,
+  o: MailOrder,
+  subject: string,
+  lines: string[],
+  link: string,
+  label: string,
+) {
+  await sendEmail({
+    to,
+    subject,
+    text: `${lines.join("\n\n").replace(/<[^>]+>/g, "")}\n\n${link}`,
+    html: layout(
+      subject,
+      `${p(`Order <b>${esc(o.reference)}</b> · ${esc(o.store.name)}`)}${lines.map((l) => p(l)).join("")}${btn(link, label)}`,
+    ),
   });
 }

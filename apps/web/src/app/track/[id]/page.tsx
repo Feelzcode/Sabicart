@@ -3,6 +3,7 @@ import { cn } from "@sabicart/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { storeUrl } from "@/lib/store-url";
+import { canReport } from "@/server/cases";
 import { canView, trackedOrder } from "@/server/orders/track";
 import { imageUrl } from "@/server/storage";
 import { BuyerActions, CopyBtn, UnlockForm } from "../ui";
@@ -212,7 +213,16 @@ export default async function TrackOrder({
             ))}
           </ol>
           {!cancelled ? (
-            <BuyerActions id={o.id} k={k ?? ""} status={s} pickup={pickup} store={o.store.name} />
+            <BuyerActions
+              id={o.id}
+              k={k ?? ""}
+              status={s}
+              pickup={pickup}
+              store={o.store.name}
+              report={Boolean(o.case)}
+              canReport={await canReport(o)}
+              review={o.status !== "DELIVERED" ? null : o.review ? "done" : "new"}
+            />
           ) : null}
         </section>
 
@@ -302,6 +312,9 @@ export default async function TrackOrder({
           ) : null}
         </aside>
       </main>
+      <p className="pb-8 text-center text-xs text-muted">
+        <a href="/legal#buyers">Buyer protection</a> · <a href="/legal">Privacy &amp; terms</a>
+      </p>
     </div>
   );
 }
