@@ -16,5 +16,12 @@ export async function GET(req: Request) {
   } catch (e) {
     billing = { error: String(e).slice(0, 200) };
   }
-  return NextResponse.json({ ok: true, billing });
+  // Photos sellers left before an import finished copying them.
+  let photos: unknown = null;
+  try {
+    photos = await (await import("@/server/imports")).copyLeftoverPhotos(60_000);
+  } catch (e) {
+    photos = { error: String(e).slice(0, 200) };
+  }
+  return NextResponse.json({ ok: true, billing, photos });
 }

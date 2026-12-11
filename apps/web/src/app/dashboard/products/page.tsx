@@ -55,6 +55,9 @@ export default async function Products({ searchParams }: { searchParams: Promise
             title={store.name}
             text={[store.name, store.description].filter(Boolean).join(" · ")}
           />
+          <a href="/dashboard/products/import" className={btn.ghost}>
+            Import
+          </a>
           <a href="/dashboard/products/new" className={btn.primary}>
             + Add product
           </a>

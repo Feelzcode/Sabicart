@@ -10,6 +10,7 @@ const ITEMS = [
   ["/admin/prices", "Prices & switches"],
   ["/admin/templates", "Templates"],
   ["/admin/trust", "Trust & Safety"],
+  ["/admin/imports", "Imports"],
   ["/admin/verification", "Verification"],
   ["/admin/payouts", "Payouts"],
   ["/admin/settings", "Site settings"],

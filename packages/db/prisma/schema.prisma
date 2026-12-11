@@ -508,6 +508,7 @@ model Store {
   auditLogs      AuditLog[]
   cases          Case[]
   reviews        Review[]
+  imports        ImportJob[]
 
   @@index([ownerId])
 }
@@ -594,6 +595,8 @@ model Product {
   facts          String[]      @default([])
   price          Int
   compareAtPrice Int?
+  /// Seller's own product code, used to match products when importing again.
+  sku            String?
   status         ProductStatus @default(ACTIVE)
   trackStock     Boolean       @default(true)
   stock          Int           @default(0) // used when the product has no variants
@@ -610,6 +613,7 @@ model Product {
 
   @@unique([storeId, slug])
   @@index([storeId, status])
+  @@index([storeId, sku])
 }
 
 model ProductImage {
@@ -1069,4 +1073,42 @@ model DataRequest {
   completedAt DateTime?
 
   @@index([status, createdAt])
+}
+
+/// One product import. Sellers' files aren't kept: only what happened, so the seller and
+/// admins can see results and the seller can undo it.
+model ImportJob {
+  id           String    @id @default(cuid())
+  storeId      String
+  userId       String
+  /// SHEET | SHOPIFY | WOO
+  source       String
+  fileName     String
+  /// RUNNING | DONE | PARTIAL | FAILED | UNDONE
+  status       String    @default("RUNNING")
+  rows         Int       @default(0)
+  products     Int       @default(0)
+  added        Int       @default(0)
+  updated      Int       @default(0)
+  skipped      Int       @default(0)
+  failed       Int       @default(0)
+  hidden       Int       @default(0)
+  photosTotal  Int       @default(0)
+  photosDone   Int       @default(0)
+  photosFailed Int       @default(0)
+  /// [{ n: name, why: reason, f: failed }]
+  notImported  Json      @default("[]")
+  addedIds     String[]  @default([])
+  /// [{ id, data }]: updated products as they were, for undo.
+  before       Json      @default("[]")
+  /// [{ p: productId, u: urls, r: replace existing photos }]: photos still to copy.
+  photoQueue   Json      @default("[]")
+  createdAt    DateTime  @default(now())
+  finishedAt   DateTime?
+  undoneAt     DateTime?
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt])
+  @@index([createdAt])
 }
