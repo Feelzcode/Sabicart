@@ -84,8 +84,15 @@ export function OnboardingForm({
     return () => clearTimeout(t);
   }, [slug]);
   useEffect(() => {
+    // A free template picked on the demo page comes first.
+    let picked: string | null = null;
+    try {
+      picked = localStorage.getItem("sc_tpl");
+    } catch {}
+    const list = templatesFor(category, templateRules);
     setTpl(
-      templatesFor(category, templateRules).find((t) => tierOf(t.id, templateRules) === "free")?.id ??
+      list.find((t) => t.id === picked && tierOf(t.id, templateRules) === "free")?.id ??
+        list.find((t) => tierOf(t.id, templateRules) === "free")?.id ??
         "starter",
     );
   }, [category, templateRules]);
