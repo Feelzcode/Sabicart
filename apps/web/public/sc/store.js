@@ -69,6 +69,12 @@
 #scx .scx-pb{display:grid;gap:6px}#scx .scx-pb b{font-size:15px}#scx .scx-pb small{color:#4B5563;font-size:13.5px;line-height:1.45}
 #scx .scx-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#DCFCE7;color:#047857;margin-left:6px;vertical-align:1px}
 #scx .scx-chs{display:flex;flex-wrap:wrap;gap:6px}
+#scx .scx-dl{display:grid;gap:8px;margin-bottom:4px}#scx .scx-dl .scx-po{padding:12px}
+#scx .scx-dp{margin-left:auto;flex:none;max-width:96px;text-align:right;font-weight:700;font-size:14px;line-height:1.3;padding-left:8px}
+#scx .scx-dl .scx-pb{flex:1;min-width:0;gap:3px}#scx .scx-dl .scx-pb small{font-size:12.5px}
+#scx .scx-dn{font-size:13px;color:#4B5563;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:12px;padding:10px 12px;margin:10px 0 0;line-height:1.45}
+#scx .scx-warn{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:#92400E;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:8px 10px}
+#scx .scx-ok2{display:inline-block;width:max-content;justify-self:start;font-size:12px;font-weight:700;color:#047857;background:#ECFDF5;border-radius:8px;padding:3px 8px}
 #scx .scx-ch{display:inline-flex;align-items:center;height:22px;padding:0 8px;border:1px solid #E5E7EB;border-radius:6px;background:#fff;font-size:11.5px;font-weight:700;color:#334155}
 #scx .scx-ch.ps{background:#F2F9FF;border-color:#CFE3F5;color:#011B33}
 #scx .scx-spin{width:34px;height:34px;border-radius:50%;border:3px solid #E5E7EB;border-top-color:#10B981;margin:14px auto;animation:scs 1s linear infinite}@keyframes scs{to{transform:rotate(360deg)}}
@@ -105,9 +111,19 @@
   const zones = () => S.zones || [];
   const sub = () => items.reduce((a, i) => a + i.p * i.q, 0);
   const zone = () => zones()[+form.z || 0];
+  const dm = (z) => (z ? (z.pickup ? "PICKUP" : z.m || "FIXED") : "FIXED");
+  const rng = (z) => (z.lo && z.hi ? `${SC.N(z.lo)}–${SC.N(z.hi)}` : z.lo ? `from ${SC.N(z.lo)}` : z.hi ? `up to ${SC.N(z.hi)}` : "");
+  const dLine = (z) => {
+    const m = dm(z);
+    if (m === "QUOTE")
+      return `The seller sends your delivery fee after you order${rng(z) ? `, usually ${rng(z)}` : ""}. Pay it with a link, or cancel for a full refund.`;
+    if (m === "RIDER") return `Pay the rider ${rng(z) || "directly"} when your order arrives${z.eta ? ` · ${z.eta}` : ""}.`;
+    if (m === "PICKUP") return `Collect from ${z.addr || S.address || "the seller"}${z.eta ? ` · ${z.eta}` : ""}`;
+    return [z.eta, (z.areas || []).join(", ")].filter(Boolean).join(" · ");
+  };
   const fee = () => {
     const z = zone();
-    if (!z || z.pickup) return 0;
+    if (!z || dm(z) !== "FIXED") return 0;
     if (S.freeMin != null && sub() >= S.freeMin) return 0;
     return z.fee;
   };
@@ -130,8 +146,8 @@
   };
   const payCard = (k) =>
     k === "ONLINE"
-      ? `<button type="button" class="scx-po" data-pk="ONLINE" aria-pressed="${pick === "ONLINE"}"><span class="scx-rd"></span><span class="scx-pb"><b>Pay online<span class="scx-tag">Instant confirmation</span></b><small>Secure payment with Paystack. Choose card, transfer or USSD on the next screen.</small><span class="scx-chs"><span class="scx-ch ps">Paystack</span>${(BADGES[country] || BADGES.NG).map((x) => `<span class="scx-ch">${x}</span>`).join("")}</span></span></button>`
-      : `<button type="button" class="scx-po" data-pk="TRANSFER" aria-pressed="${pick === "TRANSFER"}"><span class="scx-rd"></span><span class="scx-pb"><b>${S.bank ? `Transfer directly to ${esc(S.name)}` : "Order now, pay the seller"}</b><small>${S.bank ? "See the bank details after you place the order, then attach your receipt. The seller confirms it." : `${esc(S.name)} contacts you to confirm the order and how to pay.`}</small></span></button>`;
+      ? `<button type="button" class="scx-po" data-pk="ONLINE" aria-pressed="${pick === "ONLINE"}"><span class="scx-rd"></span><span class="scx-pb"><b>Pay online${PAY.own ? "" : `<span class="scx-tag">Recommended</span>`}</b><small>Card, bank transfer or USSD${PAY.own ? " with Paystack" : " with KobaCart Pay"}. Choose how on the next screen.</small><span class="scx-ok2">${PAY.protect && !PAY.own ? "🛡 Protected by KobaCart" : "✓ Payment confirmed by KobaCart"}</span><span class="scx-chs"><span class="scx-ch ps">Paystack</span>${(BADGES[country] || BADGES.NG).map((x) => `<span class="scx-ch">${x}</span>`).join("")}</span></span></button>`
+      : `<button type="button" class="scx-po" data-pk="TRANSFER" aria-pressed="${pick === "TRANSFER"}"><span class="scx-rd"></span><span class="scx-pb"><b>${S.bank ? `Transfer directly to ${esc(S.name)}` : "Order now, pay the seller"}</b><small>${S.bank ? "See the bank details after you place the order, then attach your receipt. The seller confirms it." : `${esc(S.name)} contacts you to confirm the order and how to pay.`}</small><span class="scx-warn">Not covered by KobaCart payment protection. KobaCart can’t check this ${S.bank ? "transfer" : "payment"} or refund it. ${esc(S.name)} confirms your payment and handles any refund.</span></span></button>`;
   const api = (path, body) =>
     fetch(`/api/store/${encodeURIComponent(S.slug)}/orders${path}`, {
       method: "POST",
@@ -148,12 +164,13 @@
     if (step === "form") {
       root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><h3>Checkout</h3>
 ${items.map((i) => `<div class="scx-it"><img src="${esc(i.img || SC.placeholder)}" alt=""><span><b>${esc(i.n)}</b><small>${i.o ? `${esc(i.o)} · ` : ""}Qty ${i.q}</small></span><b>${SC.N(i.p * i.q)}</b></div>`).join("")}
-${zones().length ? `<label for="scz">Delivery or pickup</label><select id="scz">${zones().map((x, k) => `<option value="${k}" ${k === (+form.z || 0) ? "selected" : ""}>${esc(x.n)} · ${x.pickup || (S.freeMin != null && sub() >= S.freeMin) || !x.fee ? "Free" : SC.N(x.fee)}</option>`).join("")}</select>` : ""}
 <div class="scx-two"><div><label for="scnm">Full name</label><input id="scnm" autocomplete="name" value="${esc(form.nm)}"></div><div><label for="scph">Phone number</label><input id="scph" type="tel" inputmode="tel" autocomplete="tel" value="${esc(form.ph)}"></div></div>
 <label for="scem">Email <span style="font-weight:400;color:#6B7280">for your receipt and delivery updates</span></label><input id="scem" type="email" inputmode="email" autocomplete="email" value="${esc(form.em)}">
-${z && !z.pickup ? `<label for="scad">Delivery address</label><input id="scad" autocomplete="street-address" value="${esc(form.ad)}">` : z && z.pickup && S.address ? `<p class="scx-nt" style="text-align:left">Pickup at ${esc(S.address)}</p>` : ""}
+${zones().length ? `<h4 class="scx-h4">Delivery or pickup</h4><div class="scx-dl" role="radiogroup">${zones().map((x, k) => `<button type="button" class="scx-po" data-dz="${k}" aria-pressed="${k === (+form.z || 0)}"><span class="scx-rd"></span><span class="scx-pb"><b>${esc(x.n)}</b>${dLine(x) ? `<small>${esc(dLine(x))}</small>` : ""}</span><span class="scx-dp">${dm(x) === "QUOTE" ? "Fee sent later" : dm(x) === "RIDER" ? "Pay rider" : dm(x) === "PICKUP" || (S.freeMin != null && sub() >= S.freeMin) || !x.fee ? "Free" : SC.N(x.fee)}</span></button>`).join("")}</div>` : ""}
+${z && dm(z) !== "PICKUP" ? `<label for="scad">Delivery address</label><input id="scad" autocomplete="street-address" value="${esc(form.ad)}">` : z && dm(z) === "PICKUP" && (z.addr || S.address) ? `<p class="scx-nt" style="text-align:left">Pickup at ${esc(z.addr || S.address)}</p>` : ""}
 <label for="scnt">Note for the seller (optional)</label><textarea id="scnt">${esc(form.nt)}</textarea>
-<div class="scx-tot"><div><span>Subtotal</span><span>${SC.N(sub())}</span></div>${z ? `<div><span>${z.pickup ? "Pickup" : "Delivery"}</span><span>${fee() ? SC.N(fee()) : "Free"}</span></div>` : ""}<div class="scx-g"><span>Total</span><span>${SC.N(sub() + fee())}</span></div></div>
+<div class="scx-tot"><div><span>Subtotal</span><span>${SC.N(sub())}</span></div>${z ? `<div><span>${dm(z) === "PICKUP" ? "Pickup" : "Delivery"}</span><span>${dm(z) === "QUOTE" ? "Sent after you order" : dm(z) === "RIDER" ? "Paid to the rider" : fee() ? SC.N(fee()) : "Free"}</span></div>` : ""}<div class="scx-g"><span>${z && (dm(z) === "QUOTE" || dm(z) === "RIDER") ? "Pay now" : "Total"}</span><span>${SC.N(sub() + fee())}</span></div></div>
+${z && dm(z) === "QUOTE" ? `<p class="scx-dn">Items only. ${esc(S.name)} sends the delivery fee after you order, and you pay it with a link. If you don’t want it at that price, cancel for a full refund.</p>` : z && dm(z) === "RIDER" ? `<p class="scx-dn">Plus ${rng(z) || "the rider’s fee"}, paid to the rider when your order arrives.</p>` : ""}
 ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div class="scx-pos" role="radiogroup">${payOpts().map(payCard).join("")}</div>` : ""}
 <div class="scx-err" id="scerr" role="alert"></div>
 <button class="scx-btn scx-pri" data-next ${busy ? "disabled" : ""}>${busy ? (pick === "ONLINE" ? "Opening Paystack…" : "Placing your order…") : pick === "ONLINE" ? `Pay ${SC.N(sub() + fee())} now` : S.bank ? "Place order · Pay by transfer" : "Place order"}</button>
@@ -175,7 +192,7 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
       const wa = waLink(`Hello ${S.name}, I just placed order ${placed ? placed.reference : ""}.`);
       root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><i>✓</i><h3>${step === "online" ? "Payment received" : step === "paid" ? "Thank you!" : "Order placed"}</h3><p>Your order number is <b>${esc(placed.reference)}</b>.</p><p>${
         step === "online"
-          ? `${esc(S.name)} has your paid order and will get it ready.`
+          ? `${esc(S.name)} has your paid order and will get it ready.${dm(zone()) === "QUOTE" ? " They’ll email you the delivery fee with a link to pay it." : ""}`
           : step === "paid"
           ? `${esc(S.name)} will confirm your order as soon as the money arrives.`
           : `${esc(S.name)} will contact you to confirm your order and how to pay.`
@@ -203,11 +220,15 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
     }
   }
   function onClick(e) {
-    const t = e.target.closest("[data-x],[data-next],[data-copy],[data-paid],[data-pk],[data-recheck]");
+    const t = e.target.closest("[data-x],[data-next],[data-copy],[data-paid],[data-pk],[data-recheck],[data-dz]");
     if (!t) return;
     const d = t.dataset;
     if ("x" in d) close();
-    else if (d.pk) {
+    else if (d.dz !== undefined) {
+      keep();
+      form.z = d.dz;
+      draw();
+    } else if (d.pk) {
       keep();
       pick = d.pk;
       draw();
@@ -230,7 +251,7 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
             ? "Please add your email for your receipt."
             : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.em.trim())
               ? "That email doesn't look right."
-            : z && !z.pickup && !form.ad?.trim()
+            : z && dm(z) !== "PICKUP" && !form.ad?.trim()
               ? "Please add your delivery address."
               : "";
       if (err) {
@@ -402,7 +423,7 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
   /** Delivery areas and fees as HTML, for product-page "Delivery" sections. */
   SC.zonesHtml = () =>
     (S.zones.length
-      ? `<p>${S.zones.map((z) => `${esc(z.n)}: ${z.pickup || !z.fee ? "Free" : SC.N(z.fee)}`).join(" · ")}</p>`
+      ? `<p>${S.zones.map((z) => `${esc(z.n)}: ${z.pickup ? "Free pickup" : z.m === "QUOTE" ? "fee confirmed after you order" : z.m === "RIDER" ? `pay the rider${z.lo && z.hi ? ` ${SC.N(z.lo)}–${SC.N(z.hi)}` : ""}` : !z.fee ? "Free" : SC.N(z.fee)}`).join(" · ")}</p>`
       : "<p>The seller confirms delivery after you order.</p>") +
     (S.freeMin != null ? `<p>Free delivery on orders over ${SC.N(S.freeMin)}.</p>` : "");
   SC.returnsHtml = () => `<p>${esc(S.returns || "Ask the seller about returns before you order.")}</p>`;

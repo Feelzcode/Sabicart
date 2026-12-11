@@ -15,7 +15,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ store: string 
     !validSignature(raw, req.headers.get("x-paystack-signature"), secretFor(ps))
   )
     return NextResponse.json({ ok: false }, { status: 401 });
-  const evt = JSON.parse(raw) as { event?: string; data?: { reference?: string } };
+  const evt = JSON.parse(raw) as {
+    event?: string;
+    data?: { reference?: string; transaction_reference?: string; transaction?: { reference?: string } };
+  };
   if (evt.event === "charge.success" && evt.data?.reference) await confirmPayment(evt.data.reference);
+  if (evt.event === "refund.processed" || evt.event === "refund.failed")
+    await (await import("@/server/delivery")).onRefundEvent(
+      evt.event,
+      evt.data?.transaction_reference ?? evt.data?.transaction?.reference,
+    );
   return NextResponse.json({ ok: true });
 }

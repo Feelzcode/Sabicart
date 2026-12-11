@@ -6,7 +6,11 @@ export function starter(h: string): string {
     "SC.products.map(x=>({id:x.id,n:x.n,p:x.p,was:x.was,c:x.c,img:x.img.length?x.img.map(u=>SC.img(u,1200)):[SC.placeholder],new:x.isNew,sum:x.sum,f:x.f,d:x.d,o:SC.oneOpt(x.o)}))",
   );
   h = rep(h, "const N=n=>'₦'+Math.round(n).toLocaleString('en-NG');", "const N=SC.N;");
-  h = rep(h, /const ZONES=\[[^\n]*\];/, "const ZONES=SC.store.zones.map(z=>[z.n,z.pickup?0:z.fee]);");
+  h = rep(
+    h,
+    /const ZONES=\[[^\n]*\];/,
+    "const ZONES=SC.store.zones.filter(z=>!z.m||z.m==='FIXED'||z.pickup).map(z=>[z.n,z.pickup?0:z.fee]);",
+  );
   h = rep(h, "const CATS=[...new Set(P.map(p=>p.c))];", "const CATS=SC.cats;");
   // Header, top bar and footer
   h = rep(

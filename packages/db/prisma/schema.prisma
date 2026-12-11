@@ -109,6 +109,37 @@ enum PaymentMode {
   MANUAL
 }
 
+/// How a delivery option charges the buyer.
+enum DeliveryMethod {
+  FIXED // set fee paid at checkout
+  QUOTE // seller sends the fee after the order; buyer pays it with a link
+  RIDER // buyer pays the rider or courier on arrival; KobaCart doesn't handle it
+  PICKUP
+}
+
+/// The extra delivery payment for QUOTE orders.
+enum DeliveryFeeStatus {
+  NEEDED // seller hasn't sent the fee yet
+  SENT // buyer has the link
+  CHECKING // buyer says they transferred; seller checks their bank
+  PAID
+}
+
+/// Refunds only reach REFUNDED once the money is confirmed back with the buyer.
+enum RefundStatus {
+  PROCESSING // started through Paystack
+  REFUNDED
+  FAILED // Paystack refused; KobaCart handles it by hand
+  SELLER_TO_REFUND // buyer paid by direct transfer, so the seller sends it back
+  SELLER_SENT // seller says it's sent; buyer to confirm
+  DISPUTED // buyer says it hasn't arrived
+}
+
+enum PaymentPurpose {
+  ORDER
+  DELIVERY
+}
+
 enum PaymentStatus {
   PENDING
   SUCCESS
@@ -588,13 +619,22 @@ model Variant {
 }
 
 model DeliveryZone {
-  id       String  @id @default(cuid())
-  storeId  String
-  name     String
-  fee      Int
-  isPickup Boolean @default(false)
-  active   Boolean @default(true)
-  position Int     @default(0)
+  id            String         @id @default(cuid())
+  storeId       String
+  name          String
+  fee           Int
+  /// Kept in step with method == PICKUP for older code.
+  isPickup      Boolean        @default(false)
+  active        Boolean        @default(true)
+  position      Int            @default(0)
+  method        DeliveryMethod @default(FIXED)
+  areas         String[]       @default([])
+  eta           String?
+  deliveredBy   String?
+  /// QUOTE: usual fee range shown as a guide. RIDER: what the rider usually charges.
+  feeLow        Int?
+  feeHigh       Int?
+  pickupAddress String?
 
   store  Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
   orders Order[]
@@ -635,6 +675,24 @@ model Order {
   total            Int
   deliveryZoneId   String?
   deliveryZoneName String
+  deliveryMethod   DeliveryMethod     @default(FIXED)
+  /// Snapshot of the option's usual fee range at checkout, e.g. "₦3,000–₦7,000".
+  deliveryRange    String?
+  deliveryStatus   DeliveryFeeStatus?
+  /// The extra delivery fee the seller asked for (QUOTE orders).
+  deliveryDue      Int?
+  deliveryCourier  String?
+  deliveryEta      String?
+  deliveryNote     String?
+  /// e.g. "AS-1046-DEL": the reference for this extra payment.
+  deliveryRef      String?            @unique
+  deliverySentAt   DateTime?
+  deliveryDueAt    DateTime?
+  deliveryPaidAt   DateTime?
+  refundStatus     RefundStatus?
+  refundAmount     Int?
+  refundNote       String?
+  refundUpdatedAt  DateTime?
   address          String?
   note             String?
   holdExpiresAt    DateTime? // bank transfers: stock is held until this time
@@ -657,6 +715,7 @@ model Order {
   @@unique([storeId, number])
   @@index([storeId, status, createdAt])
   @@index([status, holdExpiresAt])
+  @@index([deliveryStatus, deliveryDueAt])
 }
 
 model OrderItem {
@@ -681,6 +740,7 @@ model PaymentReceipt {
   id         String          @id @default(cuid())
   orderId    String
   imageUrl   String
+  purpose    PaymentPurpose  @default(ORDER)
   decision   ReceiptDecision @default(PENDING)
   reviewedBy String?
   reviewedAt DateTime?
@@ -739,6 +799,7 @@ model Payment {
   storeId     String
   orderId     String?
   mode        PaymentMode
+  purpose     PaymentPurpose @default(ORDER)
   reference   String        @unique
   amount      Int
   currency    String        @db.VarChar(3)

@@ -13,7 +13,11 @@ export function beauty(h: string): string {
     /const CATS=\{[^\n]*\};/,
     "const CATS=Object.fromEntries(SC.cats.map((c,i)=>['k'+i,SC.esc(c)]));\n{const ck=Object.entries(CATS);document.querySelector('nav.m').innerHTML=(ck.length>1?ck:[]).slice(0,5).map(([k,v])=>`<a href=\"#c-${k}\">${v}</a>`).join('');document.getElementById('mnav').innerHTML='<a href=\"#shop\">Shop all &amp; search</a>'+(ck.length>1?ck:[]).map(([k,v])=>`<a href=\"#c-${k}\">${v}</a>`).join('')}",
   );
-  h = rep(h, /const AREAS=\[[^\n]*\];/, "const AREAS=SC.store.zones.map(z=>[z.n,z.pickup?0:z.fee]);");
+  h = rep(
+    h,
+    /const AREAS=\[[^\n]*\];/,
+    "const AREAS=SC.store.zones.filter(z=>!z.m||z.m==='FIXED'||z.pickup).map(z=>[z.n,z.pickup?0:z.fee]);",
+  );
   h = rep(h, "const pic=(p,sm)=>`", "const pic=(p,sm)=>SC.pic(p.id,sm)||`");
   h = rep(h, "'dan-bag'", "'sc-bag-'+SC.store.slug", { all: true });
   // Header, nav, footer

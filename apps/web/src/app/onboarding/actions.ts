@@ -159,7 +159,17 @@ export async function createStore(
         zones: {
           create: [
             ...d.zones.map((z, i) => ({ name: z.name, fee: toMinor(z.fee, d.country), position: i })),
-            ...(d.pickup ? [{ name: "Store pickup", fee: 0, isPickup: true, position: d.zones.length }] : []),
+            ...(d.pickup
+              ? [
+                  {
+                    name: "Store pickup",
+                    fee: 0,
+                    isPickup: true,
+                    method: "PICKUP" as const,
+                    position: d.zones.length,
+                  },
+                ]
+              : []),
           ],
         },
         hours: {

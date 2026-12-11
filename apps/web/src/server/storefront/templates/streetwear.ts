@@ -8,7 +8,11 @@ export function streetwear(h: string): string {
     "(()=>{const CK={};SC.cats.forEach((c,i)=>CK[c]='k'+i);return SC.products.map(x=>{const o=SC.oneOpt(x.o);return {id:x.id,name:SC.esc(x.n),fit:SC.esc(x.sum),price:x.p,cat:CK[x.c],alt:x.img.length>1?x.id+'~1':null,ot:o?o.t:null,sizes:o?o.v:['One size'],stock:x.stock==null?99:Math.max(x.stock,0),tag:x.was?'Sale':x.isNew&&SC.products.length>4?'New':'',d:SC.esc(x.d),dh:SC.descHtml(x,true),raw:x}})})()",
   );
   h = rep(h, "const N=n=>'₦'+n.toLocaleString('en-NG');", "const N=SC.N;");
-  h = rep(h, /const AREAS=\[[^\n]*\];/, "const AREAS=SC.store.zones.map(z=>[z.n,z.pickup?0:z.fee]);");
+  h = rep(
+    h,
+    /const AREAS=\[[^\n]*\];/,
+    "const AREAS=SC.store.zones.filter(z=>!z.m||z.m==='FIXED'||z.pickup).map(z=>[z.n,z.pickup?0:z.fee]);",
+  );
   h = rep(
     h,
     /const CATS=\{[^\n]*\};/,

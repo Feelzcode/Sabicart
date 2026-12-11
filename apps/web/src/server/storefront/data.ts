@@ -30,10 +30,20 @@ export type ScPayload = {
     locale: string;
     prefix: string;
     freeMin: number | null;
-    zones: { n: string; fee: number; pickup: boolean }[];
+    zones: {
+      n: string;
+      fee: number;
+      pickup: boolean;
+      m: string;
+      lo: number | null;
+      hi: number | null;
+      eta: string;
+      areas: string[];
+      addr: string | null;
+    }[];
     bank: { bankName: string; accountNumber: string; accountName: string } | null;
     cardSoon: boolean;
-    pay: { online: boolean; transfer: boolean; first: "ONLINE" | "TRANSFER" };
+    pay: { online: boolean; transfer: boolean; first: "ONLINE" | "TRANSFER"; own: boolean; protect: boolean };
     returns: string;
     delivery: string;
     pickup: boolean;
@@ -96,7 +106,13 @@ export function toPayload(
   s: Loaded,
   base: string,
   open: string | null,
-  ch: { online: boolean; transfer: boolean; transferBank: boolean; first: "ONLINE" | "TRANSFER" },
+  ch: {
+    online: boolean;
+    transfer: boolean;
+    transferBank: boolean;
+    first: "ONLINE" | "TRANSFER";
+    protect?: boolean;
+  },
 ): ScPayload {
   const m = (n: number) => toMajor(n, s.country as CountryCode);
   const ps = s.paymentSetting;
@@ -136,10 +152,26 @@ export function toPayload(
       locale: LOCALE[s.country] ?? "en-NG",
       prefix: s.orderPrefix,
       freeMin: s.freeDeliveryMin == null ? null : m(s.freeDeliveryMin),
-      zones: s.zones.map((z) => ({ n: z.name, fee: m(z.fee), pickup: z.isPickup })),
+      zones: s.zones.map((z) => ({
+        n: z.name,
+        fee: z.isPickup || z.method !== "FIXED" ? 0 : m(z.fee),
+        pickup: z.isPickup,
+        m: z.isPickup ? "PICKUP" : z.method,
+        lo: z.feeLow == null ? null : m(z.feeLow),
+        hi: z.feeHigh == null ? null : m(z.feeHigh),
+        eta: z.eta ?? "",
+        areas: z.areas ?? [],
+        addr: z.pickupAddress ?? null,
+      })),
       bank: bank?.accountNumber ? bank : null,
       cardSoon: false,
-      pay: { online: ch.online, transfer: ch.transfer, first: ch.first },
+      pay: {
+        online: ch.online,
+        transfer: ch.transfer,
+        first: ch.first,
+        own: s.paymentSetting?.mode === "OWN_PAYSTACK",
+        protect: ch.protect ?? false,
+      },
       returns: s.returnPolicy === "CUSTOM" ? (s.returnPolicyText ?? "") : (RETURNS[s.returnPolicy] ?? ""),
       delivery: deliveryLine(s.zones.filter((z) => !z.isPickup).map((z) => z.name)),
       pickup: s.zones.some((z) => z.isPickup),

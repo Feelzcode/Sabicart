@@ -17,7 +17,11 @@ function gallery(h: string, o: { logo: RegExp; crumb: RegExp; eyebrow: string; h
   );
   h = rep(h, ",IS=n=>`/templates/", ",IS=n=>n.startsWith('data:')?n:SC.img(n,700),_IS=n=>`/templates/");
   h = rep(h, /const CATS=\[[^\]]*\];/, "const CATS=SC.cats;");
-  h = rep(h, /const ZONES=\[[^\n]*\];/, "const ZONES=SC.store.zones.map(z=>[z.n,z.pickup?0:z.fee]);");
+  h = rep(
+    h,
+    /const ZONES=\[[^\n]*\];/,
+    "const ZONES=SC.store.zones.filter(z=>!z.m||z.m==='FIXED'||z.pickup).map(z=>[z.n,z.pickup?0:z.fee]);",
+  );
   h = rep(h, /const price=p=>\{[^\n]*\};/, "const price=p=>p.p;");
   // Header nav, logo, footer
   h = rep(h, /<nav aria-label="Shop">.*?<\/nav>/, '<nav aria-label="Shop" id="scnav"></nav>');

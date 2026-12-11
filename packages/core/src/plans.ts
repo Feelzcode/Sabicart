@@ -109,7 +109,7 @@ export function checkLimit(
   if (current < max) return null;
   const what = {
     maxProducts: "products",
-    maxDeliveryZones: "delivery areas",
+    maxDeliveryZones: "delivery options",
     maxStores: "stores",
     maxStaff: "staff accounts",
   }[kind];
@@ -165,7 +165,16 @@ export const DEFAULT_CATALOG: Catalog = {
   ],
 };
 
-export type PaidFeature = "subs" | "slots" | "tpl" | "badge" | "domain" | "domainNew" | "wa";
+export type PaidFeature =
+  | "subs"
+  | "slots"
+  | "tpl"
+  | "badge"
+  | "domain"
+  | "domainNew"
+  | "wa"
+  | "ship"
+  | "protect";
 /** live: can be bought. soon: shown, can't be bought yet. off: hidden. */
 export type FeatureState = "live" | "soon" | "off";
 export const PAID_FEATURES: [PaidFeature, string][] = [
@@ -176,6 +185,11 @@ export const PAID_FEATURES: [PaidFeature, string][] = [
   ["domain", "Connect a domain the seller owns"],
   ["domainNew", "Buy and set up a new domain"],
   ["wa", "WhatsApp message credits"],
+  ["ship", "Automatic delivery (courier prices, booking, tracking)"],
+  [
+    "protect",
+    "“Protected by KobaCart” label on KobaCart Pay (turn on only after Paystack confirms refunds in writing)",
+  ],
 ];
 export const DEFAULT_FEATURES: Record<PaidFeature, FeatureState> = {
   subs: "live",
@@ -185,6 +199,8 @@ export const DEFAULT_FEATURES: Record<PaidFeature, FeatureState> = {
   domain: "live",
   domainNew: "live",
   wa: "soon",
+  ship: "soon",
+  protect: "off",
 };
 
 /** Number of products in the one-time top-up. */

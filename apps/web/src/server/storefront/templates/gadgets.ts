@@ -13,7 +13,11 @@ export function gadgets(h: string): string {
     /const CATS=\{[^\n]*\};/,
     "const CATS={all:'All products',...Object.fromEntries(SC.cats.map((c,i)=>['k'+i,SC.esc(c)]))};\ndocument.querySelector('.cn').innerHTML=(SC.cats.length>1?Object.entries(CATS):[]).slice(0,7).map(([k,v])=>`<a href=\"#c-${k}\">${v}</a>`).join('');",
   );
-  h = rep(h, /const AREAS=\[[^\n]*\];/, "const AREAS=SC.store.zones.map(z=>[z.n,z.pickup?0:z.fee]);");
+  h = rep(
+    h,
+    /const AREAS=\[[^\n]*\];/,
+    "const AREAS=SC.store.zones.filter(z=>!z.m||z.m==='FIXED'||z.pickup).map(z=>[z.n,z.pickup?0:z.fee]);",
+  );
   h = rep(h, "const img=(id,sm)=>`", "const img=(id,sm)=>SC.pic(id,sm)||`");
   h = rep(h, "'gidi-bag'", "'sc-bag-'+SC.store.slug", { all: true });
   // Header, search, footer

@@ -15,7 +15,7 @@ export function food(h: string): string {
   h = rep(
     h,
     /const ZONES=\[[^\n]*\];/,
-    "const ZONES=SC.store.zones.filter(z=>!z.pickup).map(z=>[z.n,z.fee]);",
+    "const ZONES=SC.store.zones.filter(z=>!z.pickup&&(!z.m||z.m==='FIXED')).map(z=>[z.n,z.fee]);",
   );
   h = rep(h, "const img=(id,sm)=>`", "const img=(id,sm)=>SC.pic(id,sm)||`");
   h = rep(h, "'mt-cart'", "'sc-cart-'+SC.store.slug", { all: true });

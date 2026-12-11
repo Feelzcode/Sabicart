@@ -23,7 +23,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
   const base = viaDomain ? "" : `/s/${store.slug}`;
   const open = path[0] === "p" && path[1] ? decodeURIComponent(path[1]) : null;
   const { channels, planOfOwner } = await import("@/server/payments");
-  const sc = toPayload(store, base, open, channels(store.paymentSetting, await planOfOwner(store.ownerId)));
+  const { getFeatures } = await import("@/server/billing");
+  const sc = toPayload(store, base, open, {
+    ...channels(store.paymentSetting, await planOfOwner(store.ownerId)),
+    protect: (await getFeatures()).protect === "live",
+  });
   const origin = `${url.protocol}//${reqHost ?? url.host}`;
   const product = sc.open ? sc.products.find((p) => p.id === sc.open) : null;
   const firstImg = (sc.products.find((p) => p.img.length)?.img[0] ?? store.logoUrl) || null;

@@ -8,7 +8,11 @@ export function atelier(h: string): string {
     "SC.products.map(x=>{const o=SC.oneOpt(x.o);return {id:x.id,name:SC.esc(x.n),price:x.p,cat:x.c,ot:o?o.t:null,sizes:o?o.v:['One size'],fab:null,stock:x.stock==null?99:Math.max(x.stock,0),tag:x.was?'Sale':x.isNew&&SC.products.length>4?'New':'',desc:SC.esc(x.sum),fit:SC.descHtml(x,true),raw:x}})",
   );
   h = rep(h, "const N=n=>'₦'+n.toLocaleString('en-NG');", "const N=SC.N;");
-  h = rep(h, /const AREAS=\[[^\n]*\];/, "const AREAS=SC.store.zones.map(z=>[z.n,z.pickup?0:z.fee]);");
+  h = rep(
+    h,
+    /const AREAS=\[[^\n]*\];/,
+    "const AREAS=SC.store.zones.filter(z=>!z.m||z.m==='FIXED'||z.pickup).map(z=>[z.n,z.pickup?0:z.fee]);",
+  );
   h = rep(h, "const img=(id,sm)=>`", "const img=(id,sm)=>SC.pic(id,sm)||`");
   h = rep(h, "'asa-bag'", "'sc-bag-'+SC.store.slug", { all: true });
   // Header, drawer, search, footer

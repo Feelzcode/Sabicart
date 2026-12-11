@@ -342,6 +342,10 @@ export function PaymentsForm(p: {
                     </button>
                   </div>
                 </div>
+                <p className="text-[13px] text-muted">
+                  KobaCart confirms each payment through this link, but the money goes straight to you.
+                  Refunds come from your Paystack balance, so KobaCart payment protection doesn’t cover them.
+                </p>
               </div>
             )}
           </>
@@ -363,6 +367,10 @@ export function PaymentsForm(p: {
             <p className="mt-1 text-sm text-muted">
               Buyers transfer to your own account and can attach a receipt. You check your bank app, then tap
               Confirm in Orders. No KobaCart fee.
+            </p>
+            <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
+              Buyers see that direct transfers aren’t covered by KobaCart payment protection. KobaCart can’t
+              see these transfers or refund them, so you confirm payments and send any refunds yourself.
             </p>
           </div>
           <Toggle on={s.transfer} onChange={(v) => set({ transfer: v })} label="Direct bank transfer" />

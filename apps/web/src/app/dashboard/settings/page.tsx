@@ -21,7 +21,12 @@ const ITEMS = [
     "Template, name, logo, tagline, colours, fonts, banner, trust details and social links.",
     true,
   ],
-  ["", "Delivery & pickup", "Delivery areas, fees and free-delivery amount.", false],
+  [
+    "/dashboard/delivery",
+    "Delivery & pickup",
+    "Delivery options, how buyers pay for delivery, pickup and free-delivery amount.",
+    true,
+  ],
   [
     "/dashboard/billing",
     "Plan & billing",

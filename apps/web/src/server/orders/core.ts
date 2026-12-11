@@ -108,11 +108,15 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
   const zones = store.zones;
   const zone = zones.length ? zones[input.zone ?? 0] : null;
   if (zones.length && !zone) throw new OrderError("Please choose a delivery option.");
-  if (zone && !zone.isPickup && !input.address) throw new OrderError("Please add your delivery address.");
+  const dm = zone ? (zone.isPickup ? "PICKUP" : zone.method) : "FIXED";
+  if (zone && dm !== "PICKUP" && !input.address) throw new OrderError("Please add your delivery address.");
+  const { rangeText } = await import("@/server/delivery");
 
+  // Only a fixed fee is paid at checkout. "Fee confirmed after order" is paid later with a link;
+  // "buyer pays the rider" never goes through KobaCart.
   const totals = computeTotals({
     lines: lines.map((l) => ({ unitPrice: l.p.price, quantity: l.q })),
-    zone: zone ? { fee: zone.isPickup ? 0 : zone.fee } : null,
+    zone: zone ? { fee: dm === "FIXED" ? zone.fee : 0 } : null,
     freeDeliveryMin: store.freeDeliveryMin,
   });
   const ps = store.paymentSetting;
@@ -160,8 +164,12 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
         discount: totals.discount,
         total: totals.total,
         deliveryZoneId: zone?.id ?? null,
-        deliveryZoneName: zone ? (zone.isPickup ? "Pickup" : zone.name) : "Delivery to be arranged",
-        address: zone?.isPickup ? null : input.address || null,
+        deliveryZoneName: zone ? (dm === "PICKUP" ? "Pickup" : zone.name) : "Delivery to be arranged",
+        deliveryMethod: dm,
+        deliveryRange:
+          zone && (dm === "QUOTE" || dm === "RIDER") ? rangeText(zone.feeLow, zone.feeHigh, country) : null,
+        deliveryStatus: dm === "QUOTE" ? "NEEDED" : null,
+        address: dm === "PICKUP" ? null : input.address || null,
         note: input.note || null,
         holdExpiresAt:
           method === "PAYSTACK"

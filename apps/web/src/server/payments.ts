@@ -42,7 +42,7 @@ const secretFor = (ps: Settings) =>
     : env().PAYSTACK_SECRET_KEY;
 
 /** Creates the seller's Paystack subaccount the first time KobaCart Pay is used, so payouts go to their bank. */
-async function ensureSubaccount(ps: Settings, store: { name: string; supportEmail: string | null }) {
+export async function ensureSubaccount(ps: Settings, store: { name: string; supportEmail: string | null }) {
   if (ps.mode !== "SABI_PAY" || ps.subaccountCode) return ps.subaccountCode;
   if (!ps.bankCode || !ps.accountNumber) throw new Error("Add your payout bank account in Payments first");
   const sub = await paystackPost<{ subaccount_code: string }>("/subaccount", {
@@ -139,7 +139,7 @@ export async function confirmPayment(reference: string): Promise<"paid" | "pendi
   const db = getDb();
   const pay = await db.payment.findUnique({ where: { reference } });
   if (!pay?.orderId) return "unknown";
-  if (pay.status === "SUCCESS") return "paid";
+  if (pay.status === "SUCCESS" || pay.status === "REVERSED") return "paid";
   const ps = await settingsFor(pay.storeId);
   if (!ps) return "unknown";
   let t: PaystackTxn;
@@ -165,6 +165,14 @@ export async function confirmPayment(reference: string): Promise<"paid" | "pendi
     },
   });
   if (!claimed.count) return "paid";
+
+  if (pay.purpose === "DELIVERY") {
+    const { markDeliveryPaid, refundStrayDelivery } = await import("@/server/delivery");
+    // Paid after the order was cancelled (or twice): send that money back.
+    if (!(await markDeliveryPaid(pay.orderId, pay.amount)))
+      await refundStrayDelivery(pay.reference, pay.storeId);
+    return "paid";
+  }
 
   const order = await db.order.findUniqueOrThrow({ where: { id: pay.orderId }, include: { items: true } });
   const now = new Date();
@@ -224,7 +232,10 @@ export async function expireOnlineHolds(storeId?: string) {
       holdExpiresAt: { lt: new Date() },
       ...(storeId ? { storeId } : {}),
     },
-    include: { items: true, payments: { orderBy: { createdAt: "desc" }, take: 1 } },
+    include: {
+      items: true,
+      payments: { where: { purpose: "ORDER" }, orderBy: { createdAt: "desc" }, take: 1 },
+    },
     take: 50,
   });
   for (const o of due) {
@@ -299,6 +310,8 @@ export async function expireTransferHolds(storeId?: string) {
 export async function expireHolds(storeId?: string) {
   await expireOnlineHolds(storeId).catch((e) => console.error("[expire online]", e));
   await expireTransferHolds(storeId).catch((e) => console.error("[expire transfer]", e));
+  const { expireDeliveryFees } = await import("@/server/delivery");
+  await expireDeliveryFees(storeId).catch((e) => console.error("[expire delivery]", e));
 }
 
 /** Paystack signs every webhook with the secret key of the account it came from. */

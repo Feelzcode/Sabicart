@@ -8,6 +8,12 @@ const ITEMS = [
   ["/dashboard/orders", "Orders", "M6 3h12v18l-3-2-3 2-3-2-3 2ZM9 8h6M9 12h6"],
   ["/dashboard/products", "Products", "M3 7.5 12 3l9 4.5v9L12 21l-9-4.5ZM3 7.5l9 4.5 9-4.5M12 12v9"],
   ["/dashboard/customise", "Customise store", "m14.5 4.5 5 5L9 20H4v-5L14.5 4.5ZM12 7l5 5"],
+  [
+    "/dashboard/delivery",
+    "Delivery",
+    "M2 6h11v10H2zM13 10h4l3 3v3h-7M6 18a1.8 1.8 0 1 0 0 .1M17 18a1.8 1.8 0 1 0 0 .1",
+    "desk",
+  ],
   ["/dashboard/billing", "Plan & billing", "M3 8l4 4 5-7 5 7 4-4-2 11H5ZM5 19h14", "desk"],
   [
     "/dashboard/domains",

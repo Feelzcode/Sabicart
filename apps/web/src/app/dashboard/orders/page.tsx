@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { shipLine } from "@/lib/ship";
 import { getDb } from "@/server/db";
+import { payLink } from "@/server/delivery";
 import { getPrimaryStore, requireUser } from "@/server/session";
 import { imageUrl } from "@/server/storage";
 import { type CardOrder, OrderCard } from "./order-card";
@@ -13,8 +14,11 @@ const TABS = [
   ["toship", "To ship", ["AWAITING_PAYMENT", "PAID", "PACKED"]],
   ["shipped", "Shipped", ["SHIPPED"]],
   ["delivered", "Delivered", ["DELIVERED"]],
+  ["refunds", "Refunds", ["CANCELLED"]],
   ["all", "All", null],
 ] as const;
+/** Refunds still in progress on cancelled orders. */
+const OPEN_REFUNDS = ["PROCESSING", "FAILED", "SELLER_TO_REFUND", "SELLER_SENT", "DISPUTED"] as const;
 
 function ago(d: Date) {
   const m = Math.round((Date.now() - d.getTime()) / 60000);
@@ -39,19 +43,35 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const notPaying = { NOT: { paymentMethod: "PAYSTACK" as const, paidAt: null } };
   const [orders, counts] = await Promise.all([
     db.order.findMany({
-      where: { storeId: store.id, ...notPaying, ...(tab[2] ? { status: { in: [...tab[2]] } } : {}) },
+      where: {
+        storeId: store.id,
+        ...notPaying,
+        ...(tab[2] ? { status: { in: [...tab[2]] } } : {}),
+        ...(tab[0] === "refunds" ? { refundStatus: { in: [...OPEN_REFUNDS] } } : {}),
+      },
       orderBy: { createdAt: "desc" },
       take: 100,
       include: { items: true, customer: true, receipts: { orderBy: { createdAt: "desc" } }, shipment: true },
     }),
     db.order.groupBy({ by: ["status"], where: { storeId: store.id, ...notPaying }, _count: true }),
   ]);
-  const n = (sts: readonly string[] | null) =>
-    counts.filter((c) => !sts || sts.includes(c.status)).reduce((a, c) => a + c._count, 0);
+  const refunds = await db.order.count({
+    where: { storeId: store.id, status: "CANCELLED", refundStatus: { in: [...OPEN_REFUNDS] } },
+  });
+  const sellerRefunds = await db.order.count({
+    where: { storeId: store.id, refundStatus: { in: ["SELLER_TO_REFUND", "DISPUTED"] } },
+  });
+  const n = (sts: readonly string[] | null, k?: string) =>
+    k === "refunds"
+      ? refunds
+      : counts.filter((c) => !sts || sts.includes(c.status)).reduce((a, c) => a + c._count, 0);
   const money = (v: number) => formatMoney(v, store.country as CountryCode);
   const dayAgo = Date.now() - 864e5;
   const late = orders.filter(
-    (o) => (o.status === "PAID" || o.status === "PACKED") && (o.paidAt ?? o.createdAt).getTime() < dayAgo,
+    (o) =>
+      (o.status === "PAID" || o.status === "PACKED") &&
+      (!o.deliveryStatus || o.deliveryStatus === "PAID") &&
+      (o.deliveryPaidAt ?? o.paidAt ?? o.createdAt).getTime() < dayAgo,
   );
   const cards: CardOrder[] = orders.map((o) => ({
     id: o.id,
@@ -68,8 +88,31 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
     zone: o.deliveryZoneName,
     address: o.address,
     note: o.note,
-    receipts: o.receipts.map((r) => r.imageUrl),
-    buyerSaysPaid: o.receipts.length > 0,
+    receipts: o.receipts.filter((r) => r.purpose === "ORDER").map((r) => r.imageUrl),
+    buyerSaysPaid: o.receipts.some((r) => r.purpose === "ORDER"),
+    delivery: {
+      method: o.deliveryMethod,
+      status: o.deliveryStatus,
+      due: o.deliveryDue ? money(o.deliveryDue) : null,
+      courier: o.deliveryCourier,
+      eta: o.deliveryEta,
+      note: o.deliveryNote,
+      ref: o.deliveryRef,
+      range: o.deliveryRange,
+      until: o.deliveryDueAt
+        ? o.deliveryDueAt.toLocaleString("en-GB", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            hour: "numeric",
+            minute: "2-digit",
+            timeZone: "Africa/Lagos",
+          })
+        : null,
+      receipts: o.receipts.filter((r) => r.purpose === "DELIVERY" && r.imageUrl).map((r) => r.imageUrl),
+      link: o.deliveryStatus ? payLink(o) : null,
+    },
+    refund: o.refundStatus ? { status: o.refundStatus, amount: money(o.refundAmount ?? o.total) } : null,
     holdLeft: o.holdExpiresAt
       ? Math.max(0, Math.round((o.holdExpiresAt.getTime() - Date.now()) / 3_600_000))
       : null,
@@ -96,6 +139,27 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
         <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Orders</h1>
         <p className="text-muted">New orders also arrive in your email.</p>
       </header>
+      {sellerRefunds ? (
+        <a
+          href="/dashboard/orders?f=refunds"
+          className="flex flex-wrap items-center gap-3 rounded-card border border-red-200 bg-red-50 p-4"
+        >
+          <span aria-hidden className="text-xl">
+            ↩️
+          </span>
+          <div className="min-w-0 flex-1">
+            <b className="text-red-900">
+              {sellerRefunds === 1
+                ? "1 buyer is waiting for a refund from you"
+                : `${sellerRefunds} buyers are waiting for a refund from you`}
+            </b>
+            <p className="text-sm text-red-900/80">
+              They paid you by direct transfer and the order was cancelled. Send the money back, then tap
+              “I’ve refunded”.
+            </p>
+          </div>
+        </a>
+      ) : null}
       {first ? (
         <div className="flex flex-wrap items-center gap-3 rounded-card border border-amber-300 bg-amber-50 p-4">
           <span aria-hidden className="text-xl">
@@ -121,7 +185,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
             aria-current={k === tab[0]}
             className="flex-none rounded-button border border-line bg-surface px-4 py-2 text-sm font-bold transition hover:border-slate-400 aria-[current=true]:border-navy aria-[current=true]:bg-navy aria-[current=true]:text-white"
           >
-            {label} ({n(sts)})
+            {label} ({n(sts, k)})
           </a>
         ))}
       </nav>
