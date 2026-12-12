@@ -56,6 +56,23 @@ export async function resolveAccount(
   return { accountName: d.account_name };
 }
 
+/** Test keys often can't look up real bank accounts, so account checks are relaxed in test mode. */
+export const paystackTestMode = () => Boolean(env().PAYSTACK_SECRET_KEY?.startsWith("sk_test_"));
+
+/**
+ * Why an account lookup failed, in words a seller can act on. The real Paystack reason is
+ * logged so it can be checked later.
+ */
+export function lookupFailure(e: unknown): string {
+  const status = e instanceof PaystackError ? e.status : 0;
+  const msg = e instanceof Error ? e.message : String(e);
+  console.error("[paystack] account lookup failed", status, msg);
+  if (status === 429) return "Too many account checks right now. Please wait a minute and try again.";
+  if (status >= 500 || status === 0)
+    return "We couldn't reach the bank to check this account. Please try again.";
+  return "We couldn't find this account. Check the number and bank.";
+}
+
 /** Checks a seller's own secret key works, without moving money. */
 export async function checkSecretKey(secret: string): Promise<boolean> {
   try {

@@ -5,7 +5,14 @@ import { cn } from "@sabicart/ui";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { LogoMark, Wordmark } from "@/components/logo";
 import { Button, btn, Field, Input, Select } from "@/components/ui";
-import { CATEGORIES, type Category, type TemplateRules, templatesFor, tierOf } from "@/lib/templates";
+import {
+  CATEGORIES,
+  type Category,
+  type TemplateRules,
+  templatesFor,
+  templateThumb,
+  tierOf,
+} from "@/lib/templates";
 import { banksFor, checkSlug, createStore, lookupAccount, type OnboardingInput } from "./actions";
 
 type PayMode = OnboardingInput["payMode"];
@@ -348,7 +355,7 @@ export function OnboardingForm({
                   >
                     {/* biome-ignore lint/performance/noImgElement: static preview screenshot */}
                     <img
-                      src={`/templates/${t.id}-desk.webp`}
+                      src={templateThumb(t.id, "desk")}
                       alt=""
                       className="aspect-[16/10] w-full object-cover object-top"
                     />

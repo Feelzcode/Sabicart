@@ -156,7 +156,9 @@
 #scx .scx-it{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #EEF0F2}
 #scx .scx-it img{width:52px;height:60px;object-fit:cover;border-radius:10px;background:#F1F2F4;flex:none}
 #scx .scx-it span{flex:1;min-width:0}#scx .scx-it b{display:block;font-weight:600;font-size:14.5px}#scx .scx-it small{color:#6B7280;font-size:13px}
-#scx label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 6px}
+#scx label{display:block;font-weight:600;font-size:13.5px;margin:14px 0 6px;color:#374151;gap:0}
+#scx .scx-ex{color:#14161A}#scx .scx-ql label{color:#14161A}
+#scx input,#scx textarea,#scx select{color:#14161A}
 #scx input,#scx select,#scx textarea{width:100%;height:48px;border:1px solid #D7DBE0;border-radius:12px;padding:0 14px;font:inherit;font-size:16px;background:#fff;color:#14161A}
 #scx textarea{height:76px;padding:12px 14px;resize:vertical}
 #scx input:focus,#scx select:focus,#scx textarea:focus{outline:2px solid #14161A;outline-offset:1px}

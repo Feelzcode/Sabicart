@@ -15,7 +15,14 @@ import { POLICY_VERSION } from "@/lib/legal";
 import { storeUrl } from "@/lib/store-url";
 import { TEMPLATES, tierOf } from "@/lib/templates";
 import { getDb } from "@/server/db";
-import { type Bank, listBanks, paystackEnabled, resolveAccount } from "@/server/paystack";
+import {
+  type Bank,
+  listBanks,
+  lookupFailure,
+  paystackEnabled,
+  paystackTestMode,
+  resolveAccount,
+} from "@/server/paystack";
 import { getCurrentUser, getPrimaryStore } from "@/server/session";
 import { getTemplateRules } from "@/server/settings";
 
@@ -54,8 +61,10 @@ export async function lookupAccount(input: {
   try {
     const { accountName } = await resolveAccount(input.accountNumber, input.bankCode);
     return { ok: true, accountName, match: namesMatch(`${input.firstName} ${input.lastName}`, accountName) };
-  } catch {
-    return { ok: false, error: "We couldn't find this account. Check the number and bank." };
+  } catch (e) {
+    // Same as Payments: while KobaCart runs on Paystack test keys, real accounts can't always be looked up.
+    if (paystackTestMode()) return { ok: true, accountName: "Test account (not checked)", match: true };
+    return { ok: false, error: lookupFailure(e) };
   }
 }
 

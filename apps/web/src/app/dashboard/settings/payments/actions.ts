@@ -7,7 +7,7 @@ import { env } from "@/env";
 import { encrypt } from "@/server/crypto";
 import { getDb } from "@/server/db";
 import { planOfOwner } from "@/server/payments";
-import { checkSecretKey, paystackEnabled, resolveAccount } from "@/server/paystack";
+import { checkSecretKey, lookupFailure, paystackEnabled, resolveAccount } from "@/server/paystack";
 import { getPrimaryStore, requireUser } from "@/server/session";
 
 /** With a Paystack test key, or on a KobaCart admin's own (test) store, the payout name doesn't have to match. */
@@ -34,9 +34,9 @@ export async function lookupBank(bankCode: string, accountNumber: string) {
       accountName,
       match: relaxed || namesMatch(`${user.firstName} ${user.lastName}`, accountName),
     };
-  } catch {
+  } catch (e) {
     if (relaxed) return { ok: true as const, accountName: "Test account (not checked)", match: true };
-    return { ok: false as const, error: "We couldn't find this account. Check the number and bank." };
+    return { ok: false as const, error: lookupFailure(e) };
   }
 }
 

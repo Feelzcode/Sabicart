@@ -1,0 +1,44 @@
+<!doctype html><html lang="en" data-ind="cakes"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sweet Crumbs · KobaCart Pro template</title>
+<meta name="claude:search" content="KobaCart Pro storefront templates for eight industries in three styles: Spotlight, Boutique and Express. Shoppers browse, configure a product and send an order.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{--bg:#0d0f13;--card:#181b22;--ink:#f5f6f8;--mut:#a5adba;--on:#111;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(92px + env(safe-area-inset-bottom))}
+body[data-l="2"]{--bg:#f7f1e8;--card:#fffdf9;--ink:#231c15;--mut:#74685a}
+body[data-l="3"]{--bg:#f4f6f8;--card:#fff;--ink:#141a22;--mut:#5f6b79}
+button,input,select{font:inherit;color:inherit}button,.btn{cursor:pointer;border:1px solid #8884;background:var(--card);color:var(--ink);border-radius:99px;padding:10px 16px;text-align:center;text-decoration:none}
+.main{background:var(--ac)!important;color:var(--on)!important;font-weight:800;border:0!important}
+input:not([type=range],[type=checkbox]),select{width:100%;padding:11px;border-radius:12px;border:1px solid #8885;background:var(--card)}input[type=range]{width:100%;accent-color:var(--ac)}label{display:grid;gap:4px;color:var(--mut)}label.row{display:flex;justify-content:space-between}
+.admin{background:#05060a;color:#fff;padding:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.admin select{width:auto;background:#1c2029;color:#fff}.admin button{background:#1c2029;color:#fff;padding:7px 14px}.admin .on{background:#fff;color:#000}
+.wrap{max-width:1040px;margin:auto;padding:0 14px}h1{font-size:28px;padding:18px 0 12px}h2{font-size:21px}
+[data-l="2"] h1,[data-l="2"] h2{font-family:Fraunces,serif}[data-l="2"] h1{text-align:center;font-size:36px}
+.hero{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.hero button{flex:0 0 100%;scroll-snap-align:center;position:relative;height:clamp(300px,55vw,500px);padding:0;border:0;border-radius:24px;overflow:hidden}
+[data-l="2"] .hero button{flex-basis:78%;border-radius:200px 200px 12px 12px}[data-l="3"] .hero button{height:clamp(170px,30vw,260px);border-radius:14px}
+.hero span{position:absolute;inset:auto 0 0;padding:50px 18px 18px;background:linear-gradient(transparent,#000d);color:#fff;font-weight:800;font-size:18px}
+.pic{display:block;position:relative;background:#8883;width:100%;height:100%;overflow:hidden}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tools{position:sticky;top:env(safe-area-inset-top);background:var(--bg);padding:12px 0;z-index:2;display:flex;gap:8px}.tools select{width:auto}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.item{padding:0;border-radius:18px;overflow:hidden;text-align:left;display:flex;flex-direction:column}.item .pic{aspect-ratio:4/5;height:auto}.item>div{padding:12px}
+[data-l="2"] .grid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}[data-l="2"] .item{background:none;border:0;text-align:center;border-radius:6px}[data-l="2"] .item .pic{aspect-ratio:1}
+[data-l="3"] .grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}[data-l="3"] .item{flex-direction:row;align-items:center}[data-l="3"] .item .pic{width:104px;height:104px;aspect-ratio:1;flex:none}
+.bar{position:fixed;inset:auto 0 0;display:flex;gap:10px;justify-content:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--card);z-index:3}.bar>*{flex:1;max-width:300px}
+dialog{width:min(480px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;padding:18px;background:var(--card);color:var(--ink)}dialog::backdrop{background:#000a}dialog>*{margin-bottom:12px}dialog .pic{height:260px;border-radius:16px}
+.wide{display:block;width:100%}
+#cat{display:none}
+.cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 0 12px}.cats:empty{display:none}.cats button{flex:none;padding:8px 14px}.cats button.on{background:var(--ac);color:var(--on);border-color:transparent;font-weight:800}
+.nopic{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:800;color:var(--mut)}
+.item s,dialog s{color:var(--mut);font-weight:400}.so{font-style:normal;font-size:12px;font-weight:800;color:#f87171}.item.out .pic{opacity:.55}
+.sum{color:var(--mut)}.hint{font-size:12.5px;color:var(--mut)}.qh{display:flex;justify-content:space-between;gap:10px}.rq{font-style:normal;font-size:12px;opacity:.75}
+textarea{width:100%;padding:11px;border-radius:12px;border:1px solid #8885;background:var(--card);font:inherit;color:inherit;resize:vertical}
+.bad{border-color:#f87171!important;box-shadow:0 0 0 3px #f8717133}.err{color:#f87171;font-weight:600}.err:empty{display:none}
+.bl{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.bl>span:last-child{text-align:right;white-space:nowrap}.bl small{color:var(--mut)}.bl button{padding:4px 10px;margin-top:4px;font-size:13px}
+</style></head><body data-l="1">
+<div class="admin"><select id="cat" aria-label="Category"></select><span id="styles"></span><b id="fee"></b></div>
+<div class="wrap"><h1 id="name"></h1><div class="hero" id="hero"></div>
+<div class="tools"><input id="q" type="search" placeholder="What are you looking for?" aria-label="Search products"><select id="sort" aria-label="Sort"><option value="0">Featured</option><option value="1">Price: low</option><option value="-1">Price: high</option></select></div>
+<div class="cats" id="cats" role="group" aria-label="Categories"></div><div class="grid" id="grid"></div></div>
+<div class="bar"><a class="btn" id="chat" target="_blank" rel="noopener">Message seller</a><button class="main" id="bagBtn"></button></div>
+<dialog id="dlg"></dialog>
+<script src="/templates/pro-data.js?v=1" data-demo></script><script src="/sc/store.js?v=9" data-demo></script><script src="/templates/pro-engine.js?v=1"></script></body></html>

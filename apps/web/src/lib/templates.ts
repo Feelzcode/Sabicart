@@ -94,6 +94,23 @@ export const TEMPLATES: Template[] = [
     description: "New or UK used, storage options and warranty.",
     tier: "free",
   },
+  {
+    id: "pro-fashion",
+    name: "Zaria & Co.",
+    look: "Pro Fashion",
+    category: "FASHION",
+    description:
+      "Fabric, size and tailoring extras with the price updating as shoppers choose. Three styles.",
+    tier: "pro",
+  },
+  {
+    id: "pro-cakes",
+    name: "Sweet Crumbs",
+    look: "Pro Cakes & Pastries",
+    category: "FOOD",
+    description: "Size, flavour, the date it's needed and a message on the cake. Three styles.",
+    tier: "pro",
+  },
 ];
 
 export const CATEGORIES: { id: Category; label: string }[] = [
@@ -155,16 +172,6 @@ export const PRO_DEMOS: ProDemo[] = [
     photos: ["1505740420928-5e560c06d30e", "1546435770-a3e426bf472b"],
   },
   {
-    id: "pro-fashion",
-    k: "fashion",
-    i: 1,
-    name: "Zaria & Co. RTW",
-    look: "Pro Fashion",
-    kind: "Fashion",
-    description: "Fabric, size and express tailoring, with the price updating as shoppers choose.",
-    photos: ["1625646741211-711bdd65c570", "1696962678565-bee84e6b9cb6"],
-  },
-  {
     id: "pro-jewellery",
     k: "jewellery",
     i: 2,
@@ -215,16 +222,17 @@ export const PRO_DEMOS: ProDemo[] = [
     description: "Sizes and quantity for creams, sprays and body care.",
     photos: ["1642683496509-121deffa9cf0", "1690197090660-263b95156eff"],
   },
-  {
-    id: "pro-cakes",
-    k: "cakes",
-    i: 7,
-    name: "Sweet Crumbs",
-    look: "Pro Cakes & Pastries",
-    kind: "Food",
-    description: "Size, flavour, date needed and a message on the cake.",
-    photos: ["1562777717-dc6984f65a63", "1621857584544-9e3d52a650df"],
-  },
 ];
 export const unsplash = (id: string, w = 900) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
+
+/** Pro templates show their sample photos as thumbnails; the others have screenshots. */
+const PRO_THUMB: Record<string, [string, string]> = {
+  "pro-fashion": ["1625646741211-711bdd65c570", "1696962678565-bee84e6b9cb6"],
+  "pro-cakes": ["1562777717-dc6984f65a63", "1621857584544-9e3d52a650df"],
+};
+export function templateThumb(id: string, kind: "phone" | "desk"): string {
+  const p = PRO_THUMB[id];
+  if (p) return unsplash(kind === "phone" ? p[1] : p[0], kind === "phone" ? 400 : 900);
+  return kind === "phone" ? `/shots/${id}-home.webp` : `/templates/${id}-desk.webp`;
+}

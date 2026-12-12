@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { Checkout } from "@/components/checkout";
 import { fitAccent, type Look, tcOf } from "@/lib/look";
 import { shrinkImage } from "@/lib/shrink-image";
+import { templateThumb } from "@/lib/templates";
 import { customiseTicket, saveCustomise } from "./actions";
 import { ShareCover } from "./share-cover";
 
@@ -397,7 +398,7 @@ export function CustomiseForm({
               <div className="flex items-center gap-3 rounded-xl border border-line bg-sub p-3">
                 {/* biome-ignore lint/performance/noImgElement: template thumbnail */}
                 <img
-                  src={`/shots/${d.tpl}-home.webp`}
+                  src={templateThumb(d.tpl, "phone")}
                   alt=""
                   className="h-[72px] w-[52px] flex-none rounded-lg object-cover object-top"
                 />
@@ -567,6 +568,38 @@ export function CustomiseForm({
                   </p>
                 ) : null}
               </div>
+
+              {tc.pro ? (
+                <div>
+                  <Lbl hint="Same products, three looks">Layout style</Lbl>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        ["spotlight", "Spotlight", "Big photos, dark"],
+                        ["boutique", "Boutique", "Soft and elegant"],
+                        ["express", "Express", "Quick list"],
+                      ] as const
+                    ).map(([k, n, sub]) => {
+                      const on = (L.pstyle ?? "spotlight") === k;
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setL((l) => ({ ...l, pstyle: k === "spotlight" ? undefined : k }))}
+                          className={cn(
+                            "rounded-xl border p-3 text-left",
+                            on ? "border-ink ring-1 ring-ink" : "border-line",
+                          )}
+                        >
+                          <b className="block">{n}</b>
+                          <small className="text-xs text-muted">{sub}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
 
               <div>
                 <Lbl hint={`Tested on ${tpl?.name}`}>Font style</Lbl>
@@ -1024,7 +1057,7 @@ export function CustomiseForm({
                   >
                     {/* biome-ignore lint/performance/noImgElement: template thumbnail */}
                     <img
-                      src={`/shots/${t.id}-home.webp`}
+                      src={templateThumb(t.id, "phone")}
                       alt=""
                       loading="lazy"
                       className="aspect-[3/4] w-full rounded-lg object-cover object-top"

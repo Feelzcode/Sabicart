@@ -31,6 +31,8 @@ export const LookSchema = z.object({
   cover: z
     .enum(["classic", "collage", "cards", "curve", "bold", "diagonal", "framed", "editorial"])
     .optional(),
+  /** Pro templates: Spotlight (default), Boutique or Express layout. */
+  pstyle: z.enum(["spotlight", "boutique", "express"]).optional(),
   covx: z
     .partialRecord(
       z.enum(["collage", "cards", "curve", "bold", "diagonal", "framed", "editorial"]),
@@ -73,11 +75,30 @@ export type Tc = {
   imgs: string[];
   hero?: { h: string; m: string; t?: string };
   fonts: [string, string, string][];
+  /** Pro templates: three layout styles, chosen in Customise. */
+  pro?: boolean;
 };
 
 const T0 = { hl: 40, head: true, sub: true, secs: [] as [string, string][], imgs: [] as string[] };
 /** What each template supports, from the template test (all 10 checked on phone and desktop). */
+const PRO = {
+  ...T0,
+  acc: ["--ac"],
+  bg: "#0d0f13",
+  dark: true,
+  shape: null,
+  head: false,
+  sub: false,
+  pro: true,
+  fonts: [
+    ["own", "Original", "Manrope"],
+    ["ser", "Editorial", "Fraunces"],
+    ["fr", "Friendly", "Plus Jakarta Sans"],
+  ] as [string, string, string][],
+};
 export const TC: Record<string, Tc> = {
+  "pro-fashion": { ...PRO, own: "#ffa51f" },
+  "pro-cakes": { ...PRO, own: "#fdba74" },
   atelier: {
     ...T0,
     acc: ["--cta"],
