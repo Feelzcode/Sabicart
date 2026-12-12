@@ -55,7 +55,22 @@ export const IMPORT_FIELDS: [FieldKey, string, boolean, string[]][] = [
     "images",
     "Photo links",
     false,
-    ["image", "images", "image url", "image link", "image links", "photo", "photo url", "picture"],
+    [
+      "image",
+      "images",
+      "image url",
+      "image link",
+      "image links",
+      "photo",
+      "photos",
+      "photo url",
+      "photo link",
+      "photo links",
+      "photo file",
+      "photo files",
+      "picture",
+      "pictures",
+    ],
   ],
   ["options", "Options", false, ["options", "variants", "sizes", "size", "colours", "colors"]],
 ];
@@ -287,8 +302,11 @@ export function autoMap(head: string[], source: ImportSource): ColumnMap {
     };
   const m = {} as ColumnMap;
   const used = new Set<number>();
-  for (const [k, , , syn] of IMPORT_FIELDS) {
-    const j = head.findIndex((h, i) => !used.has(i) && syn.includes(normHeader(h)));
+  for (const [k, label, , syn] of IMPORT_FIELDS) {
+    // Our own template uses the field labels as headers, so they always match.
+    const j = head.findIndex(
+      (h, i) => !used.has(i) && (syn.includes(normHeader(h)) || normHeader(h) === normHeader(label)),
+    );
     m[k] = j;
     if (j >= 0) used.add(j);
   }
@@ -641,7 +659,7 @@ export const TEMPLATE_ROWS: string[][] = [
     "Dresses",
     "8",
     "AWM-01",
-    "https://example.com/photo.jpg",
+    "https://www.kobacart.com/templates/atelier/img/wrap-midi.webp",
     "S|M|L",
   ],
   ["Ankara Fabric Bundle", "36000", "", "6 yards, mixed prints", "Fabrics", "12", "AFB-02", "", ""],

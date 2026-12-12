@@ -129,3 +129,11 @@ describe("plain spreadsheet", () => {
     expect(checkProduct(at(list, 1), ctx)[0]?.text).toBe("Price missing");
   });
 });
+
+describe("our template", () => {
+  it("matches every column of the KobaCart template", async () => {
+    const { TEMPLATE_ROWS, autoMap: am } = await import("../src/import");
+    const head = TEMPLATE_ROWS[0] as string[];
+    expect(Object.values(am(head, "SHEET")).every((j) => j >= 0)).toBe(true);
+  });
+});
