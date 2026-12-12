@@ -1,0 +1,37 @@
+---
+description: Brand, layout and copy rules for any UI change
+globs: apps/web/src/app/**/*.tsx,apps/web/src/components/**/*.tsx,apps/web/public/**
+alwaysApply: false
+---
+
+# UI and design
+
+## The preview decides
+- Every screen must match the approved preview: layout, font sizes, spacing, radius, colours, wording.
+- If you're asked for a screen that isn't in the preview, don't design it. Tell the owner it needs a preview design first.
+
+## Brand
+- Font: Plus Jakarta Sans (already loaded).
+- Colours:
+  - Navy `#0A1628` (token `navy`) and `#09111A`.
+  - Blue `#1769E8`, cyan `#22D3EE`.
+  - Emerald `#10B981` (token `emerald`) for main buttons, with white text.
+- Always use tokens (`bg-surface`, `bg-sub`, `bg-canvas`, `text-ink`, `text-muted`, `border-line`, `bg-navy-select`, `border-navy-line`) so dark mode works. Don't hard-code white or black backgrounds.
+- Buttons: `btn.primary` (emerald, height 48, radius 12) and `btn.ghost` (grey fill). The small outline button used in the preview is height 42, radius 12, border 1.5px.
+- Cards: `rounded-2xl border border-line bg-surface p-4 lg:p-5`. The section title is `text-lg font-extrabold`, and its description `text-sm text-muted`.
+- Selected chips and tabs: `bg-navy-select border-navy-line`. Order filter tabs: `bg-ink text-canvas` when active.
+
+## Layout
+- Check at 390 px (phone), 768–1023 px (icon rail) and 1280 px (laptop).
+- The phone has a bottom bar with a ＋ button, so leave about 100 px of space at the bottom (the shell already does this).
+- Use `min-w-0` / `minmax(0,1fr)` so long text and tables never widen the page.
+- Images: `loading="lazy"`, explicit aspect ratio, `object-cover`.
+- Respect `motion-reduce`.
+
+## Words
+- Plain English for Nigerian sellers. Short sentences. Say what to do next.
+- Never write "auto-reply".
+- Never promise escrow, held money, guaranteed refunds or response times.
+- No made-up testimonials or numbers. Empty states say what will appear and how to get it.
+- Checkout requires the buyer's name, phone and email.
+- Features with no backend show "Coming soon" and the waitlist button, not fake UI.

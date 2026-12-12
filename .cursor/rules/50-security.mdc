@@ -1,0 +1,15 @@
+---
+description: Security and privacy rules
+alwaysApply: true
+---
+
+# Security and privacy
+
+- The repo is public. Never commit secrets, real customer data, `.env` files, or personal documents.
+- Before every commit, run `git diff --cached` and look for keys (`sk_live`, `sk_test`, `re_`, tokens, passwords).
+- All secrets come from environment variables (`src/env.ts`). Real values live only in Vercel.
+- Every dashboard query is scoped to the logged-in seller's store. Every admin route checks `isAdminEmail()`.
+- Identity checks (BVN/NIN): store only the result and the last 4 digits.
+- Never log full phone numbers, emails, bank account numbers or IDs in server logs.
+- Uploaded images go through the signed Cloudinary upload (`uploadTicket`). Check with `isOurImage()` before saving a URL.
+- Escape anything a seller or buyer typed before putting it in HTML or emails (see `esc()` in `server/orders/emails.ts`).

@@ -1,0 +1,77 @@
+---
+description: Where code goes and how server actions, server functions and pages are written
+globs: apps/web/src/**/*.ts,apps/web/src/**/*.tsx,packages/**/*.ts
+alwaysApply: false
+---
+
+# Code structure
+
+## Where things go
+| Kind of code | Location |
+|---|---|
+| Pure rules (prices, totals, plans, slugs, option pricing) | `packages/core/src/*.ts`, exported from `index.ts`, with tests in `packages/core/test/` |
+| Database reads and writes, Paystack, email, storage | `apps/web/src/server/*.ts` |
+| Server actions for one page | `actions.ts` next to the page, starting with `"use server"` |
+| Client components | `*.tsx` starting with `"use client"`, kept next to the page that uses them |
+| Shared UI pieces | `apps/web/src/components/` |
+| Client + server helpers with no secrets | `apps/web/src/lib/` |
+
+`apps/api` (NestJS) will take over the backend later. Anything in `src/server` must not import React or Next.js UI code.
+
+## Server action pattern
+```ts
+"use server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getDb } from "@/server/db";
+import { getPrimaryStore, requireUser } from "@/server/session";
+
+const Input = z.object({ name: z.string().trim().min(2, "Name is too short").max(60) });
+
+export async function saveThing(raw: z.input<typeof Input>): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser("/dashboard/thing");
+  const store = await getPrimaryStore(user.id);
+  if (!store) return { ok: false, error: "Set up your store first." };
+  const p = Input.safeParse(raw);
+  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Please check your changes" };
+  await getDb().store.update({ where: { id: store.id }, data: { name: p.data.name } });
+  revalidatePath("/dashboard/thing");
+  return { ok: true };
+}
+```
+- Always scope queries to the seller's store (`where: { storeId: store.id }`). Never trust an id from the browser without checking that it belongs to this store.
+- Return `{ ok, error }`. Don't throw to the client. Error text is plain and tells the seller what to do.
+
+## Dashboard page pattern
+```tsx
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { DashTop } from "@/app/dashboard/shell";
+import { getPrimaryStore, requireUser } from "@/server/session";
+
+export const metadata: Metadata = { title: "Thing" };
+
+export default async function Thing({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+  const user = await requireUser("/dashboard/thing");
+  const store = await getPrimaryStore(user.id);
+  if (!store) redirect("/onboarding");
+  const { t } = await searchParams;
+  return (
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
+      <DashTop title="Thing" />
+      {/* content */}
+    </main>
+  );
+}
+```
+- Always keep `grid-cols-[minmax(0,1fr)]` on `<main>`. Without it, wide content such as tables pushes the page past the phone screen.
+- The layout (`dashboard/layout.tsx` + `shell.tsx`) draws the sidebar and phone bar. Pages don't add their own navigation.
+- A new dashboard section needs an entry in `NAV` in `shell.tsx`, but only when it's in the preview's sidebar.
+
+## Useful existing helpers
+- `requireUser()`, `getPrimaryStore()`, `getMyStores()` in `server/session.ts`
+- `formatMoney()`, `toMinor()`, `lineDetail()`, `configureLine()` in `@sabicart/core`
+- `storeUrl(slug)` in `lib/store-url.ts`
+- `imageUrl()`, `uploadTicket()` in `server/storage.ts` (Cloudinary)
+- `btn.primary`, `btn.ghost`, `Field`, `Input` in `components/ui.tsx`
+- `copyText()` in `dashboard/share-link.tsx`

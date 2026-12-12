@@ -1,0 +1,32 @@
+---
+description: Core rules for every KobaCart task
+alwaysApply: true
+---
+
+# Core rules
+
+Read `AGENTS.md` at the repo root first.
+
+## Before you write code
+- Find the existing pattern and copy it. Search `apps/web/src` for a similar page, action or server function.
+- This is Next.js 16.5. APIs differ from older versions, so check `apps/web/node_modules/next/dist/docs/` when unsure:
+  - `params` and `searchParams` are Promises.
+  - The middleware file is `src/proxy.ts`.
+  - Server actions are files that start with `"use server"`.
+- Tailwind is v4.3. The important modifier goes at the end (`w-28!`), and there's no tailwind.config: tokens live in `packages/ui/src/tokens.css`.
+- Keep each change small and focused. Don't refactor unrelated code.
+
+## Never
+- Push to `main`, run `vercel`, or change Vercel settings without the owner asking.
+- Commit `.env`, keys, tokens, or anything from `.env.example` filled in.
+- Add packages without a reason. Prefer what's already installed (zod, Prisma, Resend, Biome).
+- Add a second Vercel cron. The Hobby plan allows one, and `/api/cron/expire` runs daily.
+- Edit `packages/db/src/generated/*`, or the Next.js-managed blocks in `apps/web/AGENTS.md`.
+- Use `any`. Use proper types or `unknown` with narrowing.
+
+## Done means
+1. `cd apps/web && npx tsc --noEmit -p .` passes.
+2. `pnpm lint` shows no new errors.
+3. `cd packages/core && npx vitest run` passes, apart from the old `plans > enforces limits` failure.
+4. You opened the page in the browser at phone width (390 px) and laptop width (1280 px).
+5. You told the owner exactly what changed and what still needs doing.

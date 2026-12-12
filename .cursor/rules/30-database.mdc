@@ -1,0 +1,21 @@
+---
+description: Prisma schema and migration rules
+globs: packages/db/**
+alwaysApply: false
+---
+
+# Database (Prisma 7 + Postgres on Neon)
+
+- The schema is `packages/db/prisma/schema.prisma`. Migrations are **hand-written SQL** in `packages/db/prisma/migrations/<timestamp>_<name>/migration.sql`.
+- To change the schema:
+  1. Edit `schema.prisma`.
+  2. Write the matching SQL migration by hand. Use a timestamp later than the newest folder, in `YYYYMMDDHHMMSS` format.
+  3. Run `pnpm db:generate`.
+- Migrations must be safe on a live database:
+  - Add columns with defaults or as nullable.
+  - Never drop or rename a column that live code still reads. Do it in two releases.
+- Vercel runs `migrate deploy` on every deploy of `main`, so a bad migration breaks production. Ask the owner before any destructive change.
+- Money columns are `Int`, in minor units (kobo).
+- JSON columns (`theme`, `extras`, `questions`, `config`) are read through helpers in `@sabicart/core` (`readExtras`, `readQuestions`, `readLineConfig`). Don't parse them ad hoc.
+- A seller's Paystack secret key is stored encrypted (`server/crypto.ts`). Never return it to the browser.
+- Don't touch `packages/db/src/generated/`.

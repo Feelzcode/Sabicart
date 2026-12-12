@@ -1,0 +1,30 @@
+---
+description: Payments, orders, Paystack and money rules
+globs: apps/web/src/server/payments.ts,apps/web/src/server/paystack.ts,apps/web/src/server/orders/**,apps/web/src/server/delivery.ts,apps/web/src/app/api/paystack/**,apps/web/public/sc/store.js,packages/core/src/**
+alwaysApply: false
+---
+
+# Payments and orders
+
+## The non-negotiables
+- KobaCart never holds money: no wallets, balances, withdrawals, escrow or pooled payouts.
+- Online payments go through Paystack:
+  - KobaCart Pay = a Paystack subaccount split that settles to the seller's bank.
+  - Pro sellers can use their own Paystack keys.
+- Direct bank transfer goes from the buyer to the seller's own account. The seller confirms it, and KobaCart can't refund it.
+- **Prices are always worked out on the server** (`server/orders/core.ts` using `configureLine`/`unitPrice` from core). Never trust a price, total or fee sent by the browser.
+- Each order line keeps a snapshot of what was bought (`OrderItem.config`). Don't recompute old orders from today's product data.
+- An order is marked paid only by the Paystack webhook or verify call, never by the browser.
+
+## Money
+- Integers in minor units everywhere. Convert with `toMinor()`/`toMajor()`, display with `formatMoney(minor, country)`.
+- Percentages go through `percentOf(amount, basisPoints)`.
+
+## Testing locally
+- Paystack test card: `4084 0840 8408 4081`, CVV `408`, PIN `0000`, OTP `123456`.
+- In test mode, bank account lookups accept accounts as "Test account (not checked)" (`paystackTestMode()`).
+
+## The checkout script
+`public/sc/store.js` runs inside every storefront template.
+- Keep it plain JS, light and fast on slow phones. Bump the `?v=` number in `server/storefront/render.ts` whenever you change it.
+- Template-specific fixes go in the adapters in `server/storefront/templates/index.ts` (`PATCHES`), not in the template HTML.
