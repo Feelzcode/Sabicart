@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { CheckoutInput, createOrder, OrderError } from "@/server/orders/core";
+import { returnTo } from "@/server/orders/return-url";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +19,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ slug: string }
       { error: parsed.error.issues[0]?.message ?? "Please check your details." },
       { status: 400 },
     );
-  // Where Paystack sends the buyer back: the same store address they're shopping on.
-  const url = new URL(req.url);
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? url.host;
-  const proto = req.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
-  const b = (body as { base?: unknown }).base;
-  const base = typeof b === "string" && /^(\/s\/[a-z0-9-]+)?$/.test(b) ? b : `/s/${slug}`;
+  // Where Paystack sends the buyer back: the store page, or the /w/ product link they bought from.
+  const { base, back } = body as { base?: unknown; back?: unknown };
+  const path = typeof back === "string" ? back : base;
   try {
-    return NextResponse.json(await createOrder(slug, parsed.data, `${proto}://${host}${base || "/"}`));
+    return NextResponse.json(await createOrder(slug, parsed.data, returnTo(req, slug, path)));
   } catch (e) {
     if (e instanceof OrderError) return NextResponse.json({ error: e.message }, { status: 409 });
     console.error("[checkout]", e);

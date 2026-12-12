@@ -57,6 +57,8 @@ export type ScPayload = {
   cats: string[];
   base: string;
   open: string | null;
+  /** Product to show in the /w/ quick-buy drawer over the store. */
+  w?: string | null;
 };
 
 const RETURNS: Record<string, string> = {

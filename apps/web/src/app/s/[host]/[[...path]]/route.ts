@@ -22,6 +22,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
   const viaDomain = Boolean(resolveTenant(reqHost, process.env.APP_ROOT_DOMAIN ?? "localhost:3000"));
   const base = viaDomain ? "" : `/s/${store.slug}`;
   const open = path[0] === "p" && path[1] ? decodeURIComponent(path[1]) : null;
+  // /w/<product>: the store with that product in a quick-buy drawer on top (links shared on social apps).
+  const wId = path[0] === "w" && path[1] ? decodeURIComponent(path[1]) : null;
   const { channels, planOfOwner } = await import("@/server/payments");
   const { getFeatures } = await import("@/server/billing");
   const sc = toPayload(store, base, open, {
@@ -29,7 +31,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
     protect: (await getFeatures()).protect === "live",
   });
   const origin = `${url.protocol}//${reqHost ?? url.host}`;
-  const product = sc.open ? sc.products.find((p) => p.id === sc.open) : null;
+  if (wId && sc.products.some((p) => p.id === wId)) sc.w = wId;
+  const product = sc.open
+    ? sc.products.find((p) => p.id === sc.open)
+    : sc.w
+      ? sc.products.find((p) => p.id === sc.w)
+      : null;
   const firstImg = (sc.products.find((p) => p.img.length)?.img[0] ?? store.logoUrl) || null;
   const cl = (u: string | null | undefined) =>
     !u
@@ -79,7 +86,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ host: string; p
           : cl(product.img[0] ?? firstImg)
         : `${origin}/api/og/store?s=${encodeURIComponent(store.slug)}&v=${store.updatedAt.getTime().toString(36)}`,
       product: product ? { price: product.p, currency: sc.store.currency } : null,
-      url: `${origin}${base}${product ? `/p/${encodeURIComponent(product.id)}` : ""}`,
+      url: `${origin}${base}${product ? `/${sc.w ? "w" : "p"}/${encodeURIComponent(product.id)}` : ""}`,
       app: (process.env.APP_URL ?? origin).replace(/\/$/, ""),
     },
     { look, preview, hideBadge, trust: await (await import("@/server/trust")).storeTrust(store.id) },

@@ -83,7 +83,13 @@ export async function startOnlinePayment(orderId: string, returnUrl: string) {
     currency: order.currency,
     reference,
     callback_url: returnUrl,
-    metadata: { order_id: order.id, order_reference: order.reference, store: order.store.slug },
+    metadata: {
+      order_id: order.id,
+      order_reference: order.reference,
+      store: order.store.slug,
+      // "Cancel payment" on Paystack's page brings the buyer back here too.
+      cancel_action: `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}c=1`,
+    },
   };
   if (ps.mode === "SABI_PAY") {
     body.subaccount = await ensureSubaccount(ps, order.store);
@@ -135,7 +141,10 @@ const mailOrderOf = async (
  * Checks a payment with Paystack and, only if Paystack says it succeeded for the right amount and currency,
  * marks the order paid. Safe to call many times (webhook, buyer return, expiry sweep): it acts once.
  */
-export async function confirmPayment(reference: string): Promise<"paid" | "pending" | "failed" | "unknown"> {
+/** "cancelled" means the buyer left Paystack's page without paying (Paystack calls it abandoned). */
+export async function confirmPayment(
+  reference: string,
+): Promise<"paid" | "pending" | "failed" | "cancelled" | "unknown"> {
   const db = getDb();
   const pay = await db.payment.findUnique({ where: { reference } });
   if (!pay?.orderId) return "unknown";
@@ -148,7 +157,8 @@ export async function confirmPayment(reference: string): Promise<"paid" | "pendi
   } catch {
     return "pending";
   }
-  if (t.status !== "success") return t.status === "failed" || t.status === "abandoned" ? "failed" : "pending";
+  if (t.status !== "success")
+    return t.status === "failed" ? "failed" : t.status === "abandoned" ? "cancelled" : "pending";
   if (t.amount !== pay.amount || t.currency.toUpperCase() !== pay.currency.toUpperCase()) {
     console.error("[paystack] amount or currency mismatch", reference, t.amount, t.currency);
     return "failed";

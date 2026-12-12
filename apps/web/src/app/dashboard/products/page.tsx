@@ -89,7 +89,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
                 needsDescription={!p.description && !p.summary}
                 image={p.images[0] ? imageUrl(p.images[0].url, 500) : null}
                 priceMajor={toMajor(p.price, country)}
-                url={`${storeUrl(store.slug)}/p/${p.slug}`}
+                url={`${storeUrl(store.slug)}/w/${p.slug}`}
                 storeName={store.name}
               />
             ))}

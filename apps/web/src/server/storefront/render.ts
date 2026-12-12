@@ -136,7 +136,7 @@ export async function renderStore(
     opts.trust
       ? `<script>window.SC_APP=${JSON.stringify(meta.app)};window.SC_TRUST=${JSON.stringify(opts.trust).replace(/</g, "\\u003c").replace(/\$/g, "\\u0024")}</script><script src="/templates/sc-trust.js?v=1" defer></script>`
       : "",
-    `<script src="/sc/store.js?v=6"></script>`,
+    `<script src="/sc/store.js?v=7"></script>`,
     styled ? `${early}<script src="/sc/look.js?v=1" defer></script>` : "",
     opts.preview ? `<meta name="robots" content="noindex">` : "",
   ]

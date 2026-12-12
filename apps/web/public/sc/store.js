@@ -14,6 +14,40 @@
     return url;
   };
   SC.byId = (id) => SC.products.find((p) => p.id === id);
+  /**
+   * The phone's Back button closes the top sheet (checkout, then the /w/ drawer) instead of
+   * leaving the store. Each open sheet is one history entry on the same address.
+   */
+  const layers = [];
+  let skipPop = 0;
+  SC.layer = {
+    open(name, onBack) {
+      if (layers.some((l) => l.name === name)) return;
+      try {
+        history.pushState({ sc: name }, "");
+        layers.push({ name, onBack });
+      } catch (e) {}
+    },
+    close(name) {
+      const i = layers.findIndex((l) => l.name === name);
+      if (i < 0) return;
+      const n = layers.length - i;
+      layers.splice(i);
+      skipPop++;
+      history.go(-n);
+    },
+  };
+  addEventListener("popstate", () => {
+    if (skipPop) {
+      skipPop--;
+      return;
+    }
+    const top = layers.pop();
+    if (top)
+      try {
+        top.onBack();
+      } catch (e) {}
+  });
   /** Looks up a product photo by "<id>" (first photo) or "<id>~<n>". Returns null for template art. */
   SC.pic = (key, small) => {
     const [id, n] = String(key).split("~");
@@ -28,6 +62,8 @@
   // Keep the address bar in step with the product a buyer is looking at, so links can be shared.
   SC.track = (id) => {
     try {
+      // On a /w/ product link the address stays the /w/ link until the buyer opens another product.
+      if (SC.w && !id && /\/w\/[^/]+\/?$/.test(location.pathname)) return;
       const want = id ? SC.link(id) : SC.base || "/";
       if (location.pathname !== want) history.replaceState(history.state, "", want + location.hash);
     } catch (e) {}
@@ -166,6 +202,12 @@
 #scx .scx-qh{display:block;font-size:12.5px;color:#6B7280;margin:-2px 0 6px}
 #scx .scx-q.bad{border-color:#DC2626;box-shadow:0 0 0 3px rgba(220,38,38,.12)}
 #scx .scx-it small .scx-pa{white-space:nowrap}
+#scx h3,#scx h4,#scx b,#scx button,#scx a,#scx p,#scx label,#scx small,#scx span{text-transform:none;letter-spacing:normal}
+html.sc-sheet .sca{display:none!important}
+#scx .scx-ok i.scx-bad{background:#FEE2E2;color:#B91C1C;font-style:normal}
+#scx .scx-ok i.scx-wt{background:#FEF3C7;color:#92400E;font-style:normal}
+#scx .scx-ob{text-align:left;background:#F0F7FF;border:1px solid #BFDBFE;border-radius:12px;padding:12px;margin:6px 0}
+#scx .scx-ob[hidden]{display:none}#scx .scx-ob>b{display:block;margin-bottom:4px}#scx .scx-ob p{margin:0 0 8px;font-size:13.5px;color:#334155;line-height:1.45}
 `;
   let root, items = [], done = null, closed = null, step = "form", form = {};
   const mount = () => {
@@ -301,6 +343,21 @@
       if (el) form[k] = el.value;
     }
   };
+  // "Open in browser": for when a payment won't go through inside an app's built-in browser.
+  const UA = navigator.userAgent || "";
+  const isAndroid = /Android/i.test(UA);
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Bytedance|WhatsApp|Line\//i.test(UA);
+  const resumeUrl = () =>
+    placed && placed.token
+      ? `${location.origin}${location.pathname}?paid=${encodeURIComponent(placed.reference)}&t=${placed.token}`
+      : location.href.split("#")[0];
+  const chromeUrl = (u) => `intent://${u.replace(/^https?:\/\//, "")}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u)};end`;
+  const obHtml = () =>
+    `<div class="scx-ob" id="scob" hidden><b>Open this page in your browser</b><p>${
+      isAndroid
+        ? "Opens this page in Chrome."
+        : "Tap ⋯ or the compass icon in this app, then Open in browser. Or copy the link and paste it into Safari or Chrome."
+    }${placed ? ` Your order <b>${esc(placed.reference)}</b> stays saved.` : ""}</p>${isAndroid ? `<a class="scx-btn scx-pri" href="${esc(chromeUrl(resumeUrl()))}">Open in Chrome</a>` : ""}<button class="scx-btn scx-gh" data-copy="${esc(resumeUrl())}" data-copyl="Copy link">Copy link</button></div>`;
   const waLink = (text) => (S.wa ? `https://wa.me/${S.wa}?text=${encodeURIComponent(text)}` : null);
   let placed = null, receipt = null, busy = false, pick = null;
   const PAY = S.pay || { online: false, transfer: true, first: "TRANSFER" };
@@ -354,6 +411,16 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
 <p class="scx-nt">The seller confirms your order once the money arrives. ${placed.emailed ? "We've emailed you these details." : "Keep your reference: " + esc(placed.reference) + "."}</p></div>`;
     } else if (step === "verifying") {
       root.innerHTML = `<div class="scx-bg"></div><div class="scx-pn"><div class="scx-ok"><div class="scx-spin"></div><h3>Confirming your payment…</h3><p>Checking with Paystack. This takes a few seconds.</p></div></div>`;
+    } else if (step === "failed" || step === "cancelled" || step === "expired") {
+      const wa = waLink(`Hello ${S.name}, my payment for order ${placed.reference} didn't go through.`);
+      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><i class="${step === "failed" ? "scx-bad" : "scx-wt"}">${step === "failed" ? "!" : "↩"}</i><h3>${step === "failed" ? "Payment didn't go through" : step === "cancelled" ? "Payment cancelled" : "This order has expired"}</h3><p>${
+        step === "expired"
+          ? `Order <b>${esc(placed.reference)}</b> wasn't paid in time, so the items went back on sale. No money was taken. You can place your order again.`
+          : `${step === "failed" ? "Your bank or Paystack declined the payment." : "You left Paystack's page before paying."} No money was taken. Order <b>${esc(placed.reference)}</b> is saved, not paid.`
+      }</p>
+<div class="scx-err" id="scerr" role="alert"></div>
+${step === "expired" ? `<button class="scx-btn scx-pri" data-x>Shop again</button>` : `<button class="scx-btn scx-pri" data-retry ${busy ? "disabled" : ""}>${busy ? "Opening Paystack…" : `Try again${placed.total ? ` · ${SC.N(placed.total)}` : ""}`}</button>${inApp || isAndroid || step === "failed" ? `<button class="scx-btn scx-gh" data-ob>${step === "failed" ? "Payment not working here? Open in browser" : "Open in browser instead"}</button>${obHtml()}` : ""}`}
+${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopener">Chat with ${esc(S.name)} on WhatsApp</a>` : ""}</div></div>`;
     } else if (step === "pending") {
       root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><h3>We haven't received the payment yet</h3><p>Order <b>${esc(placed.reference)}</b>. If you paid by bank transfer through Paystack it can take a minute.</p><button class="scx-btn scx-pri" data-recheck>Check again</button><p class="scx-nt">Your items are held for 30 minutes. If the payment didn't go through, you can shop again and place a new order.</p></div></div>`;
     } else {
@@ -388,10 +455,37 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
     }
   }
   function onClick(e) {
-    const t = e.target.closest("[data-x],[data-next],[data-copy],[data-paid],[data-pk],[data-recheck],[data-dz]");
+    const t = e.target.closest("[data-x],[data-next],[data-copy],[data-paid],[data-pk],[data-recheck],[data-dz],[data-retry],[data-ob]");
     if (!t) return;
     const d = t.dataset;
     if ("x" in d) close();
+    else if ("ob" in d) {
+      const b = root.querySelector("#scob");
+      if (b) {
+        b.hidden = !b.hidden;
+        if (!b.hidden) b.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    } else if ("retry" in d) {
+      if (busy) return;
+      busy = true;
+      draw();
+      api(`/${encodeURIComponent(placed.reference)}`, { token: placed.token, action: "retry", back: backPath() })
+        .then((r) => {
+          if (r.status === "paid") {
+            busy = false;
+            if (r.track) placed.track = r.track;
+            step = "online";
+            draw();
+            return;
+          }
+          location.href = r.payUrl;
+        })
+        .catch((x) => {
+          busy = false;
+          draw();
+          root.querySelector("#scerr").textContent = x.message;
+        });
+    }
     else if (d.dz !== undefined) {
       keep();
       form.z = d.dz;
@@ -404,7 +498,7 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
     else if ("copy" in d) {
       navigator.clipboard?.writeText(d.copy).then(() => {
         t.textContent = "Copied";
-        setTimeout(() => (t.textContent = "Copy"), 1500);
+        setTimeout(() => (t.textContent = d.copyl || "Copy"), 1500);
       });
     } else if ("next" in d) {
       if (busy) return;
@@ -452,6 +546,7 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
         note: (form.nt || "").trim(),
         pay: pick || undefined,
         base: SC.base,
+        back: backPath(),
       })
         .then((r) => {
           placed = { ...r, emailed: true };
@@ -509,7 +604,13 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
     api(`/${encodeURIComponent(placed.reference)}`, { token: placed.token, action: "verify" })
       .then((r) => {
         if (r.track) placed.track = r.track;
-        step = r.status === "paid" ? "online" : "pending";
+        if (r.total) placed.total = r.total;
+        step =
+          r.status === "paid"
+            ? "online"
+            : r.status === "failed" || r.status === "cancelled" || r.status === "expired"
+              ? r.status
+              : "pending";
         draw();
       })
       .catch(() => {
@@ -517,9 +618,16 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
         draw();
       });
   }
-  function close() {
+  // The /w/ product link brings the buyer back to the same drawer after Paystack.
+  function backPath() {
+    return SC.w && /\/w\/[^/]+\/?$/.test(location.pathname) ? location.pathname.replace(/\/$/, "") : SC.base;
+  }
+  function close(fromBack) {
+    if (fromBack !== true) SC.layer.close("checkout");
     root.classList.remove("on");
-    document.documentElement.style.overflow = "";
+    const drawerOpen = document.querySelector("#scw.on");
+    document.documentElement.style.overflow = drawerOpen ? "hidden" : "";
+    if (!drawerOpen) document.documentElement.classList.remove("sc-sheet");
     const c = closed;
     closed = null;
     try {
@@ -531,12 +639,15 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
     const q = new URLSearchParams(location.search);
     const tok = q.get("t");
     if (q.get("paid") && tok) {
+      SC.returning = true;
       placed = { reference: q.get("paid"), token: tok, emailed: true };
       history.replaceState(history.state, "", location.pathname + location.hash);
       const go = () => {
         mount();
         root.classList.add("on");
         document.documentElement.style.overflow = "hidden";
+        document.documentElement.classList.add("sc-sheet");
+        SC.layer.open("checkout", () => close(true));
         verify();
       };
       document.readyState === "loading" ? addEventListener("DOMContentLoaded", go) : setTimeout(go, 0);
@@ -558,6 +669,8 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
     pick = payOpts()[0] || null;
     root.classList.add("on");
     document.documentElement.style.overflow = "hidden";
+    document.documentElement.classList.add("sc-sheet");
+    SC.layer.open("checkout", () => (busy ? SC.layer.open("checkout", () => {}) : close(true)));
     draw();
     setTimeout(() => root.querySelector("#scnm")?.focus({ preventScroll: true }), 50);
   };
@@ -613,4 +726,138 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
   SC.returnsHtml = () => `<p>${esc(S.returns || "Ask the seller about returns before you order.")}</p>`;
   /** Short label of the product's option row (single-row templates). */
   SC.optLabel = (p) => (p && p.ot) || "Size";
+})();
+
+/* ---------- /w/ quick-buy drawer: a product link opened from WhatsApp, Instagram, TikTok or Facebook ---------- */
+(() => {
+  const SC = window.SC;
+  if (!SC || !SC.w) return;
+  const S = SC.store;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const p = SC.byId(SC.w);
+  if (!p) return;
+  const css = `#scw{position:fixed;inset:0;z-index:2147482990;pointer-events:none;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#14161A}
+#scw *{box-sizing:border-box}
+html.sc-sheet .sca{display:none!important}
+#scw h2,#scw b,#scw button,#scw a,#scw p,#scw small,#scw span{text-transform:none;letter-spacing:normal;font-family:inherit}
+#scw .scw-bg{position:absolute;inset:0;background:rgba(15,23,42,.5);opacity:0;transition:opacity .25s}
+#scw.on .scw-bg{opacity:1;pointer-events:auto}
+#scw .scw-pn{position:absolute;left:0;right:0;bottom:0;max-height:92dvh;max-height:92vh;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .32s cubic-bezier(.22,1,.36,1);box-shadow:0 -10px 34px rgba(0,0,0,.25);pointer-events:auto}
+#scw.on .scw-pn{transform:none}
+@media(min-width:760px){#scw .scw-pn{left:50%;right:auto;bottom:50%;width:min(520px,94vw);max-height:88vh;border-radius:18px;transform:translate(-50%,58%) scale(.97);opacity:0;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s}#scw.on .scw-pn{transform:translate(-50%,50%);opacity:1}#scw .scw-grab{display:none}}
+#scw .scw-grab{width:40px;height:4px;border-radius:2px;background:#D1D5DB;margin:8px auto 2px;flex:none}
+#scw .scw-hd{display:flex;align-items:center;gap:10px;padding:6px 16px 10px;border-bottom:1px solid #F1F2F4;flex:none}
+#scw .scw-hd span{flex:1;min-width:0}#scw .scw-hd b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#scw .scw-hd small{color:#047857;font-size:12px;font-weight:600}
+#scw .scw-x{width:34px;height:34px;border-radius:50%;border:0;background:#F3F4F6;font-size:15px;font-weight:700;color:#374151;cursor:pointer;flex:none}
+#scw .scw-body{overflow-y:auto;padding:14px 16px 6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#scw .scw-pics{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}
+#scw .scw-pics::-webkit-scrollbar{display:none}
+#scw .scw-pics img{flex:none;width:78%;max-width:340px;aspect-ratio:4/5;object-fit:cover;border-radius:14px;background:#ECEAE6;scroll-snap-align:start}
+#scw .scw-pics img:only-child{width:100%;max-width:none;aspect-ratio:4/3}
+#scw h2{margin:0;font-size:19px;line-height:1.25}
+#scw .scw-pr{display:flex;align-items:baseline;gap:8px;margin:4px 0 6px;font-size:18px;font-weight:800;color:#047857}
+#scw .scw-pr s{font-size:14px;font-weight:500;color:#9CA3AF}
+#scw .scw-sum{margin:0 0 10px;color:#4B5563;font-size:14px}
+#scw .scw-lb{display:flex;justify-content:space-between;gap:10px;margin:12px 0 6px;font-size:13.5px}#scw .scw-lb span{color:#6B7280}#scw .scw-lb.bad span{color:#B91C1C;font-weight:600}
+#scw .scw-ch{display:flex;flex-wrap:wrap;gap:8px}
+#scw .scw-ch button{min-height:42px;padding:6px 14px;border:1.5px solid #E5E7EB;border-radius:10px;background:#fff;font:600 14px/1.2 inherit;color:#14161A;cursor:pointer}
+#scw .scw-ch button small{display:block;font-size:11.5px;font-weight:600;color:#6B7280}
+#scw .scw-ch button[aria-pressed=true]{border-color:#10B981;background:#F0FDF7}
+#scw .scw-ch.bad button{border-color:#FCA5A5}
+#scw .scw-qty{display:inline-flex;align-items:center;border:1.5px solid #E5E7EB;border-radius:10px}
+#scw .scw-qty button{width:42px;height:40px;border:0;background:none;font-size:18px;cursor:pointer;color:#14161A}#scw .scw-qty span{min-width:30px;text-align:center;font-weight:700}
+#scw .scw-more{display:inline-block;margin:14px 0 4px;color:#1769E8;font-weight:600;font-size:14px;text-decoration:none}
+#scw .scw-ft{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #F1F2F4;flex:none}
+#scw .scw-err{color:#B91C1C;font-size:13px;min-height:0}#scw .scw-err:not(:empty){margin-bottom:6px}
+#scw .scw-pri{width:100%;height:50px;border:0;border-radius:12px;background:#10B981;color:#fff;font:700 16px/1 inherit;cursor:pointer}
+#scw .scw-pri:disabled{background:#9CA3AF;cursor:default}
+#scw .scw-ft small{display:block;text-align:center;color:#6B7280;font-size:12px;margin-top:6px}
+#scw .scw-pill{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,120px);transition:transform .3s cubic-bezier(.22,1,.36,1);border:0;border-radius:999px;background:#10B981;color:#fff;font:700 14.5px/1 inherit;padding:14px 20px;box-shadow:0 10px 28px rgba(0,0,0,.25);cursor:pointer;pointer-events:auto;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scw.shut .scw-pill{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){#scw .scw-pn,#scw .scw-bg,#scw .scw-pill{transition:none}}`;
+  const st = document.createElement("style");
+  st.textContent = css;
+  let root;
+  const pick = {};
+  let q = 1, err = false;
+  const groups = p.o || [];
+  const opt = () => groups.map((g) => pick[g.t]).filter(Boolean).join(" / ");
+  const unit = () => SC.unit(p, opt(), []);
+  const soldOut = p.stock !== null && p.stock <= 0;
+  const maxQ = p.stock === null ? 20 : Math.max(1, Math.min(20, p.stock));
+  const draw = () => {
+    const pics = p.img.slice(0, 5);
+    const missing = groups.find((g) => !pick[g.t]);
+    root.querySelector(".scw-pn").innerHTML = `<div class="scw-grab"></div>
+<div class="scw-hd"><span><b>${esc(S.name)}</b><small>🔒 Secure checkout</small></span><button class="scw-x" data-wx aria-label="Close">✕</button></div>
+<div class="scw-body">${!p.img.length ? "" : `<div class="scw-pics">${pics.map((u, i) => `<img src="${esc(i ? SC.img(u, 720) : SC.img(u, 720))}" alt="${i ? "" : esc(p.n)}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">`).join("")}</div>`}
+<h2>${esc(p.n)}</h2><div class="scw-pr">${SC.N(unit())}${p.was && p.was > p.p ? `<s>${SC.N(p.was)}</s>` : ""}</div>${p.sum ? `<p class="scw-sum">${esc(p.sum)}</p>` : ""}
+${groups.map((g) => `<div class="scw-lb ${err && !pick[g.t] ? "bad" : ""}"><b>${esc(g.t)}</b><span>${err && !pick[g.t] ? `Please choose ${esc(g.t.toLowerCase())}` : pick[g.t] ? esc(pick[g.t]) : "Choose one"}</span></div><div class="scw-ch ${err && !pick[g.t] ? "bad" : ""}" role="group" aria-label="${esc(g.t)}">${g.v.map((v, j) => `<button type="button" data-wg="${esc(g.t)}" data-wv="${esc(v)}" aria-pressed="${pick[g.t] === v}">${esc(v)}${g.a && g.a[j] ? `<small>+${SC.N(g.a[j])}</small>` : ""}</button>`).join("")}</div>`).join("")}
+${soldOut ? "" : `<div class="scw-lb"><b>Quantity</b></div><div class="scw-qty"><button type="button" data-wq="-1" aria-label="Less">−</button><span>${q}</span><button type="button" data-wq="1" aria-label="More">+</button></div>`}
+<div><a class="scw-more" href="${esc(SC.link(p.id))}">View full details →</a></div></div>
+<div class="scw-ft"><div class="scw-err" role="alert">${err && missing ? `Please choose ${esc(missing.t.toLowerCase())}.` : ""}</div><button class="scw-pri" data-wgo ${soldOut ? "disabled" : ""}>${soldOut ? "Sold out" : `Checkout · ${SC.N(unit() * q)}`}</button><small>${soldOut ? `Message ${esc(S.name)} to ask when it’s back.` : (p.ex || []).length || (p.qs || []).length ? "Extras, questions and delivery come next" : "Delivery and payment come next"}</small></div>`;
+  };
+  const show = () => {
+    root.classList.add("on");
+    root.classList.remove("shut");
+    document.documentElement.style.overflow = "hidden";
+    document.documentElement.classList.add("sc-sheet");
+    SC.layer.open("drawer", () => hide(true));
+    SC.track(p.id === SC.w ? null : p.id);
+  };
+  const hide = (fromBack) => {
+    if (fromBack !== true) SC.layer.close("drawer");
+    root.classList.remove("on");
+    root.classList.add("shut");
+    document.documentElement.style.overflow = "";
+    if (!document.querySelector("#scx.on")) document.documentElement.classList.remove("sc-sheet");
+  };
+  const start = () => {
+    document.head.appendChild(st);
+    root = document.createElement("div");
+    root.id = "scw";
+    root.innerHTML = `<div class="scw-bg" data-wx></div><div class="scw-pn" role="dialog" aria-modal="true" aria-label="${esc(p.n)}"></div><button class="scw-pill" data-wopen>View ${esc(p.n)}</button>`;
+    document.body.appendChild(root);
+    draw();
+    root.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-wx],[data-wg],[data-wq],[data-wgo],[data-wopen]");
+      if (!t) return;
+      const d = t.dataset;
+      if ("wx" in d) hide();
+      else if ("wopen" in d) show();
+      else if (d.wg) {
+        pick[d.wg] = d.wv;
+        const y = root.querySelector(".scw-body").scrollTop;
+        draw();
+        root.querySelector(".scw-body").scrollTop = y;
+      } else if (d.wq) {
+        q = Math.max(1, Math.min(maxQ, q + +d.wq));
+        draw();
+      } else if ("wgo" in d) {
+        if (groups.some((g) => !pick[g.t])) {
+          err = true;
+          draw();
+          root.querySelector(".scw-ch.bad")?.scrollIntoView({ block: "center", behavior: "smooth" });
+          return;
+        }
+        err = false;
+        SC.checkout([{ id: p.id, n: p.n, p: unit(), q, o: opt(), img: p.img[0] ? SC.img(p.img[0], 240) : "" }], () => {
+          q = 1;
+        });
+      }
+    });
+    // Swipe the handle down to close.
+    let y0 = null;
+    root.addEventListener("touchstart", (e) => {
+      if (e.target.closest(".scw-grab,.scw-hd") && !e.target.closest("button")) y0 = e.touches[0].clientY;
+    }, { passive: true });
+    root.addEventListener("touchend", (e) => {
+      if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) hide();
+      y0 = null;
+    }, { passive: true });
+    // Back from Paystack: the checkout shows the result; the drawer waits behind it, closed.
+    if (SC.returning) root.classList.add("shut");
+    else requestAnimationFrame(() => requestAnimationFrame(show));
+  };
+  document.readyState === "loading" ? addEventListener("DOMContentLoaded", start) : start();
 })();

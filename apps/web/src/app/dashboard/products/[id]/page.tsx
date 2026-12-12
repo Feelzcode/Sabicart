@@ -39,7 +39,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
         <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">{p.name}</h1>
         {p.status === "ACTIVE" ? (
           <ShareLink
-            url={`${storeUrl(store.slug)}/p/${p.slug}`}
+            url={`${storeUrl(store.slug)}/w/${p.slug}`}
             title={p.name}
             text={`${p.name} · ${formatMoney(p.price, c)} · ${store.name}`}
           />
