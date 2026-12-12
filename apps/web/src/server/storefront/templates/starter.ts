@@ -60,5 +60,17 @@ export function starter(h: string): string {
     "\nrender();drawBag();",
     "\nif(SC.open){cur=P.find(p=>p.id==SC.open);if(cur)view='product'}render();drawBag();",
   );
+  // Prices include the chosen option's extra cost, the same way the server works them out.
+  h = rep(
+    h,
+    "function item(p){const s=qs[p.id];return {id:p.id,n:p.n,p:p.p,",
+    "function item(p){const s=qs[p.id];return {id:p.id,n:p.n,p:uP(p,s.o),",
+  );
+  h = rep(h, "${N(p.p*s.q)}", "${N(uP(p,s.o)*s.q)}", { all: true });
+  h = rep(
+    h,
+    "const P=",
+    "const uP=(p,o)=>{const r=SC.byId(p.id);return r?SC.unit(r,o||'',[]):p.p};\nconst P=",
+  );
   return h;
 }

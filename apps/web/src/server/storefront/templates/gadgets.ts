@@ -5,7 +5,7 @@ import { hashWiring } from "./hash";
 export function gadgets(h: string): string {
   h = replaceProducts(
     h,
-    "(()=>{const CK={};SC.cats.forEach((c,i)=>CK[c]='k'+i);return SC.products.map(x=>({id:x.id,name:SC.esc(x.n),cat:CK[x.c],tag:SC.esc(x.f.length?x.f.slice(0,3).join(' · '):x.sum),pics:x.img.length?x.img.map((_,i)=>i?x.id+'~'+i:x.id):[x.id],base:x.p,opts:Object.fromEntries(x.o.map(g=>[SC.esc(g.t),g.v.map(v=>[SC.esc(v),0,''])])),cols:[['','',null]],stock:x.stock==null?99:Math.max(x.stock,0),dh:SC.descHtml(x,true),raw:x}))})()",
+    "(()=>{const CK={};SC.cats.forEach((c,i)=>CK[c]='k'+i);return SC.products.map(x=>({id:x.id,name:SC.esc(x.n),cat:CK[x.c],tag:SC.esc(x.f.length?x.f.slice(0,3).join(' · '):x.sum),pics:x.img.length?x.img.map((_,i)=>i?x.id+'~'+i:x.id):[x.id],base:x.p,opts:Object.fromEntries(x.o.map(g=>[SC.esc(g.t),g.v.map((v,j)=>[SC.esc(v),g.a?g.a[j]:0,''])])),cols:[['','',null]],stock:x.stock==null?99:Math.max(x.stock,0),dh:SC.descHtml(x,true),raw:x}))})()",
   );
   h = rep(h, "const N=n=>'₦'+n.toLocaleString('en-NG');", "const N=SC.N;");
   h = rep(

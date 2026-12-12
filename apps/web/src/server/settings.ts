@@ -68,3 +68,29 @@ export async function setSubdomainsOn(on: boolean, userId: string) {
     create: { key: "stores.subdomains", value: on, updatedById: userId },
   });
 }
+
+import { DEFAULT_PRICE_FLOOR } from "@sabicart/core";
+
+/** Lowest price a buyer can pay per currency, in minor units. Set in /admin/settings. */
+export async function getPriceFloors(): Promise<Record<string, number>> {
+  try {
+    const row = await getDb().siteSetting.findUnique({ where: { key: "pricing.floor" } });
+    const v = (row?.value ?? {}) as Record<string, unknown>;
+    const out: Record<string, number> = { ...DEFAULT_PRICE_FLOOR };
+    for (const k of Object.keys(DEFAULT_PRICE_FLOOR)) {
+      const n = v[k];
+      if (typeof n === "number" && Number.isInteger(n) && n >= 0) out[k] = n;
+    }
+    return out;
+  } catch {
+    return { ...DEFAULT_PRICE_FLOOR };
+  }
+}
+
+export async function setPriceFloors(floors: Record<string, number>, userId: string) {
+  await getDb().siteSetting.upsert({
+    where: { key: "pricing.floor" },
+    update: { value: floors, updatedById: userId },
+    create: { key: "pricing.floor", value: floors, updatedById: userId },
+  });
+}

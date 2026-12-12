@@ -1,4 +1,4 @@
-import { rep, replaceProducts } from "../patch-utils";
+import { choicePrices, rep, replaceProducts } from "../patch-utils";
 import { hashWiring } from "./hash";
 
 /** Sage Studio (Social Boutique): profile header, highlight circles, feed, app-style tab bar. */
@@ -93,7 +93,8 @@ export function boutique(h: string): string {
   );
   h = hashWiring(h, {
     items:
-      "bag.map(b=>{const p=byId(b.id);return{id:p.id,n:p.raw.n,p:p.price,q:b.q,o:b.s=='One size'?'':b.s,img:img(p.id,1)}})",
+      "bag.map(b=>{const p=byId(b.id);return{id:p.id,n:p.raw.n,p:uP(p,b.s),q:b.q,o:b.s=='One size'?'':b.s,img:img(p.id,1)}})",
   });
+  h = choicePrices(h);
   return h;
 }

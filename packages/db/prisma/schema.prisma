@@ -601,6 +601,10 @@ model Product {
   trackStock     Boolean       @default(true)
   stock          Int           @default(0) // used when the product has no variants
   position       Int           @default(0)
+  /// Paid add-ons the buyer can tick, e.g. [{"name":"Gift wrap","price":150000}]. Up to 6.
+  extras         Json          @default("[]")
+  /// Questions answered at checkout, e.g. [{"label":"Date you need it","type":"date","required":true,"hint":""}]. Up to 4.
+  questions      Json          @default("[]")
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -650,6 +654,8 @@ model OptionValue {
   groupId  String
   value    String
   position Int    @default(0)
+  /// Added to the product price when this choice is picked (minor units).
+  priceDelta Int  @default(0)
 
   group OptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
@@ -785,6 +791,8 @@ model OrderItem {
   imageUrl  String?
   unitPrice Int
   quantity  Int
+  /// What the buyer chose and answered, with the prices at the time of the order. Never changed after.
+  config    Json?
 
   order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)

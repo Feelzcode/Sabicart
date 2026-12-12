@@ -1,4 +1,4 @@
-import { type CountryCode, formatMoney } from "@sabicart/core";
+import { type CountryCode, formatMoney, lineDetail } from "@sabicart/core";
 import { cn } from "@sabicart/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -245,9 +245,14 @@ export default async function TrackOrder({
                   <span className="min-w-0 flex-1 text-sm">
                     <b className="block truncate">{it.name}</b>
                     <small className="text-muted">
-                      {Object.values((it.options as Record<string, string>) ?? {}).join(", ")}
-                      {Object.keys((it.options as object) ?? {}).length ? " · " : ""}Qty {it.quantity}
+                      {lineDetail(it.options, it.config, money).picks}
+                      {lineDetail(it.options, it.config).picks ? " · " : ""}Qty {it.quantity}
                     </small>
+                    {lineDetail(it.options, it.config).answers.map((a) => (
+                      <small key={a.label} className="block whitespace-pre-wrap text-muted">
+                        {a.label}: {a.answer}
+                      </small>
+                    ))}
                   </span>
                   <b className="text-sm">{money(it.unitPrice * it.quantity)}</b>
                 </li>

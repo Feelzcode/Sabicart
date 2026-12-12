@@ -29,7 +29,11 @@ type Snapshot = {
     alt: string | null;
     position: number;
   }[];
-  options: { name: string; position: number; values: { value: string; position: number }[] }[];
+  options: {
+    name: string;
+    position: number;
+    values: { value: string; position: number; priceDelta?: number }[];
+  }[];
 };
 type QueueItem = { p: string; u: string[]; r: boolean };
 
@@ -182,12 +186,26 @@ export async function importBatch(
     slugs.add(s);
     return s;
   };
-  const optionCreate = (opts: Batch["items"][number]["product"]["options"]) =>
-    opts.map((g, i) => ({
-      name: g.name,
-      position: i,
-      values: { create: [...new Set(g.values)].map((value, j) => ({ value, position: j })) },
-    }));
+  // Keeps a choice's extra cost when an update brings the same group and value again.
+  const optionCreate = (
+    opts: Batch["items"][number]["product"]["options"],
+    keep: { name: string; values: { value: string; priceDelta: number }[] }[] = [],
+  ) =>
+    opts.map((g, i) => {
+      const old = keep.find((k) => k.name.toLowerCase() === g.name.toLowerCase());
+      return {
+        name: g.name,
+        position: i,
+        values: {
+          create: [...new Set(g.values)].map((value, j) => ({
+            value,
+            position: j,
+            priceDelta:
+              old?.values.find((v) => v.value.toLowerCase() === value.toLowerCase())?.priceDelta ?? 0,
+          })),
+        },
+      };
+    });
 
   for (const it of batch.items) {
     const d = it.product;
@@ -237,7 +255,7 @@ export async function importBatch(
         options: cur.optionGroups.map((g) => ({
           name: g.name,
           position: g.position,
-          values: g.values.map((v) => ({ value: v.value, position: v.position })),
+          values: g.values.map((v) => ({ value: v.value, position: v.position, priceDelta: v.priceDelta })),
         })),
       });
       await db.$transaction(async (tx) => {
@@ -249,7 +267,9 @@ export async function importBatch(
             description: fields.description ?? cur.description,
             categoryId: fields.categoryId ?? cur.categoryId,
             sku: fields.sku ?? cur.sku,
-            ...(d.options.length ? { optionGroups: { create: optionCreate(d.options) } } : {}),
+            ...(d.options.length
+              ? { optionGroups: { create: optionCreate(d.options, cur.optionGroups) } }
+              : {}),
           },
         });
       });

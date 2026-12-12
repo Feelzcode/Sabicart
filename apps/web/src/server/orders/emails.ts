@@ -1,5 +1,5 @@
 import "server-only";
-import { type CountryCode, formatMoney } from "@sabicart/core";
+import { type CountryCode, formatMoney, lineDetail } from "@sabicart/core";
 import { hmac } from "@/server/crypto";
 import { layout, sendEmail } from "@/server/email";
 
@@ -24,7 +24,7 @@ export type MailOrder = {
   deliveryDueAt?: Date | null;
   refundAmount?: number | null;
   customer: { name: string; phone: string; email: string | null };
-  items: { name: string; options: unknown; unitPrice: number; quantity: number }[];
+  items: { name: string; options: unknown; config?: unknown; unitPrice: number; quantity: number }[];
   store: { name: string; country: string; whatsapp: string | null; supportEmail: string | null };
 };
 
@@ -38,19 +38,17 @@ const feeWord = (o: MailOrder, m: (n: number) => string) =>
         ? "Paid to the rider"
         : "Free";
 
-const opt = (o: unknown) => {
-  if (!o || typeof o !== "object") return "";
-  const v = Object.values(o as Record<string, string>).filter(Boolean);
-  return v.length ? ` (${v.join(", ")})` : "";
-};
+/** Choices, extras and answers from the order line's snapshot. */
+const detail = (i: MailOrder["items"][number], m: (n: number) => string) =>
+  lineDetail(i.options, i.config, m);
 
 function table(o: MailOrder) {
   const m = (n: number) => formatMoney(n, o.store.country as CountryCode);
   const rows = o.items
-    .map(
-      (i) =>
-        `<tr><td style="padding:6px 0;font-size:14px">${i.quantity} × ${esc(i.name)}${esc(opt(i.options))}</td><td align="right" style="padding:6px 0;font-size:14px;white-space:nowrap">${m(i.unitPrice * i.quantity)}</td></tr>`,
-    )
+    .map((i) => {
+      const d = detail(i, m);
+      return `<tr><td style="padding:6px 0;font-size:14px">${i.quantity} × ${esc(i.name)}${d.picks ? ` (${esc(d.picks)})` : ""}${d.answers.map((a) => `<div style="font-size:13px;color:#4B5563;margin-top:2px">${esc(a.label)}: ${esc(a.answer)}</div>`).join("")}</td><td align="right" style="padding:6px 0;font-size:14px;white-space:nowrap;vertical-align:top">${m(i.unitPrice * i.quantity)}</td></tr>`;
+    })
     .join("");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #EEF0F2;border-bottom:1px solid #EEF0F2;margin:14px 0">${rows}
 <tr><td style="padding:6px 0;color:#6B7280;font-size:14px">${esc(o.deliveryZoneName)}</td><td align="right" style="padding:6px 0;color:#6B7280;font-size:14px">${feeWord(o, m)}</td></tr>
@@ -60,7 +58,13 @@ function table(o: MailOrder) {
 function itemsText(o: MailOrder) {
   const m = (n: number) => formatMoney(n, o.store.country as CountryCode);
   return [
-    ...o.items.map((i) => `${i.quantity} x ${i.name}${opt(i.options)} — ${m(i.unitPrice * i.quantity)}`),
+    ...o.items.map((i) => {
+      const d = detail(i, m);
+      return [
+        `${i.quantity} x ${i.name}${d.picks ? ` (${d.picks})` : ""} — ${m(i.unitPrice * i.quantity)}`,
+        ...d.answers.map((a) => `   ${a.label}: ${a.answer}`),
+      ].join("\n");
+    }),
     `${o.deliveryZoneName}: ${feeWord(o, m)}`,
     `Total: ${m(o.total)}`,
   ].join("\n");

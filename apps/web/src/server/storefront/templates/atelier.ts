@@ -1,4 +1,4 @@
-import { rep, replaceProducts } from "../patch-utils";
+import { choicePrices, rep, replaceProducts } from "../patch-utils";
 import { hashWiring } from "./hash";
 
 /** Àṣà Atelier (Warm Editorial): hash-routed pages, size picker, bag drawer. */
@@ -80,8 +80,9 @@ export function atelier(h: string): string {
   // Checkout and links
   h = hashWiring(h, {
     items:
-      "bag.map(b=>{const p=byId(b.id);return{id:p.id,n:p.raw.n,p:p.price,q:b.q,o:opt(b),img:img(p.id,1)}})",
+      "bag.map(b=>{const p=byId(b.id);return{id:p.id,n:p.raw.n,p:uP(p,b.s),q:b.q,o:opt(b),img:img(p.id,1)}})",
     empty: "shop",
   });
+  h = choicePrices(h);
   return h;
 }

@@ -1,4 +1,4 @@
-import { type CountryCode, formatMoney } from "@sabicart/core";
+import { type CountryCode, formatMoney, lineDetail } from "@sabicart/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { shipLine } from "@/lib/ship";
@@ -127,7 +127,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
     items: o.items.map((i) => ({
       name: i.name,
       q: i.quantity,
-      opts: Object.values((i.options as Record<string, string>) ?? {}).join(", "),
+      opts: lineDetail(i.options, i.config, money).picks,
+      answers: lineDetail(i.options, i.config).answers,
       price: money(i.unitPrice * i.quantity),
       img: i.imageUrl ? imageUrl(i.imageUrl, 160) : null,
     })),

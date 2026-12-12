@@ -25,7 +25,14 @@ export type CardOrder = {
   buyerSaysPaid: boolean;
   holdLeft: number | null;
   ship: string | null;
-  items: { name: string; q: number; opts: string; price: string; img: string | null }[];
+  items: {
+    name: string;
+    q: number;
+    opts: string;
+    answers: { label: string; answer: string }[];
+    price: string;
+    img: string | null;
+  }[];
   delivery: {
     method: string;
     status: string | null;
@@ -217,8 +224,9 @@ export function OrderCard({ o }: { o: CardOrder }) {
         </a>
       </div>
       <ul className="grid gap-2">
-        {o.items.map((i) => (
-          <li key={`${i.name}${i.opts}`} className="flex items-center gap-3">
+        {o.items.map((i, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: order lines never reorder
+          <li key={k} className="flex items-start gap-3">
             {i.img ? (
               // biome-ignore lint/performance/noImgElement: small remote thumbnail
               <img src={i.img} alt="" className="size-12 flex-none rounded-lg bg-sub object-cover" />
@@ -227,6 +235,12 @@ export function OrderCard({ o }: { o: CardOrder }) {
             )}
             <span className="min-w-0 flex-1 text-sm">
               {i.q}× {i.name} {i.opts ? <small className="text-muted">({i.opts})</small> : null}
+              {i.answers.map((a) => (
+                <span key={a.label} className="mt-1 block rounded-md bg-sub px-2 py-1 text-[13px]">
+                  <b className="font-semibold">{a.label}:</b>{" "}
+                  <span className="whitespace-pre-wrap">{a.answer}</span>
+                </span>
+              ))}
             </span>
             <b className="text-sm">{i.price}</b>
           </li>

@@ -5,7 +5,7 @@ import { hashWiring } from "./hash";
 export function beauty(h: string): string {
   h = replaceProducts(
     h,
-    "(()=>{const CK={};SC.cats.forEach((c,i)=>CK[c]='k'+i);return SC.products.map(x=>({id:x.id,name:SC.esc(x.n),sub:SC.esc(x.sum),cat:CK[x.c],price:x.p,skins:[],bd:x.was?'Sale':x.isNew&&SC.products.length>4?'New':'',opts:Object.fromEntries(x.o.map(g=>[SC.esc(g.t),g.v.map(v=>[SC.esc(v),0])])),d:SC.descHtml(x,true),raw:x}))})()",
+    "(()=>{const CK={};SC.cats.forEach((c,i)=>CK[c]='k'+i);return SC.products.map(x=>({id:x.id,name:SC.esc(x.n),sub:SC.esc(x.sum),cat:CK[x.c],price:x.p,skins:[],bd:x.was?'Sale':x.isNew&&SC.products.length>4?'New':'',opts:Object.fromEntries(x.o.map(g=>[SC.esc(g.t),g.v.map((v,j)=>[SC.esc(v),g.a?g.a[j]:0])])),d:SC.descHtml(x,true),raw:x}))})()",
   );
   h = rep(h, "const N=n=>'₦'+n.toLocaleString('en-NG');", "const N=SC.N;");
   h = rep(

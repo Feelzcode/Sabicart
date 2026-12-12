@@ -1,6 +1,6 @@
 "use server";
 
-import { type CountryCode, slugify, toMinor } from "@sabicart/core";
+import { CONFIG_LIMITS, type CountryCode, priceFloor, slugify, toMinor } from "@sabicart/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/server/db";
@@ -39,9 +39,33 @@ const schema = z.object({
       z.object({
         name: z.string().trim().min(1).max(30),
         values: z.array(z.string().trim().min(1).max(40)).min(1).max(30),
+        /** Extra cost of each choice, same order as values, in major units (₦). 0 = no change. */
+        adds: z.array(z.number().min(0).max(100_000_000)).max(30).optional().default([]),
       }),
     )
     .max(3),
+  extras: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, "Name each extra").max(CONFIG_LIMITS.extraName),
+        price: z.number().positive("Give each extra a price").max(100_000_000),
+      }),
+    )
+    .max(CONFIG_LIMITS.extras, `Up to ${CONFIG_LIMITS.extras} extras`)
+    .optional()
+    .default([]),
+  questions: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1, "Write each question").max(CONFIG_LIMITS.questionLabel),
+        type: z.enum(["text", "long", "date"]),
+        required: z.boolean(),
+        hint: z.string().trim().max(CONFIG_LIMITS.hint).optional().default(""),
+      }),
+    )
+    .max(CONFIG_LIMITS.questions, `Up to ${CONFIG_LIMITS.questions} questions`)
+    .optional()
+    .default([]),
   images: z
     .array(
       z.object({
@@ -53,7 +77,7 @@ const schema = z.object({
     )
     .max(8),
 });
-export type ProductInput = z.infer<typeof schema>;
+export type ProductInput = z.input<typeof schema>;
 
 export async function saveProduct(
   input: ProductInput,
@@ -69,6 +93,14 @@ export async function saveProduct(
     return { ok: false, error: "The old price must be higher than the price" };
   const db = getDb();
   const country = store.country as CountryCode;
+  const { getPriceFloors } = await import("@/server/settings");
+  const floor = priceFloor(store.currency, await getPriceFloors());
+  if (toMinor(d.price, country) < floor) {
+    const { formatMoney } = await import("@sabicart/core");
+    return { ok: false, error: `The lowest price you can set is ${formatMoney(floor, country)}.` };
+  }
+  if (new Set(d.extras.map((x) => x.name.toLowerCase())).size !== d.extras.length)
+    return { ok: false, error: "Two extras have the same name. Give each one its own name." };
 
   if (!d.id) {
     const { planFor } = await import("@/server/plan");
@@ -124,6 +156,8 @@ export async function saveProduct(
     summary: d.summary || null,
     facts: d.facts.filter(Boolean),
     description: d.description || null,
+    extras: d.extras.map((x) => ({ name: x.name, price: toMinor(x.price, country) })),
+    questions: d.questions.map((q) => ({ label: q.label, type: q.type, required: q.required, hint: q.hint })),
   };
   const images = d.images.map((im, i) => ({
     provider: "CLOUDINARY" as const,
@@ -133,11 +167,22 @@ export async function saveProduct(
     height: im.height,
     position: i,
   }));
-  const optionGroups = d.options.map((g, i) => ({
-    name: g.name,
-    position: i,
-    values: { create: [...new Set(g.values)].map((value, j) => ({ value, position: j })) },
-  }));
+  const optionGroups = d.options.map((g, i) => {
+    const seen = new Set<string>();
+    const values: { value: string; add: number }[] = [];
+    for (const [j, value] of g.values.entries()) {
+      if (seen.has(value)) continue;
+      seen.add(value);
+      values.push({ value, add: g.adds[j] ?? 0 });
+    }
+    return {
+      name: g.name,
+      position: i,
+      values: {
+        create: values.map((v, j) => ({ value: v.value, position: j, priceDelta: toMinor(v.add, country) })),
+      },
+    };
+  });
 
   const id = await db.$transaction(async (tx) => {
     if (d.id) {

@@ -1,11 +1,17 @@
+import { COUNTRIES } from "@sabicart/core";
 import { Card } from "@/components/ui";
 import { subdomainUrl } from "@/lib/store-url";
-import { getHomeTheme, getSubdomainsOn, HOME_THEMES } from "@/server/settings";
+import { getHomeTheme, getPriceFloors, getSubdomainsOn, HOME_THEMES } from "@/server/settings";
+import { PriceFloorForm } from "./price-floor";
 import { SubdomainSwitch } from "./subdomain-switch";
 import { ThemeForm } from "./theme-form";
 
 export default async function SiteSettings() {
-  const [theme, subOn] = await Promise.all([getHomeTheme(), getSubdomainsOn()]);
+  const [theme, subOn, floors] = await Promise.all([getHomeTheme(), getSubdomainsOn(), getPriceFloors()]);
+  const floorRows = Object.entries(floors).map(([currency, minor]) => {
+    const c = Object.values(COUNTRIES).find((x) => x.currency === currency);
+    return { currency, symbol: c?.symbol ?? currency, major: minor / (c?.minorUnits ?? 100) };
+  });
   const example = subdomainUrl("ada")?.replace(/^https?:\/\//, "") ?? null;
   return (
     <div className="grid gap-5">
@@ -25,6 +31,14 @@ export default async function SiteSettings() {
           the short links won’t open. Both links keep working either way.
         </p>
         <SubdomainSwitch on={subOn} example={example} />
+      </Card>
+      <Card>
+        <h2 className="text-lg font-bold">Lowest product price</h2>
+        <p className="mb-4 mt-1 text-sm text-muted">
+          Sellers can’t set a price below this, and checkout refuses any item that would cost less, after
+          choices and extras. One amount per currency.
+        </p>
+        <PriceFloorForm rows={floorRows} />
       </Card>
     </div>
   );

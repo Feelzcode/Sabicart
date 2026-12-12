@@ -8,7 +8,16 @@ import { shrinkImage } from "@/lib/shrink-image";
 import { deleteProduct, getUploadTicket, type ProductInput, saveProduct } from "./actions";
 
 type Img = ProductInput["images"][number] & { preview?: string; uploading?: boolean; uid: string };
-type Opt = { uid: string; name: string; values: string[] };
+type Opt = { uid: string; name: string; values: string[]; adds: Record<string, string> };
+type Extra = { uid: string; name: string; price: string };
+type Question = {
+  uid: string;
+  label: string;
+  type: "text" | "long" | "date";
+  required: boolean;
+  hint: string;
+};
+const num = (s: string) => Number(s.replace(/[^\d.]/g, "")) || 0;
 
 const OPTION_TYPES: Record<string, string[]> = {
   Size: ["XS", "S", "M", "L", "XL", "XXL"],
@@ -30,9 +39,11 @@ export function ProductForm({
 }: {
   currency: string;
   categories: string[];
-  initial?: Omit<ProductInput, "options" | "images"> & {
-    options: { name: string; values: string[] }[];
+  initial?: Omit<ProductInput, "options" | "images" | "extras" | "questions"> & {
+    options: { name: string; values: string[]; adds?: number[] }[];
     images: ProductInput["images"];
+    extras?: { name: string; price: number }[];
+    questions?: Omit<Question, "uid">[];
   };
 }) {
   const router = useRouter();
@@ -49,7 +60,20 @@ export function ProductForm({
   const [summary, setSummary] = useState(initial?.summary ?? "");
   const [facts, setFacts] = useState<string[]>(initial?.facts.length ? initial.facts : ["", ""]);
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [opts, setOpts] = useState<Opt[]>((initial?.options ?? []).map((o) => ({ ...o, uid: uid() })));
+  const [opts, setOpts] = useState<Opt[]>(
+    (initial?.options ?? []).map((o) => ({
+      name: o.name,
+      values: o.values,
+      adds: Object.fromEntries(o.values.map((v, j) => [v, o.adds?.[j] ? String(o.adds[j]) : ""])),
+      uid: uid(),
+    })),
+  );
+  const [extras, setExtras] = useState<Extra[]>(
+    (initial?.extras ?? []).map((x) => ({ uid: uid(), name: x.name, price: String(x.price) })),
+  );
+  const [questions, setQuestions] = useState<Question[]>(
+    (initial?.questions ?? []).map((q) => ({ ...q, uid: uid() })),
+  );
   const [imgs, setImgs] = useState<Img[]>((initial?.images ?? []).map((i) => ({ ...i, uid: uid() })));
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -134,7 +158,18 @@ export function ProductForm({
         description,
         options: opts
           .filter((o) => o.name.trim() && o.values.length)
-          .map(({ name, values }) => ({ name, values })),
+          .map(({ name, values, adds }) => ({ name, values, adds: values.map((v) => num(adds[v] ?? "")) })),
+        extras: extras
+          .filter((x) => x.name.trim() || x.price)
+          .map((x) => ({ name: x.name.trim(), price: num(x.price) })),
+        questions: questions
+          .filter((q) => q.label.trim())
+          .map(({ label, type, required, hint }) => ({
+            label: label.trim(),
+            type,
+            required,
+            hint: hint.trim(),
+          })),
         images: imgs.map(({ url, key, width, height }) => ({ url, key, width, height })),
       });
       if (r.ok) router.push("/dashboard/products");
@@ -333,7 +368,11 @@ export function ProductForm({
                   value={o.name}
                   aria-label="Option type"
                   onChange={(e) =>
-                    setOpts(opts.map((x, k) => (k === i ? { ...x, name: e.target.value, values: [] } : x)))
+                    setOpts(
+                      opts.map((x, k) =>
+                        k === i ? { ...x, name: e.target.value, values: [], adds: {} } : x,
+                      ),
+                    )
                   }
                 >
                   {[...new Set([o.name, ...Object.keys(OPTION_TYPES)])].map((t) => (
@@ -393,6 +432,44 @@ export function ProductForm({
                   Add
                 </button>
               </form>
+              {o.values.length ? (
+                <details
+                  className="rounded-lg bg-sub/60 px-3 py-2"
+                  open={o.values.some((v) => num(o.adds[v] ?? "") > 0)}
+                >
+                  <summary className="cursor-pointer text-sm font-bold">
+                    Extra cost for some choices (optional)
+                  </summary>
+                  <p className="mt-1 text-[13px] text-muted">
+                    Leave empty when a choice costs the same. Buyers see “XL +{currency}2,000” and pay the new
+                    total.
+                  </p>
+                  <div className="mt-2 grid gap-1.5">
+                    {o.values.map((v) => (
+                      <div key={v} className="flex items-center gap-2 text-sm">
+                        <span className="flex-1 font-semibold">{v}</span>
+                        <span className="flex-none whitespace-nowrap text-muted">+{currency}</span>
+                        <Input
+                          inputMode="decimal"
+                          className="h-10 w-28! flex-none"
+                          placeholder="0"
+                          aria-label={`Extra cost for ${v}`}
+                          value={o.adds[v] ?? ""}
+                          onChange={(e) =>
+                            setOpts(
+                              opts.map((x, k) =>
+                                k === i
+                                  ? { ...x, adds: { ...x.adds, [v]: e.target.value.replace(/[^\d.]/g, "") } }
+                                  : x,
+                              ),
+                            )
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              ) : null}
             </div>
           ))}
           {opts.length < 3 ? (
@@ -406,11 +483,156 @@ export function ProductForm({
                     uid: uid(),
                     name: Object.keys(OPTION_TYPES).find((t) => !opts.some((o) => o.name === t)) ?? "Size",
                     values: [],
+                    adds: {},
                   },
                 ])
               }
             >
               + Add {opts.length ? "another option" : "an option"}
+            </button>
+          ) : null}
+        </section>
+
+        <section className={sec}>
+          <div>
+            <h2 className="text-lg font-bold">Extras (optional)</h2>
+            <p className="text-[13px] text-muted">
+              Paid add-ons buyers can tick, e.g. Gift wrap, Express tailoring, Extra topping. Up to 6.
+            </p>
+          </div>
+          {extras.map((x, i) => (
+            <div key={x.uid} className="flex flex-wrap items-center gap-2">
+              <Input
+                className="w-auto! min-w-0 flex-[1_1_180px]"
+                maxLength={60}
+                placeholder="e.g. Gift wrap and a note"
+                aria-label={`Extra ${i + 1} name`}
+                value={x.name}
+                onChange={(e) =>
+                  setExtras(extras.map((y, k) => (k === i ? { ...y, name: e.target.value } : y)))
+                }
+              />
+              <span className="flex flex-none items-center gap-1">
+                <span className="whitespace-nowrap font-semibold text-muted">+{currency}</span>
+                <Input
+                  inputMode="decimal"
+                  className="w-28! flex-none"
+                  placeholder="1500"
+                  aria-label={`Extra ${i + 1} price`}
+                  value={x.price}
+                  onChange={(e) =>
+                    setExtras(
+                      extras.map((y, k) =>
+                        k === i ? { ...y, price: e.target.value.replace(/[^\d.]/g, "") } : y,
+                      ),
+                    )
+                  }
+                />
+              </span>
+              <button
+                type="button"
+                aria-label={`Remove extra ${i + 1}`}
+                className="grid size-10 flex-none place-items-center rounded-full text-muted hover:bg-sub"
+                onClick={() => setExtras(extras.filter((_, k) => k !== i))}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          {extras.length < 6 ? (
+            <button
+              type="button"
+              className={cn(btn.ghost, "justify-self-start")}
+              onClick={() => setExtras([...extras, { uid: uid(), name: "", price: "" }])}
+            >
+              + Add an extra
+            </button>
+          ) : null}
+        </section>
+
+        <section className={sec}>
+          <div>
+            <h2 className="text-lg font-bold">Questions for the buyer (optional)</h2>
+            <p className="text-[13px] text-muted">
+              Things you need to know before you make or send this item, e.g. Date you need it, Name to
+              engrave, Message on the cake. Answered at checkout and shown on the order. Up to 4.
+            </p>
+          </div>
+          {questions.map((q, i) => (
+            <div key={q.uid} className="grid gap-2 rounded-xl border border-line p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  className="w-auto! min-w-0 flex-[1_1_180px]"
+                  maxLength={60}
+                  placeholder="e.g. Date you need it"
+                  aria-label={`Question ${i + 1}`}
+                  value={q.label}
+                  onChange={(e) =>
+                    setQuestions(questions.map((y, k) => (k === i ? { ...y, label: e.target.value } : y)))
+                  }
+                />
+                <Select
+                  className="w-auto! flex-none"
+                  aria-label={`Answer type for question ${i + 1}`}
+                  value={q.type}
+                  onChange={(e) =>
+                    setQuestions(
+                      questions.map((y, k) =>
+                        k === i ? { ...y, type: e.target.value as Question["type"] } : y,
+                      ),
+                    )
+                  }
+                >
+                  <option value="text">Short answer</option>
+                  <option value="long">Long text</option>
+                  <option value="date">Date</option>
+                </Select>
+                <label className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold">
+                  <input
+                    type="checkbox"
+                    className="size-[18px] accent-emerald"
+                    checked={q.required}
+                    onChange={(e) =>
+                      setQuestions(
+                        questions.map((y, k) => (k === i ? { ...y, required: e.target.checked } : y)),
+                      )
+                    }
+                  />
+                  Required
+                </label>
+                <button
+                  type="button"
+                  aria-label={`Remove question ${i + 1}`}
+                  className="grid size-10 flex-none place-items-center rounded-full text-muted hover:bg-sub"
+                  onClick={() => setQuestions(questions.filter((_, k) => k !== i))}
+                >
+                  ✕
+                </button>
+              </div>
+              <Input
+                maxLength={80}
+                className="text-sm"
+                placeholder="Hint for the buyer (optional), e.g. Happy 30th Ada"
+                aria-label={`Hint for question ${i + 1}`}
+                value={q.hint}
+                onChange={(e) =>
+                  setQuestions(questions.map((y, k) => (k === i ? { ...y, hint: e.target.value } : y)))
+                }
+              />
+            </div>
+          ))}
+          {questions.length < 4 ? (
+            <button
+              type="button"
+              className={cn(btn.ghost, "justify-self-start")}
+              onClick={() =>
+                setQuestions([
+                  ...questions,
+                  { uid: uid(), label: "", type: "text", required: false, hint: "" },
+                ])
+              }
+            >
+              + Add a question
             </button>
           ) : null}
         </section>

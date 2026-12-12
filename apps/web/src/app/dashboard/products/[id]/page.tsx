@@ -1,4 +1,4 @@
-import { COUNTRIES, type CountryCode, formatMoney, toMajor } from "@sabicart/core";
+import { COUNTRIES, type CountryCode, formatMoney, readExtras, readQuestions, toMajor } from "@sabicart/core";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { storeUrl } from "@/lib/store-url";
@@ -59,7 +59,13 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
           summary: p.summary ?? "",
           facts: p.facts,
           description: p.description ?? "",
-          options: p.optionGroups.map((g) => ({ name: g.name, values: g.values.map((v) => v.value) })),
+          options: p.optionGroups.map((g) => ({
+            name: g.name,
+            values: g.values.map((v) => v.value),
+            adds: g.values.map((v) => toMajor(v.priceDelta, c)),
+          })),
+          extras: readExtras(p.extras).map((x) => ({ name: x.name, price: toMajor(x.price, c) })),
+          questions: readQuestions(p.questions),
           images: p.images.map((i) => ({ url: i.url, key: i.key, width: i.width, height: i.height })),
         }}
       />

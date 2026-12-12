@@ -7,9 +7,16 @@ import { rep, replaceProducts } from "../patch-utils";
 function gallery(h: string, o: { logo: RegExp; crumb: RegExp; eyebrow: string; h1: string }): string {
   h = replaceProducts(
     h,
-    "SC.products.map(x=>({id:x.id,n:x.n,p:x.p,c:x.c,img:x.img.length?x.img:[SC.placeholder],tag:x.was?'Sale':x.isNew&&SC.products.length>4?'New':'',o:x.o.map(g=>({t:g.t,v:g.v.map(v=>[v,0])})),sum:x.sum,f:x.f,d:x.d}))",
+    "SC.products.map(x=>({id:x.id,n:x.n,p:x.p,c:x.c,img:x.img.length?x.img:[SC.placeholder],tag:x.was?'Sale':x.isNew&&SC.products.length>4?'New':'',o:x.o.map(g=>({t:g.t,v:g.v.map((v,j)=>[v,g.a?g.a[j]:0])})),sum:x.sum,f:x.f,d:x.d}))",
   );
   h = rep(h, "const N=n=>'₦'+Math.round(n).toLocaleString('en-NG');", "const N=SC.N;");
+  // Option prices are exact amounts set by the seller, not a share of the product price.
+  h = rep(
+    h,
+    "const price=p=>{const s=st(p);return Math.round(p.p*(1+(p.o||[]).reduce((a,g)=>{const v=g.v.find(x=>x[0]==s.o[g.t]);return a+(v?v[1]:0)},0))/500)*500};",
+    "const price=p=>{const s=st(p);return p.p+(p.o||[]).reduce((a,g)=>{const v=g.v.find(x=>x[0]==s.o[g.t]);return a+(v?v[1]:0)},0)};",
+  );
+  h = rep(h, "<small>+${N(Math.round(p.p*x/500)*500)}</small>", "<small>+${N(x)}</small>");
   h = rep(
     h,
     "const I=n=>`/templates/",
@@ -22,7 +29,6 @@ function gallery(h: string, o: { logo: RegExp; crumb: RegExp; eyebrow: string; h
     /const ZONES=\[[^\n]*\];/,
     "const ZONES=SC.store.zones.filter(z=>!z.m||z.m==='FIXED'||z.pickup).map(z=>[z.n,z.pickup?0:z.fee]);",
   );
-  h = rep(h, /const price=p=>\{[^\n]*\};/, "const price=p=>p.p;");
   // Header nav, logo, footer
   h = rep(h, /<nav aria-label="Shop">.*?<\/nav>/, '<nav aria-label="Shop" id="scnav"></nav>');
   h = rep(h, o.logo, '<a class="logo" href="#" data-home>%%NAME_UP%%</a>');

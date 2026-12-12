@@ -1,5 +1,5 @@
 import "server-only";
-import { type CountryCode, toMajor } from "@sabicart/core";
+import { type CountryCode, readExtras, readQuestions, toMajor } from "@sabicart/core";
 import { getDb } from "@/server/db";
 
 export type ScProduct = {
@@ -12,7 +12,12 @@ export type ScProduct = {
   sum: string;
   f: string[];
   d: string;
-  o: { t: string; v: string[] }[];
+  /** Option groups. `a` is each value's extra cost (major units), only sent when some choice costs more. */
+  o: { t: string; v: string[]; a?: number[] }[];
+  /** Paid extras: [name, price]. */
+  ex?: [string, number][];
+  /** Questions: [label, type, required (1/0), hint]. */
+  qs?: [string, "text" | "long" | "date", 0 | 1, string][];
   stock: number | null;
   isNew: boolean;
 };
@@ -130,7 +135,31 @@ export function toPayload(
     d: p.description ?? "",
     o: p.optionGroups
       .filter((g) => g.values.length)
-      .map((g) => ({ t: g.name, v: g.values.map((v) => v.value) })),
+      .map((g) =>
+        g.values.some((v) => v.priceDelta > 0)
+          ? { t: g.name, v: g.values.map((v) => v.value), a: g.values.map((v) => m(v.priceDelta)) }
+          : { t: g.name, v: g.values.map((v) => v.value) },
+      ),
+    ...(() => {
+      const ex = readExtras(p.extras);
+      const qs = readQuestions(p.questions);
+      return {
+        ...(ex.length ? { ex: ex.map((x) => [x.name, m(x.price)] as [string, number]) } : {}),
+        ...(qs.length
+          ? {
+              qs: qs.map(
+                (q) =>
+                  [q.label, q.type, q.required ? 1 : 0, q.hint] as [
+                    string,
+                    "text" | "long" | "date",
+                    0 | 1,
+                    string,
+                  ],
+              ),
+            }
+          : {}),
+      };
+    })(),
     stock: p.trackStock ? p.stock : null,
     isNew: p.createdAt.getTime() > week,
   }));

@@ -33,6 +33,80 @@
     } catch (e) {}
   };
 
+  /* ---------- Choices, extras and questions ---------- */
+  // Same rules as the server: unit = product price + chosen options' extra cost + ticked extras.
+  const stripPrices = (o) => String(o || "").replace(/(^|\s)\(?\s*\+\s*[^\d\s()/·,+]{1,4}\s?\d[\d,.]*\s*\)?/g, "$1");
+  const optTokens = (o) => stripPrices(o).split(/\s*(?:\/|·|,)\s*/).map((t) => t.trim()).filter(Boolean);
+  SC.choices = (p, o) => {
+    const toks = optTokens(o).map((t) => t.toLowerCase());
+    const out = [];
+    for (const g of p.o || []) {
+      const j = g.v.findIndex((v) => toks.includes(String(v).toLowerCase()));
+      if (j >= 0) out.push({ t: g.t, v: g.v[j], a: g.a ? g.a[j] || 0 : 0 });
+    }
+    return out;
+  };
+  SC.unit = (p, o, ex) => {
+    let u = p.p;
+    for (const c of SC.choices(p, o)) u += c.a;
+    for (const n of ex || []) {
+      const x = (p.ex || []).find((e) => e[0] === n);
+      if (x) u += x[1];
+    }
+    return u;
+  };
+  SC.today = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  // Shows "+₦2,000" next to option choices that cost more, on templates that don't show it themselves.
+  let cur = null;
+  const tag = () => {
+    const p = cur && SC.byId(cur);
+    if (!p || !(p.o || []).some((g) => g.a)) return;
+    const addOf = (txt) => {
+      const parts = txt.split(/\s*\/\s*/);
+      let sum = 0, hits = 0;
+      for (const part of parts)
+        for (const g of p.o) {
+          const j = g.v.findIndex((v) => String(v).toLowerCase() === part.toLowerCase());
+          if (j >= 0) {
+            hits++;
+            sum += g.a ? g.a[j] || 0 : 0;
+            break;
+          }
+        }
+      return hits === parts.length ? sum : 0;
+    };
+    for (const el of document.querySelectorAll("button,label,[role=radio],option")) {
+      if (el.dataset.scp || el.closest("#scx")) continue;
+      const txt = el.textContent.trim();
+      if (!txt || txt.length > 60) continue;
+      const add = addOf(txt);
+      if (!add) continue;
+      el.dataset.scp = "1";
+      if (el.tagName === "OPTION") el.textContent = `${txt} (+${SC.N(add)})`;
+      else el.insertAdjacentHTML("beforeend", `<small class="scp-add" style="display:block;font-size:.72em;font-weight:600;opacity:.75;line-height:1.2">+${SC.N(add)}</small>`);
+    }
+  };
+  let tq = 0;
+  const watch = () => {
+    if (!document.body || watch.on) return;
+    watch.on = true;
+    new MutationObserver(() => {
+      if (!tq) tq = requestAnimationFrame(() => ((tq = 0), tag()));
+    }).observe(document.body, { childList: true, subtree: true });
+  };
+  const track0 = SC.track;
+  SC.track = (id) => {
+    cur = id || null;
+    track0(id);
+    if (cur) {
+      watch();
+      setTimeout(tag, 0);
+    }
+  };
+
   /* ---------- Checkout ---------- */
   const css = `
 #scx{position:fixed;inset:0;z-index:2147483000;display:none;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#14161A}
@@ -80,6 +154,18 @@
 #scx .scx-spin{width:34px;height:34px;border-radius:50%;border:3px solid #E5E7EB;border-top-color:#10B981;margin:14px auto;animation:scs 1s linear infinite}@keyframes scs{to{transform:rotate(360deg)}}
 #scx .scx-ok{text-align:center;padding:8px 0}#scx .scx-ok i{display:grid;place-items:center;width:60px;height:60px;margin:6px auto 12px;border-radius:50%;background:#DCFCE7;color:#16A34A;font-style:normal;font-size:28px;font-weight:700}
 #scx .scx-ok p{color:#4B5563;margin:6px 0}
+#scx .scx-cf{padding:4px 0 12px;border-bottom:1px solid #EEF0F2}
+#scx .scx-cf h5{margin:8px 0 6px;font-size:13px;font-weight:700;color:#4B5563}
+#scx .scx-exl{display:grid;gap:6px}
+#scx .scx-ex{display:flex;align-items:center;gap:10px;margin:0;border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 12px;font-weight:500;font-size:14px;cursor:pointer}
+#scx .scx-ex:has(input:checked){border-color:#10B981;background:#F0FDF7}
+#scx .scx-ex input{appearance:auto;-webkit-appearance:checkbox;width:18px;height:18px;flex:none;accent-color:#10B981;margin:0;padding:0;border:0;background:none}
+#scx .scx-ex span{flex:1}#scx .scx-ex b{white-space:nowrap}
+#scx .scx-ql{display:flex;justify-content:space-between;gap:10px;margin:12px 0 4px}#scx .scx-ql span{font-weight:600;font-size:12.5px;color:#6B7280}
+#scx .scx-ql.bad span{color:#B91C1C}
+#scx .scx-qh{display:block;font-size:12.5px;color:#6B7280;margin:-2px 0 6px}
+#scx .scx-q.bad{border-color:#DC2626;box-shadow:0 0 0 3px rgba(220,38,38,.12)}
+#scx .scx-it small .scx-pa{white-space:nowrap}
 `;
   let root, items = [], done = null, closed = null, step = "form", form = {};
   const mount = () => {
@@ -94,9 +180,41 @@
     root.setAttribute("aria-label", "Checkout");
     document.body.appendChild(root);
     root.addEventListener("click", onClick);
+    root.addEventListener("input", (e) => {
+      const d = e.target.dataset && e.target.dataset.cq;
+      if (!d) return;
+      const [k, j] = d.split(":").map(Number);
+      if (!items[k]) return;
+      items[k].a[j] = e.target.value;
+      if (qerr && qerr.k === k && qerr.j === j) {
+        const m = qMissing();
+        if (!m || m.k !== k || m.j !== j) {
+          qerr = null;
+          e.target.classList.remove("bad");
+          const l = root.querySelector(`#scql${k}_${j}`);
+          if (l) {
+            l.classList.remove("bad");
+            const q = SC.byId(items[k].id).qs[j];
+            l.querySelector("span").textContent = q[2] ? "Required" : "Optional";
+          }
+        }
+      }
+    });
     root.addEventListener("change", (e) => {
       if (e.target.dataset && "rcpt" in e.target.dataset && e.target.files[0]) {
         uploadReceipt(e.target.files[0]);
+        return;
+      }
+      if (e.target.dataset && e.target.dataset.cex) {
+        const [k, j] = e.target.dataset.cex.split(":").map(Number);
+        const it = items[k], p = it && SC.byId(it.id), x = p && p.ex[j];
+        if (!x) return;
+        e.target.checked ? it.ex.add(x[0]) : it.ex.delete(x[0]);
+        keep();
+        reprice();
+        const y = root.querySelector(".scx-pn").scrollTop;
+        draw();
+        root.querySelector(".scx-pn").scrollTop = y;
         return;
       }
       if (e.target.id === "scz") {
@@ -110,6 +228,56 @@
   };
   const zones = () => S.zones || [];
   const sub = () => items.reduce((a, i) => a + i.p * i.q, 0);
+  // Recalculates each line from the product: choices and extras, never the template's own number.
+  const reprice = () => {
+    for (const i of items) {
+      const p = SC.byId(i.id);
+      if (p) i.p = SC.unit(p, i.o, [...i.ex]);
+    }
+  };
+  let qerr = null;
+  const qMissing = () => {
+    for (const [k, i] of items.entries()) {
+      const p = SC.byId(i.id);
+      for (const [j, q] of ((p && p.qs) || []).entries()) {
+        const a = (i.a[j] || "").trim();
+        if (q[2] && !a) return { k, j, msg: `Please add ${q[0].charAt(0).toLowerCase() + q[0].slice(1)}` };
+        if (q[1] === "date" && a && a < SC.today()) return { k, j, msg: "Pick today or a later date" };
+      }
+    }
+    return null;
+  };
+  const cfgHtml = (i, k) => {
+    const p = SC.byId(i.id);
+    if (!p || (!(p.ex || []).length && !(p.qs || []).length)) return "";
+    const ex = (p.ex || []).length
+      ? `<h5>Extras <span style="font-weight:500">(optional)</span></h5><div class="scx-exl">${p.ex.map((x, j) => `<label class="scx-ex"><input type="checkbox" data-cex="${k}:${j}" ${i.ex.has(x[0]) ? "checked" : ""}><span>${esc(x[0])}</span><b>+${SC.N(x[1])}</b></label>`).join("")}</div>`
+      : "";
+    const qs = (p.qs || [])
+      .map((q, j) => {
+        const bad = qerr && qerr.k === k && qerr.j === j;
+        const id = `scq${k}_${j}`, hid = `scqh${k}_${j}`;
+        const attrs = `id="${id}" class="scx-q ${bad ? "bad" : ""}" data-cq="${k}:${j}" aria-label="${esc(q[0])}" ${q[3] ? `aria-describedby="${hid}"` : ""} ${q[2] ? 'aria-required="true"' : ""}`;
+        const ph = q[3] ? "Type your answer" : "Anything the seller should know";
+        const input =
+          q[1] === "long"
+            ? `<textarea ${attrs} maxlength="500" rows="3" placeholder="${ph}">${esc(i.a[j] || "")}</textarea>`
+            : q[1] === "date"
+              ? `<input ${attrs} type="date" min="${SC.today()}" value="${esc(i.a[j] || "")}">`
+              : `<input ${attrs} maxlength="120" placeholder="${ph}" value="${esc(i.a[j] || "")}">`;
+        return `<div class="scx-ql ${bad ? "bad" : ""}" id="scql${k}_${j}"><label for="${id}" style="margin:0">${esc(q[0])}</label><span>${bad ? esc(qerr.msg) : q[2] ? "Required" : "Optional"}</span></div>${q[3] ? `<small class="scx-qh" id="${hid}">${esc(q[3])}</small>` : ""}${input}`;
+      })
+      .join("");
+    return `<div class="scx-cf">${items.length > 1 ? `<h5 style="color:#14161A">For ${esc(i.n)}</h5>` : ""}${ex}${qs}</div>`;
+  };
+  const optText = (i) => {
+    const p = SC.byId(i.id);
+    if (!p) return i.o ? esc(i.o) : "";
+    const ch = SC.choices(p, i.o);
+    const parts = ch.length ? ch.map((c) => (c.a ? `${esc(c.v)} <span class="scx-pa">+${SC.N(c.a)}</span>` : esc(c.v))) : i.o ? [esc(i.o)] : [];
+    for (const n of i.ex) parts.push(esc(n));
+    return parts.join(", ");
+  };
   const zone = () => zones()[+form.z || 0];
   const dm = (z) => (z ? (z.pickup ? "PICKUP" : z.m || "FIXED") : "FIXED");
   const rng = (z) => (z.lo && z.hi ? `${SC.N(z.lo)}–${SC.N(z.hi)}` : z.lo ? `from ${SC.N(z.lo)}` : z.hi ? `up to ${SC.N(z.hi)}` : "");
@@ -163,7 +331,7 @@
     const z = zone();
     if (step === "form") {
       root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><h3>Checkout</h3>
-${items.map((i) => `<div class="scx-it"><img src="${esc(i.img || SC.placeholder)}" alt=""><span><b>${esc(i.n)}</b><small>${i.o ? `${esc(i.o)} · ` : ""}Qty ${i.q}</small></span><b>${SC.N(i.p * i.q)}</b></div>`).join("")}
+${items.map((i, k) => `<div class="scx-it"><img src="${esc(i.img || SC.placeholder)}" alt=""><span><b>${esc(i.n)}</b><small>${optText(i) ? `${optText(i)} · ` : ""}Qty ${i.q}</small></span><b>${SC.N(i.p * i.q)}</b></div>${cfgHtml(i, k)}`).join("")}
 <div class="scx-two"><div><label for="scnm">Full name</label><input id="scnm" autocomplete="name" value="${esc(form.nm)}"></div><div><label for="scph">Phone number</label><input id="scph" type="tel" inputmode="tel" autocomplete="tel" value="${esc(form.ph)}"></div></div>
 <label for="scem">Email <span style="font-weight:400;color:#6B7280">for your receipt and delivery updates</span></label><input id="scem" type="email" inputmode="email" autocomplete="email" value="${esc(form.em)}">
 ${zones().length ? `<h4 class="scx-h4">Delivery or pickup</h4><div class="scx-dl" role="radiogroup">${zones().map((x, k) => `<button type="button" class="scx-po" data-dz="${k}" aria-pressed="${k === (+form.z || 0)}"><span class="scx-rd"></span><span class="scx-pb"><b>${esc(x.n)}</b>${dLine(x) ? `<small>${esc(dLine(x))}</small>` : ""}</span><span class="scx-dp">${dm(x) === "QUOTE" ? "Fee sent later" : dm(x) === "RIDER" ? "Pay rider" : dm(x) === "PICKUP" || (S.freeMin != null && sub() >= S.freeMin) || !x.fee ? "Free" : SC.N(x.fee)}</span></button>`).join("")}</div>` : ""}
@@ -189,7 +357,7 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
     } else if (step === "pending") {
       root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><h3>We haven't received the payment yet</h3><p>Order <b>${esc(placed.reference)}</b>. If you paid by bank transfer through Paystack it can take a minute.</p><button class="scx-btn scx-pri" data-recheck>Check again</button><p class="scx-nt">Your items are held for 30 minutes. If the payment didn't go through, you can shop again and place a new order.</p></div></div>`;
     } else {
-      const wa = waLink(`Hello ${S.name}, I just placed order ${placed ? placed.reference : ""}.`);
+      const wa = waLink(`Hello ${S.name}, I just placed order ${placed ? placed.reference : ""}.${placed && placed.summary ? `\n\n${placed.summary}` : ""}`);
       root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><i>✓</i><h3>${step === "online" ? "Payment received" : step === "paid" ? "Thank you!" : "Order placed"}</h3><p>Your order number is <b>${esc(placed.reference)}</b>.</p><p>${
         step === "online"
           ? `${esc(S.name)} has your paid order and will get it ready.${dm(zone()) === "QUOTE" ? " They’ll email you the delivery fee with a link to pay it." : ""}`
@@ -241,6 +409,20 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
     } else if ("next" in d) {
       if (busy) return;
       keep();
+      const miss = qMissing();
+      if (miss) {
+        qerr = miss;
+        const y = root.querySelector(".scx-pn").scrollTop;
+        draw();
+        root.querySelector(".scx-pn").scrollTop = y;
+        const f = root.querySelector(`#scq${miss.k}_${miss.j}`);
+        if (f) {
+          f.scrollIntoView({ block: "center", behavior: "smooth" });
+          f.focus({ preventScroll: true });
+        }
+        root.querySelector("#scerr").textContent = `${miss.msg}${items.length > 1 ? ` for ${items[miss.k].n}` : ""}.`;
+        return;
+      }
       const z = zone();
       const phone = (form.ph || "").replace(/[^\d+]/g, "");
       const err = !form.nm?.trim()
@@ -261,7 +443,7 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
       busy = true;
       draw();
       api("", {
-        items: items.map((i) => ({ id: i.id, q: i.q, o: i.o || "" })),
+        items: items.map((i) => ({ id: i.id, q: i.q, o: i.o || "", ex: [...i.ex], a: i.a.map((x) => (x || "").trim()) })),
         zone: zones().length ? +form.z || 0 : null,
         name: form.nm.trim(),
         phone: form.ph.trim(),
@@ -363,8 +545,10 @@ ${payOpts().length > 1 ? `<h4 class="scx-h4">How would you like to pay?</h4><div
   /** items: [{id, n, p, q, o, img}]; onDone clears the template's bag; onClose runs if the buyer backs out. */
   SC.checkout = (list, onDone, onClose) => {
     mount();
-    items = list.filter((i) => i && i.q > 0);
+    items = list.filter((i) => i && i.q > 0).map((i) => ({ ...i, o: stripPrices(i.o).trim(), ex: new Set(i.ex || []), a: (i.a || []).slice() }));
     if (!items.length) return;
+    qerr = null;
+    reprice();
     done = onDone || null;
     closed = onClose || null;
     step = "form";

@@ -1,4 +1,4 @@
-import { type CountryCode, formatMoney } from "@sabicart/core";
+import { type CountryCode, formatMoney, lineDetail } from "@sabicart/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDb } from "@/server/db";
@@ -61,7 +61,7 @@ export default async function DeliveryFeePage({
         items: order.items.map((i) => ({
           name: i.name,
           q: i.quantity,
-          opts: Object.values((i.options as Record<string, string>) ?? {}).join(", "),
+          opts: lineDetail(i.options, i.config, money).picks,
           img: i.imageUrl ? imageUrl(i.imageUrl, 160) : null,
         })),
         paid: money(order.total - (order.deliveryStatus === "PAID" ? (order.deliveryDue ?? 0) : 0)),

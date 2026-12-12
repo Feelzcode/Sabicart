@@ -1,5 +1,19 @@
 import "server-only";
-import { type CountryCode, computeTotals, holdExpiry, orderReference, toE164, toMajor } from "@sabicart/core";
+import {
+  type CountryCode,
+  computeTotals,
+  configureLine,
+  formatMoney,
+  holdExpiry,
+  lineDetail,
+  orderReference,
+  priceFloor,
+  readExtras,
+  readQuestions,
+  todayIn,
+  toE164,
+  toMajor,
+} from "@sabicart/core";
 import { z } from "zod";
 import { hmac, safeEqual } from "@/server/crypto";
 import { getDb } from "@/server/db";
@@ -27,6 +41,10 @@ export const CheckoutInput = z.object({
         id: z.string().min(1).max(120),
         q: z.number().int().min(1).max(99),
         o: z.string().max(200).optional().default(""),
+        /** Names of the extras the buyer ticked. */
+        ex: z.array(z.string().max(80)).max(6).optional().default([]),
+        /** Answers to the product's questions, in order. */
+        a: z.array(z.string().max(600)).max(4).optional().default([]),
       }),
     )
     .min(1)
@@ -48,10 +66,14 @@ export type CheckoutInput = z.infer<typeof CheckoutInput>;
 
 export class OrderError extends Error {}
 
+/** Removes price text a template may add to a choice, e.g. "XL (+₦2,000)" or "XL +GH₵20". */
+export const stripPrices = (raw: string) =>
+  raw.replace(/(^|\s)\(?\s*\+\s*[^\d\s()/·,+]{1,4}\s?\d[\d,.]*\s*\)?/g, "$1");
+
 /** Splits "S / Regular" or "Rust · Large" into the product's own option groups. */
 function parseOptions(groups: { name: string; values: { value: string }[] }[], raw: string) {
   if (!groups.length) return {};
-  const tokens = raw
+  const tokens = stripPrices(raw)
     .split(/\s*(?:\/|·|,)\s*/)
     .map((t) => t.trim())
     .filter(Boolean);
@@ -89,12 +111,32 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
       optionGroups: { orderBy: { position: "asc" }, include: { values: true } },
     },
   });
+  const { getPriceFloors } = await import("@/server/settings");
+  const floor = priceFloor(store.currency, await getPriceFloors());
+  const today = todayIn(store.timezone);
+  // Every price comes from the product as stored now. The browser's own total is never used.
   const lines = input.items.map((i) => {
     const p = products.find((x) => x.slug === i.id);
     if (!p) throw new OrderError("Something in your bag is no longer available. Please refresh the page.");
     const options = parseOptions(p.optionGroups, i.o);
     if (options === null) throw new OrderError(`Please choose the options for ${p.name}.`);
-    return { p, q: i.q, options };
+    const r = configureLine({
+      productName: p.name,
+      base: p.price,
+      groups: p.optionGroups.map((g) => ({
+        name: g.name,
+        values: g.values.map((v) => ({ value: v.value, add: v.priceDelta })),
+      })),
+      chosen: options,
+      extras: readExtras(p.extras),
+      questions: readQuestions(p.questions),
+      pickedExtras: i.ex,
+      answers: i.a,
+      today,
+      floor,
+    });
+    if (!r.ok) throw new OrderError(r.error);
+    return { p, q: i.q, options, cfg: r.line };
   });
   // Same product with different options counts towards the same stock.
   const need = new Map<string, number>();
@@ -115,7 +157,7 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
   // Only a fixed fee is paid at checkout. "Fee confirmed after order" is paid later with a link;
   // "buyer pays the rider" never goes through KobaCart.
   const totals = computeTotals({
-    lines: lines.map((l) => ({ unitPrice: l.p.price, quantity: l.q })),
+    lines: lines.map((l) => ({ unitPrice: l.cfg.unit, quantity: l.q })),
     zone: zone ? { fee: dm === "FIXED" ? zone.fee : 0 } : null,
     freeDeliveryMin: store.freeDeliveryMin,
   });
@@ -183,14 +225,35 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
             name: l.p.name,
             options: l.options,
             imageUrl: l.p.images[0]?.url ?? null,
-            unitPrice: l.p.price,
+            unitPrice: l.cfg.unit,
             quantity: l.q,
+            config: JSON.parse(
+              JSON.stringify({
+                v: 1,
+                base: l.cfg.base,
+                choices: l.cfg.choices,
+                extras: l.cfg.extras,
+                answers: l.cfg.answers,
+              }),
+            ),
           })),
         },
       },
       include: { items: true, customer: true },
     });
   });
+
+  // Order lines as text for the buyer's WhatsApp message, from the saved snapshot.
+  const money = (n: number) => formatMoney(n, country);
+  const summary = order.items
+    .map((it) => {
+      const d = lineDetail(it.options, it.config, money);
+      return [
+        `${it.quantity} × ${it.name}${d.picks ? ` (${d.picks})` : ""}`,
+        ...d.answers.map((a) => `${a.label}: ${a.answer}`),
+      ].join("\n");
+    })
+    .join("\n");
 
   if (method === "PAYSTACK") {
     const token = orderToken(order.id);
@@ -205,6 +268,7 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
         total: toMajor(totals.total, country),
         method,
         payUrl,
+        summary,
         track: `${appUrl()}/track/${order.id}?k=${token}`,
       };
     } catch (e) {
@@ -251,6 +315,7 @@ export async function createOrder(slug: string, input: CheckoutInput, returnBase
     total: toMajor(totals.total, country),
     method,
     payUrl: null as string | null,
+    summary,
     track: `${appUrl()}/track/${order.id}?k=${orderToken(order.id)}`,
   };
 }

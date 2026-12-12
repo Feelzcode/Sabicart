@@ -5,7 +5,7 @@ export function food(h: string): string {
   const a = h.indexOf("const M=[");
   const end = h.indexOf("\nconst G=", a);
   if (a < 0 || end < 0) throw new Error("Food menu not found");
-  h = `${h.slice(0, a)}const CK={};SC.cats.forEach((c,i)=>CK[c]='k'+i);\nconst M=SC.products.map(x=>({g:CK[x.c],id:x.id,name:SC.esc(x.n),price:x.p,tags:x.was?[['pop','Sale']]:x.isNew&&SC.products.length>4?[['pop','New']]:[],d:SC.esc(x.sum||x.d),full:SC.descHtml(x,true),prep:'',opts:x.o.map(g=>({t:SC.esc(g.t),r:1,o:g.v.map(v=>[SC.esc(v),0])})),raw:x}));${h.slice(end)}`;
+  h = `${h.slice(0, a)}const CK={};SC.cats.forEach((c,i)=>CK[c]='k'+i);\nconst M=SC.products.map(x=>({g:CK[x.c],id:x.id,name:SC.esc(x.n),price:x.p,tags:x.was?[['pop','Sale']]:x.isNew&&SC.products.length>4?[['pop','New']]:[],d:SC.esc(x.sum||x.d),full:SC.descHtml(x,true),prep:'',opts:x.o.map(g=>({t:SC.esc(g.t),r:1,o:g.v.map((v,j)=>[SC.esc(v),g.a?g.a[j]:0])})),raw:x}));${h.slice(end)}`;
   h = rep(h, "const N=n=>'₦'+n.toLocaleString('en-NG');", "const N=SC.N;");
   h = rep(
     h,
