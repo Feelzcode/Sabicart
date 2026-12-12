@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { coverFonts, renderCover } from "@/server/og/cover";
 import { coverFor, loadCoverStore } from "@/server/og/cover-data";
+import { asJpeg } from "@/server/og/jpeg";
 
 export const runtime = "nodejs";
 
@@ -27,10 +28,13 @@ export async function GET(req: Request) {
       .slice(0, cv.style === "cards" ? 1 : 3),
   };
   const fonts = await coverFonts();
-  return new ImageResponse(await renderCover(cv.style, input, u.origin, cv.opt, fonts.length > 0), {
-    width: 1200,
-    height: 630,
-    ...(fonts.length ? { fonts } : {}),
-    headers: { "cache-control": "public, max-age=3600, s-maxage=86400" },
-  });
+  return asJpeg(
+    new ImageResponse(await renderCover(cv.style, input, u.origin, cv.opt, fonts.length > 0), {
+      width: 1200,
+      height: 630,
+      ...(fonts.length ? { fonts } : {}),
+      headers: { "cache-control": "public, max-age=3600, s-maxage=86400" },
+    }),
+    { "cache-control": "public, max-age=3600, s-maxage=86400" },
+  );
 }

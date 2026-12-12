@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { getDb } from "@/server/db";
 import { coverFonts, renderCover } from "@/server/og/cover";
 import { coverFor, loadCoverStore, readDraft } from "@/server/og/cover-data";
+import { asJpeg } from "@/server/og/jpeg";
 
 export const runtime = "nodejs";
 
@@ -70,12 +71,15 @@ export async function GET(req: Request) {
   const cv = coverFor(cs, draft, n == null ? undefined : Math.max(0, Math.min(3, Number(n) || 0)));
   if (cv.style !== "classic") {
     const fonts = await coverFonts();
-    return new ImageResponse(await renderCover(cv.style, cv.input, u.origin, cv.opt, fonts.length > 0), {
-      width: 1200,
-      height: 630,
-      ...(fonts.length ? { fonts } : {}),
-      headers: { "cache-control": draft ? "private, no-store" : "public, max-age=3600, s-maxage=86400" },
-    });
+    return asJpeg(
+      new ImageResponse(await renderCover(cv.style, cv.input, u.origin, cv.opt, fonts.length > 0), {
+        width: 1200,
+        height: 630,
+        ...(fonts.length ? { fonts } : {}),
+        headers: { "cache-control": draft ? "private, no-store" : "public, max-age=3600, s-maxage=86400" },
+      }),
+      { "cache-control": draft ? "private, no-store" : "public, max-age=3600, s-maxage=86400" },
+    );
   }
   const store = await getDb().store.findFirst({
     where: { slug, status: "ACTIVE" },
@@ -96,56 +100,59 @@ export async function GET(req: Request) {
   const look = LOOK[store.templateId] ?? DEFAULT;
   const img = await photo(u.origin, look.banner ?? store.products[0]?.images[0]?.url);
   const desc = (store.description ?? "").slice(0, 110);
-  return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", background: look.bg }}>
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: "0 64px",
-        }}
-      >
-        <div style={{ fontSize: 22, letterSpacing: 4, color: look.acc, marginBottom: 18 }}>
-          NEW IN · SHOP ONLINE
-        </div>
+  return asJpeg(
+    new ImageResponse(
+      <div style={{ width: "100%", height: "100%", display: "flex", background: look.bg }}>
         <div
           style={{
-            fontSize: store.name.length > 18 ? 64 : 80,
-            lineHeight: 1.05,
-            color: look.fg,
-            letterSpacing: -2,
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            padding: "0 64px",
           }}
         >
-          {store.name}
-        </div>
-        {desc ? (
-          <div style={{ fontSize: 28, lineHeight: 1.35, color: look.mut, marginTop: 22 }}>{desc}</div>
-        ) : null}
-        <div style={{ display: "flex", marginTop: 36 }}>
+          <div style={{ fontSize: 22, letterSpacing: 4, color: look.acc, marginBottom: 18 }}>
+            NEW IN · SHOP ONLINE
+          </div>
           <div
             style={{
-              background: look.acc,
-              color: look.accFg,
-              fontSize: 26,
-              padding: "16px 34px",
-              borderRadius: 999,
+              fontSize: store.name.length > 18 ? 64 : 80,
+              lineHeight: 1.05,
+              color: look.fg,
+              letterSpacing: -2,
             }}
           >
-            Shop now
+            {store.name}
+          </div>
+          {desc ? (
+            <div style={{ fontSize: 28, lineHeight: 1.35, color: look.mut, marginTop: 22 }}>{desc}</div>
+          ) : null}
+          <div style={{ display: "flex", marginTop: 36 }}>
+            <div
+              style={{
+                background: look.acc,
+                color: look.accFg,
+                fontSize: 26,
+                padding: "16px 34px",
+                borderRadius: 999,
+              }}
+            >
+              Shop now
+            </div>
           </div>
         </div>
-      </div>
-      {img ? (
-        // biome-ignore lint/performance/noImgElement: rendered to an image, not a page
-        <img src={img} width={540} height={630} style={{ objectFit: "cover" }} alt="" />
-      ) : null}
-    </div>,
-    {
-      width: 1200,
-      height: 630,
-      headers: { "cache-control": draft ? "private, no-store" : "public, max-age=3600, s-maxage=86400" },
-    },
+        {img ? (
+          // biome-ignore lint/performance/noImgElement: rendered to an image, not a page
+          <img src={img} width={540} height={630} style={{ objectFit: "cover" }} alt="" />
+        ) : null}
+      </div>,
+      {
+        width: 1200,
+        height: 630,
+        headers: { "cache-control": draft ? "private, no-store" : "public, max-age=3600, s-maxage=86400" },
+      },
+    ),
+    { "cache-control": draft ? "private, no-store" : "public, max-age=3600, s-maxage=86400" },
   );
 }
