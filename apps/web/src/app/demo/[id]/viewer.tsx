@@ -9,13 +9,20 @@ export function DemoViewer({
   name,
   sub,
   others,
+  views,
+  locked,
 }: {
   id: string;
   name: string;
   sub: string;
   others: { id: string; name: string }[];
+  /** Pro demos: storefront, product page and share cards. */
+  views?: { label: string; src: string; desktop?: boolean }[];
+  /** Shown instead of "Use this template" when sellers can't pick it yet. */
+  locked?: string;
 }) {
   const [dev, setDev] = useState<"phone" | "desktop">("phone");
+  const [view, setView] = useState(0);
   const [small, setSmall] = useState(false);
   useEffect(() => {
     const m = matchMedia("(max-width: 760px)");
@@ -24,7 +31,7 @@ export function DemoViewer({
     m.addEventListener("change", f);
     return () => m.removeEventListener("change", f);
   }, []);
-  const src = `/templates/${id}/index.html`;
+  const src = views ? (views[view]?.src ?? views[0]?.src ?? "") : `/templates/${id}/index.html`;
   const use = () => {
     try {
       localStorage.setItem("sc_tpl", id);
@@ -34,7 +41,7 @@ export function DemoViewer({
   const phone = dev === "phone" && !small;
   return (
     <div className="flex h-dvh flex-col bg-[#EEF2F7]">
-      <header className="flex flex-none items-center gap-3 border-b border-line bg-white px-3 py-2.5 sm:px-4">
+      <header className="flex flex-none flex-wrap items-center gap-3 border-b border-line bg-white px-3 py-2.5 sm:px-4">
         <a
           href="/#templates"
           aria-label="Back to templates"
@@ -46,6 +53,24 @@ export function DemoViewer({
           <b className="block truncate text-[17px] font-extrabold">{name}</b>
           <small className="block truncate text-[13px] text-muted">{sub}</small>
         </div>
+        {views ? (
+          <span className="order-last flex w-full overflow-x-auto rounded-xl bg-sub p-1 lg:order-none lg:w-auto">
+            {views.map((v, k) => (
+              <button
+                key={v.label}
+                type="button"
+                aria-pressed={view === k}
+                onClick={() => {
+                  setView(k);
+                  if (v.desktop) setDev("desktop");
+                }}
+                className="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold text-muted aria-pressed:bg-white aria-pressed:text-ink aria-pressed:shadow"
+              >
+                {v.label}
+              </button>
+            ))}
+          </span>
+        ) : null}
         <span className="hidden rounded-xl bg-sub p-1 md:inline-flex">
           {(["phone", "desktop"] as const).map((d) => (
             <button
@@ -83,9 +108,11 @@ export function DemoViewer({
         <button
           type="button"
           onClick={use}
-          className="h-11 flex-none rounded-button bg-emerald px-4 text-[15px] font-bold text-white sm:px-6"
+          disabled={Boolean(locked)}
+          title={locked ? "Pro industry storefronts can't power a seller's store yet" : undefined}
+          className="h-11 flex-none rounded-button bg-emerald px-4 text-[15px] font-bold text-white disabled:bg-slate-300 disabled:text-slate-700 sm:px-6"
         >
-          Use this template
+          {locked ?? "Use this template"}
         </button>
       </header>
       <main className={cn("relative flex min-h-0 flex-1 justify-center", phone ? "overflow-auto py-5" : "")}>

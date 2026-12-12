@@ -125,3 +125,106 @@ export const TIER_LABEL: Record<TemplateTier, string> = {
   growth: "Growth",
   pro: "Pro Luxury",
 };
+
+/**
+ * Pro industry storefronts. Demo stores for now (static pages under /pro): sellers can't use
+ * them yet, because their option prices and calculators need per-option pricing on products.
+ */
+export interface ProDemo {
+  id: string;
+  /** Folder under /pro and position in the shared product-page and share-card demos. */
+  k: string;
+  i: number;
+  name: string;
+  look: string;
+  kind: string;
+  description: string;
+  /** Unsplash photo ids for the card picture: storefront, then phone. */
+  photos: [string, string];
+  previewOnly?: boolean;
+}
+export const PRO_DEMOS: ProDemo[] = [
+  {
+    id: "pro-gadgets",
+    k: "gadgets",
+    i: 0,
+    name: "Volt Hub",
+    look: "Pro Gadgets",
+    kind: "Gadgets",
+    description: "Warranty options and quantity, in three styles: Spotlight, Boutique and Express.",
+    photos: ["1505740420928-5e560c06d30e", "1546435770-a3e426bf472b"],
+  },
+  {
+    id: "pro-fashion",
+    k: "fashion",
+    i: 1,
+    name: "Zaria & Co. RTW",
+    look: "Pro Fashion",
+    kind: "Fashion",
+    description: "Fabric, size and express tailoring, with the price updating as shoppers choose.",
+    photos: ["1625646741211-711bdd65c570", "1696962678565-bee84e6b9cb6"],
+  },
+  {
+    id: "pro-jewellery",
+    k: "jewellery",
+    i: 2,
+    name: "Àṣà Atelier Gold",
+    look: "Pro Luxury & Jewellery",
+    kind: "Fashion",
+    description: "Finish, chain length and gift box, with estimated weight.",
+    photos: ["1611107683227-e9060eccd846", "1569397288884-4d43d6738fbd"],
+  },
+  {
+    id: "pro-realestate",
+    k: "realestate",
+    i: 3,
+    name: "Keystone Homes",
+    look: "Pro Real Estate",
+    kind: "Real estate",
+    description: "Listings with a payment estimate and inspection booking. No payment taken.",
+    photos: ["1613977257363-707ba9348227", "1706808849777-96e0d7be3bb7"],
+  },
+  {
+    id: "pro-building",
+    k: "building",
+    i: 4,
+    name: "BuildRight Depot",
+    look: "Pro Building Materials",
+    kind: "Building materials",
+    description: "Works out how many blocks or paving stones a wall or floor needs, with truck delivery.",
+    photos: ["1641375863453-238c8b00b867", "1763665814482-bdf1016e4d29"],
+  },
+  {
+    id: "pro-pharmacy",
+    k: "pharmacy",
+    i: 5,
+    name: "CarePoint Pharmacy",
+    look: "Pro Pharmacy",
+    kind: "Pharmacy",
+    description: "Pack sizes and pharmacist confirmation. Preview only until pharmacy licence checks exist.",
+    photos: ["1631549916768-4119b2e5f926", "1587854692152-cbe660dbde88"],
+    previewOnly: true,
+  },
+  {
+    id: "pro-beauty",
+    k: "beauty",
+    i: 6,
+    name: "Glow Shelf",
+    look: "Pro Creams & Deodorants",
+    kind: "Beauty",
+    description: "Sizes and quantity for creams, sprays and body care.",
+    photos: ["1642683496509-121deffa9cf0", "1690197090660-263b95156eff"],
+  },
+  {
+    id: "pro-cakes",
+    k: "cakes",
+    i: 7,
+    name: "Sweet Crumbs",
+    look: "Pro Cakes & Pastries",
+    kind: "Food",
+    description: "Size, flavour, date needed and a message on the cake.",
+    photos: ["1562777717-dc6984f65a63", "1621857584544-9e3d52a650df"],
+  },
+];
+export const unsplash = (id: string, w = 900) =>
+  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
