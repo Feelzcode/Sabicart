@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KobaCart Share Cards</title>
+<meta name="claude:search" content="Share cards for KobaCart Pro storefront products: WhatsApp chat, Facebook, WhatsApp Status, Instagram post and Reel or TikTok cover, with a caption to copy.">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#10131a;color:#f3f5f8;font:15px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.w{max-width:960px;margin:auto;padding:16px;display:grid;gap:20px;grid-template-columns:300px 1fr}
+@media(max-width:720px){.w{grid-template-columns:1fr}}
+label{display:block;color:#a8b1be;margin-bottom:10px}
+select,input,button{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid #343b48;background:#1b202a;color:#fff}
+button{cursor:pointer;margin-bottom:8px}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}#tabs button{width:auto;border-radius:99px}#tabs .on{background:#fff;color:#000}
+.phone{max-width:390px;margin:auto;background:#fff;color:#111;border-radius:22px;overflow:hidden}
+.head{padding:12px;font-weight:700}
+canvas{display:block;width:100%;height:auto}
+.chat{background:#e9dfd3;padding:14px}.bubble{background:#d9fdd3;border-radius:12px;padding:5px}
+.meta{background:#0000000d;padding:8px 10px;border-radius:0 0 8px 8px;font-size:13px}
+.cap{padding:10px 12px;font-size:14px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="w">
+<div>
+<label>Category<select id="cat"></select></label>
+<label>Product<select id="prod"></select></label>
+<label>Store name<input id="store"></label>
+<label>Price (₦)<input id="price" type="number" min="0"></label>
+<button id="dl">Download image</button>
+<button id="cp">Copy caption</button>
+<p id="msg" role="status"></p>
+</div>
+<div><div id="tabs"></div><div class="phone" id="phone"></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+/* The same stores, products, photos and colours as the KobaCart Pro storefront templates. */
+const C=[
+['Gadgets','Volt Hub','#8fd3ff',[['Studio Wireless Headphones',85000,'1505740420928-5e560c06d30e'],['Desk Pro Headset',120000,'1546435770-a3e426bf472b'],['Gold Edition Over-Ear',165000,'1545127398-14699f92334b']]],
+['Fashion','Zaria & Co. RTW','#ffa51f',[['Floral Occasion Gown',68000,'1625646741211-711bdd65c570'],['Sunday Statement Dress',54000,'1696962678565-bee84e6b9cb6'],['Colour-Block Day Dress',47000,'1709809081557-78f803ce93a0']]],
+['Luxury & Jewelry','Àṣà Atelier','#e8c47a',[['Classic Gold Chain',54500,'1611107683227-e9060eccd846'],['Midnight Link Chain',72000,'1771734065116-61e16b353ded'],['Signature Pendant',39000,'1569397288884-4d43d6738fbd']]],
+['Real Estate','Keystone Homes','#7ee2b8',[['4-Bed Villa with Pool',185000000,'1613977257363-707ba9348227'],['Family Home with Lawn',95000000,'1706808849777-96e0d7be3bb7'],['Modern Duplex, 2-Car Garage',128000000,'1783125127341-81112b795c23']]],
+['Building Materials','BuildRight Depot','#ffd43b',[['9-inch Hollow Blocks',650,'1641375863453-238c8b00b867'],['6-inch Hollow Blocks',500,'1565626424178-c699f6601afd'],['Paving Stones',350,'1763665814482-bdf1016e4d29']]],
+['Pharmacy','CarePoint Pharmacy','#6ee7b7',[['Daily Wellness Tablets',6500,'1631549916768-4119b2e5f926'],['Capsule Supplement',8000,'1587854692152-cbe660dbde88'],['Blister Pack Refill',3500,'1584308666744-24d5c474f2ae']]],
+['Creams & Deodorants','Glow Shelf','#f9a8d4',[['Body Cream Jar',9500,'1642683496509-121deffa9cf0'],['Body Spray Deodorant',4500,'1690197090660-263b95156eff'],['Face Cream Tube',7000,'1556228720-195a672e8a03']]],
+['Cakes & Pastries','Sweet Crumbs','#fdba74',[['Celebration Cake',25000,'1562777717-dc6984f65a63'],['Cupcake Box',12000,'1621857584544-9e3d52a650df'],['Cream Frosted Cake',22000,'1728994062543-74a1dc2c9392']]]
+];
+const slug=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const host=()=>`${slug($('store').value||cat()[1])}.kobacart.com`;
+const isHome=()=>cat()[0]=='Real Estate';
+/* tab, width, height, call to action */
+const P=[['WhatsApp chat',1200,630,'Tap to order'],['Facebook',1200,630,'Tap to order'],['WhatsApp Status',1080,1920,'Tap the link to order'],['Instagram post',1080,1350,'Order: link in bio'],['Reel / TikTok cover',1080,1920,'Order: link in bio']];
+let p=0,img=new Image,cv=document.createElement('canvas');
+const cat=()=>C[+$('cat').value],item=()=>cat()[3][+$('prod').value];
+const money=()=>'₦'+(+$('price').value||0).toLocaleString('en-NG');
+const url=()=>`https://${host()}/w/${slug(item()[0])}`;
+const caption=()=>`${item()[0]} for ${money()} at ${$('store').value}. ${isHome()?(p<3?'Book an inspection: '+url():'Tap the link in our bio to book an inspection.'):(p<3?'Order here: '+url():'Tap the link in our bio to order.')}`;
+function cover(x,y,w,h){const g=cv.getContext('2d');g.fillStyle='#39414f';g.fillRect(x,y,w,h);if(!img.naturalWidth)return;
+ const s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s;g.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h)}
+function text(t,x,y,size,max,color,lines=1){const g=cv.getContext('2d');g.fillStyle=color;g.font=`800 ${size}px system-ui,sans-serif`;
+ let line='',n=0;for(const word of t.split(' ')){const next=line?line+' '+word:word;if(g.measureText(next).width>max&&line&&n<lines-1){g.fillText(line,x,y+n*size*1.15,max);line=word;n++}else line=next}
+ g.fillText(line,x,y+n*size*1.15,max)}
+function draw(){const[,w,h,cta]=P[p],c=cat(),g=cv.getContext('2d');cv.width=w;cv.height=h;
+ g.fillStyle='#12151c';g.fillRect(0,0,w,h);
+ let x,y,max,big;
+ if(w>h){cover(0,0,600,630);x=650;y=90;max=500;big=58}
+ else if(h==1350){cover(0,0,w,880);x=70;y=970;max=940;big=62}
+ else{cover(0,0,w,h);const f=g.createLinearGradient(0,800,0,h);f.addColorStop(0,'#0000');f.addColorStop(.45,'#000d');g.fillStyle=f;g.fillRect(0,800,w,h-800);x=80;y=1170;max=920;big=76}
+ text($('store').value,x,y,36,max,c[2]);
+ text(item()[0],x,y+big+20,big,max,'#fff',2);
+ const py=y+big*3.3+20;text(money(),x,py,big+14,max,c[2]);
+ g.fillStyle=c[2];g.beginPath();g.roundRect(x,py+35,Math.min(max,560),86,43);g.fill();
+ text(isHome()?cta.replace('to order','to book').replace('Order: link in bio','Book: link in bio'):cta,x+36,py+91,36,500,'#111')}
+function show(){draw();const s=$('store').value.replace(/</g,'&lt;'),t=`${item()[0]} · ${money()}`,card=`<div class="meta"><b>${t}</b><br>${isHome()?'Book an inspection with':'Order from'} ${s}<br>${host()}</div>`;
+ const cap=`<div class="cap">${caption().replace(/</g,'&lt;')}</div>`;
+ $('phone').innerHTML=p==0?`<div class="head">${s}</div><div class="chat"><div class="bubble"><div id="slot"></div>${card}<div class="cap">${url()}</div></div></div>`
+ :p==1?`<div class="head">${s}</div>${cap}<div id="slot"></div>${card}`
+ :p==3?`<div class="head">${s}</div><div id="slot"></div>${cap}`
+ :`<div id="slot"></div>${cap}`;
+ $('slot').append(cv);
+ $('tabs').innerHTML=P.map((x,k)=>`<button class="${k==p?'on':''}" onclick="p=${k};show()">${x[0]}</button>`).join('')}
+function load(){const[,price,id]=item();$('price').value=price;img=new Image;img.crossOrigin='anonymous';img.onload=img.onerror=show;img.src=`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=75`;show()}
+function pick(){const c=cat();$('store').value=c[1];$('prod').innerHTML=c[3].map((x,k)=>`<option value="${k}">${x[0]}</option>`).join('');load()}
+$('cat').innerHTML=C.map((c,k)=>`<option value="${k}">${c[0]}</option>`).join('');
+$('cat').onchange=pick;$('prod').onchange=load;$('store').oninput=$('price').oninput=show;
+$('dl').onclick=()=>{if(!img.naturalWidth){$('msg').textContent='The photo has not loaded yet. Check your connection.';return}
+ try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=`${P[p][0].replace(/[^a-z]+/gi,'-')}.png`;a.click();$('msg').textContent='Image ready. If nothing downloaded, this viewer blocks downloads: it works in the live app.'}catch(e){$('msg').textContent='This browser blocked the download. Take a screenshot instead.'}};
+$('cp').onclick=()=>navigator.clipboard.writeText(caption()).then(()=>$('msg').textContent='Caption copied.',()=>$('msg').textContent='Select and copy the caption under the preview.');
+{const h=parseInt(location.hash.slice(1));if(h>=0&&h<C.length){$('cat').value=h;$('cat').closest('label').style.display='none'}}
+pick();
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KobaCart Pro Storefronts</title>
+<meta name="claude:search" content="KobaCart Pro storefront with an animated product slider, live price configurator and a Quick-View checkout drawer, across eight industries.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101820;--panel:#1a2530;--ac:#8fd3ff;--ink:#f6f7f8;--mut:#a8b3bd}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;transition:background .35s;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{max-width:1120px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.08}
+h1{font-size:26px}
+.pill{border:1px solid var(--ac);color:var(--ac);border-radius:99px;padding:8px 16px;font-weight:600}
+nav{display:flex;gap:8px;overflow-x:auto;padding:16px 0}
+nav button{white-space:nowrap;padding:9px 18px;border-radius:99px;background:var(--panel)}
+nav button[aria-selected=true]{background:var(--ac);color:var(--bg);font-weight:600}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
+.slider{position:relative;overflow:hidden;border-radius:24px;aspect-ratio:4/5;max-height:700px;width:100%;background:var(--panel);touch-action:pan-y}
+.track{display:flex;height:100%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.slide{min-width:100%;height:100%;position:relative;display:grid;place-items:center;color:var(--mut)}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.cap{position:absolute;inset:auto 0 0;padding:70px 22px 44px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff}
+.arrow{position:absolute;top:45%;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:22px}
+.dots{position:absolute;bottom:16px;left:22px;display:flex;gap:6px}
+.dots button{width:8px;height:8px;border-radius:9px;background:#ffffff70;transition:width .3s}
+.dots button.on{width:28px;background:var(--ac)}
+.info{display:grid;gap:16px}
+h2{font-size:clamp(28px,4vw,44px)}
+.mut{color:var(--mut)}
+.price{font:800 34px "Bricolage Grotesque",sans-serif;color:var(--ac)}
+.cfg{background:var(--panel);border-radius:20px;padding:18px;display:grid;gap:14px}
+label{display:grid;gap:5px;color:var(--mut)}
+label.row{display:flex;justify-content:space-between;align-items:center}
+select,input:not([type=range],[type=checkbox]){background:var(--bg);border:1px solid #ffffff22;border-radius:12px;padding:11px;width:100%;color:var(--ink)}
+input[type=range],input[type=checkbox]{accent-color:var(--ac)}
+input[type=checkbox]{width:22px;height:22px}
+.cta{background:var(--ac);color:var(--bg);font-weight:600;border-radius:14px;padding:14px;width:100%}
+.ghost{border:1px solid #ffffff30;border-radius:14px;padding:13px}
+#shade{position:fixed;inset:0;background:#000a;opacity:0;pointer-events:none;transition:.3s}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--panel);padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow:auto;transform:translateX(100%);visibility:hidden;transition:.35s;display:grid;gap:12px;align-content:start}
+body.open #shade{opacity:1;pointer-events:auto}
+body.open aside{transform:none;visibility:visible}
+@media(max-width:780px){main{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1 id="store"></h1><button class="pill" id="license"></button></header>
+<nav id="tabs" role="tablist"></nav>
+<main>
+<div class="slider" id="slider">
+<div class="track" id="track"></div>
+<button class="arrow" style="left:12px" aria-label="Previous slide" onclick="go(i-1)">‹</button>
+<button class="arrow" style="right:12px" aria-label="Next slide" onclick="go(i+1)">›</button>
+<div class="dots" id="dots"></div>
+</div>
+<section class="info">
+<div><h2 id="name"></h2><p class="mut" id="desc"></p></div>
+<div class="cfg" id="cfg"></div>
+<div aria-live="polite"><div class="price" id="price"></div><p class="mut" id="note"></p></div>
+<button class="cta" id="buy"></button>
+</section>
+</main>
+</div>
+<div id="shade"></div>
+<aside role="dialog" aria-modal="true" aria-label="Quick-View checkout" id="drawer"></aside>
+<script>
+const $=id=>document.getElementById(id), N=n=>'₦'+Math.round(n).toLocaleString('en-NG');
+const sel=(k,l,o)=>`<label>${l}<select data-k="${k}">${o.map((x,n)=>`<option value="${n}">${x}</option>`).join('')}</select></label>`;
+const chk=(k,l)=>`<label class="row">${l}<input type="checkbox" data-k="${k}"></label>`;
+const rng=(k,l,a,b,v,u,s=1)=>`<label>${l}: <b id="o_${k}">${v} ${u}</b><input type="range" data-k="${k}" data-u="${u}" min="${a}" max="${b}" step="${s}" value="${v}"></label>`;
+const T=[
+{tab:'Gadgets',fee:35000,bg:'#0f1720',panel:'#1b2734',ac:'#8fd3ff',store:'Volt Hub',
+ p:[['Studio Wireless Headphones',85000,'photo-1505740420928-5e560c06d30e'],['Desk Pro Headset',120000,'photo-1546435770-a3e426bf472b'],['Gold Edition Over-Ear',165000,'photo-1545127398-14699f92334b']],
+ cfg:()=>sel('w','Warranty',['6 months (included)','12 months (+₦6,000)','24 months (+₦11,000)'])+rng('q','Quantity',1,10,1,'pcs'),
+ calc:(b,v)=>[(b+[0,6000,11000][v.w])*v.q,'In stock, delivery 1–3 days']},
+{tab:'Fashion',fee:28000,bg:'#1d1713',panel:'#2b221b',ac:'#ffa51f',store:'Zaria & Co. RTW',
+ p:[['Floral Occasion Gown',68000,'photo-1625646741211-711bdd65c570'],['Sunday Statement Dress',54000,'photo-1696962678565-bee84e6b9cb6'],['Colour-Block Day Dress',47000,'photo-1709809081557-78f803ce93a0']],
+ cfg:()=>sel('f','Fabric',['Silk-cotton','Premium Ankara (−₦6,000)','Pure silk (+₦18,000)'])+sel('s','Size',['M','L','XL','Custom (+₦5,000)'])+chk('x','48-hour express tailoring (+₦10,000)'),
+ calc:(b,v)=>[b+[0,-6000,18000][v.f]+(v.s==3?5000:0)+(v.x?10000:0),'Tailoring lead time: '+(v.x?'48 hours':'4–5 days')]},
+{tab:'Luxury & Jewelry',fee:40000,bg:'#17130d',panel:'#262016',ac:'#e8c47a',store:'Àṣà Atelier',
+ p:[['Classic Gold Chain',54500,'photo-1611107683227-e9060eccd846'],['Midnight Link Chain',72000,'photo-1771734065116-61e16b353ded'],['Signature Pendant',39000,'photo-1569397288884-4d43d6738fbd']],
+ cfg:()=>sel('g','Finish',['18k PVD','Gold vermeil (+₦22,000)'])+rng('l','Chain length',16,24,18,'in')+chk('b','Velvet gift box and note (+₦3,500)'),
+ calc:(b,v)=>[b+[0,22000][v.g]+(v.l-18)*2000+(v.b?3500:0),'Estimated weight: '+(v.l*.678).toFixed(1)+' g']},
+{tab:'Real Estate',fee:50000,bg:'#0e1a17',panel:'#172a25',ac:'#7ee2b8',store:'Keystone Homes',
+ p:[['4-Bed Villa with Pool',185000000,'photo-1613977257363-707ba9348227'],['Family Home with Lawn',95000000,'photo-1706808849777-96e0d7be3bb7'],['Modern Duplex, 2-Car Garage',128000000,'photo-1783125127341-81112b795c23']],
+ cfg:()=>rng('d','Down payment',20,80,30,'%',5)+rng('y','Tenure',2,20,10,'years')+rng('r','Interest rate',6,30,18,'%'),
+ calc:(b,v)=>{const m=v.r/1200,L=b*(1-v.d/100);return[b,`About ${N(L*m/(1-(1+m)**(-v.y*12)))} monthly after ${N(b*v.d/100)} down. Illustrative only.`]},
+ cta:'Book inspection'},
+{tab:'Building Materials',fee:30000,bg:'#17181a',panel:'#25272b',ac:'#ffd43b',store:'BuildRight Depot',
+ p:[['9-inch Hollow Blocks',650,'photo-1641375863453-238c8b00b867',10],['6-inch Hollow Blocks',500,'photo-1565626424178-c699f6601afd',10],['Paving Stones',350,'photo-1763665814482-bdf1016e4d29',36]],
+ cfg:()=>rng('len','Wall or floor length',2,60,10,'m')+rng('h','Height or width',1,10,3,'m')+chk('t','Truck delivery (+₦25,000)'),
+ calc:(b,v,p)=>{const q=Math.ceil(v.len*v.h*p[3]*1.05);return[q*b+(v.t?25000:0),`${q.toLocaleString()} units at ${N(b)} each, with 5% for breakage`]}},
+{tab:'Pharmacy',fee:30000,bg:'#0b1b17',panel:'#132b25',ac:'#6ee7b7',store:'CarePoint Pharmacy',
+ p:[['Daily Wellness Tablets',6500,'photo-1631549916768-4119b2e5f926'],['Capsule Supplement',8000,'photo-1587854692152-cbe660dbde88'],['Blister Pack Refill',3500,'photo-1584308666744-24d5c474f2ae']],
+ cfg:()=>sel('k','Pack',['Single','Pack of 3'])+rng('q','Quantity',1,10,1,'pcs'),
+ calc:(b,v)=>[b*(v.k?2.8:1)*v.q,'A pharmacist confirms your order before dispatch']},
+{tab:'Creams & Deodorants',fee:30000,bg:'#1f1219',panel:'#2f1c27',ac:'#f9a8d4',store:'Glow Shelf',
+ p:[['Body Cream Jar',9500,'photo-1642683496509-121deffa9cf0'],['Body Spray Deodorant',4500,'photo-1690197090660-263b95156eff'],['Face Cream Tube',7000,'photo-1556228720-195a672e8a03']],
+ cfg:()=>sel('s','Size',['Regular','Large (+₦3,000)'])+rng('q','Quantity',1,12,1,'pcs'),
+ calc:(b,v)=>[(b+(v.s?3000:0))*v.q,'Delivery in 1–3 days']},
+{tab:'Cakes & Pastries',fee:30000,bg:'#201410',panel:'#30201a',ac:'#fdba74',store:'Sweet Crumbs',
+ p:[['Celebration Cake',25000,'photo-1562777717-dc6984f65a63'],['Cupcake Box',12000,'photo-1621857584544-9e3d52a650df'],['Cream Frosted Cake',22000,'photo-1728994062543-74a1dc2c9392']],
+ cfg:()=>sel('s','Size',['Standard','Medium (+₦8,000)','Large (+₦16,000)'])+sel('f','Flavour',['Vanilla','Chocolate (+₦2,000)','Red velvet (+₦3,000)'])+'<label>Date needed<input type="date" class="x"></label><label>Message on cake<input class="x" maxlength="60"></label>',
+ calc:(b,v)=>[b+[0,8000,16000][v.s]+[0,2000,3000][v.f],'Please order at least 48 hours ahead']}
+];
+let t=0,i=0,total=0,timer,x0=null;
+function tab(n){t=n;const c=T[n],s=document.documentElement.style;
+ s.setProperty('--bg',c.bg);s.setProperty('--panel',c.panel);s.setProperty('--ac',c.ac);
+ $('tabs').innerHTML=T.map((x,k)=>`<button role="tab" aria-selected="${k==n}" onclick="tab(${k})">${x.tab}</button>`).join('');
+ $('license').textContent=c.tab=='Pharmacy'?'Pharmacy Pro · preview only':`${c.tab} Pro template · included in Pro, ₦8,500 on Growth`;
+ $('track').innerHTML=c.p.map(p=>`<div class="slide">Photo needs an internet connection<img src="https://images.unsplash.com/${p[2]}?auto=format&fit=crop&w=900&q=70" alt="${p[0]}" onerror="this.remove()"><div class="cap"><b>${p[0]}</b><br>${N(p[1])}</div></div>`).join('');
+ $('dots').innerHTML=c.p.map((_,k)=>`<button aria-label="Slide ${k+1}" onclick="go(${k})"></button>`).join('');
+ $('cfg').innerHTML=c.cfg();$('buy').textContent=c.cta||'Quick-View checkout';
+ $('store').textContent=c.store;go(0)}
+function go(n){const c=T[t];i=(n+c.p.length)%c.p.length;$('track').style.transform=`translateX(-${i*100}%)`;
+ [...$('dots').children].forEach((d,k)=>d.className=k==i?'on':'');
+ $('name').textContent=c.p[i][0];$('desc').textContent=`Item ${i+1} of ${c.p.length} in the ${c.tab.toLowerCase()} collection`;update();play()}
+function update(){const v={};document.querySelectorAll('[data-k]').forEach(e=>{v[e.dataset.k]=e.type=='checkbox'?e.checked:+e.value;if(e.type=='range')$('o_'+e.dataset.k).textContent=e.value+' '+e.dataset.u});
+ const p=T[t].p[i],[a,note]=T[t].calc(p[1],v,p);total=a;$('price').textContent=N(a);$('note').textContent=note}
+function play(){clearInterval(timer);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)timer=setInterval(()=>go(i+1),5000)}
+const stop=()=>clearInterval(timer);
+$('cfg').oninput=()=>{stop();update()};$('cfg').onfocusin=stop;
+$('slider').onpointerdown=e=>{x0=e.clientX;stop()};
+$('slider').onpointerup=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;Math.abs(d)>40?go(i+(d<0?1:-1)):play()};
+$('slider').onpointercancel=()=>{x0=null;play()};
+let mode='';
+function open_(title,sum,path,m=''){stop();mode=m;if(m=='inspect-none'){$('drawer').innerHTML=`<button class="ghost" onclick="shut()">Close</button><h2>${title}</h2><p class="mut">${path}</p>`;document.body.classList.add('open');return}$('drawer').innerHTML=`<button class="ghost" onclick="shut()">Close</button><h2>${title}</h2><p class="mut">${path}</p><p>${[...document.querySelectorAll('.x')].map(e=>e.value.replace(/</g,'&lt;')).filter(Boolean).join(', ')}</p>${m=='inspect'?'':`<div class="price">${N(sum)}</div>`}
+<label>Full name<input id="fn" autocomplete="name"></label><label>Phone number<input id="ph" type="tel" autocomplete="tel"></label><label>Email<input id="em" type="email" autocomplete="email"></label>
+${mode=='inspect'?'<label>Preferred inspection date<input id="ad" type="date"></label>':mode=='licence'?'':'<label>Delivery address<input id="ad" autocomplete="street-address"></label>'}
+${mode=='inspect'||mode=='licence'?'':sel('pay','Pay with',['Bank transfer','Card','USSD'])}<p id="msg" role="status">${mode=='licence'?'Included free on the Pro plan.':mode=='inspect'?'No payment is taken to book an inspection.':''}</p><button class="cta" onclick="pay()">${mode=='inspect'?'Request inspection':mode=='licence'?'Get this template':'Confirm demo order'}</button>`;
+ document.body.classList.add('open');setTimeout(()=>$('fn').focus(),360)}
+function pay(){const need=mode=='licence'?['fn','ph','em']:['fn','ph','em','ad'];const ok=need.every(k=>$(k)&&$(k).value.trim());
+ $('msg').textContent=!ok?(mode=='inspect'?'Enter your name, phone number, email and a date to continue.':mode=='licence'?'Enter your name, phone number and email to continue.':'Enter your name, phone number, email and delivery address to continue.'):mode=='inspect'?'Request sent. The agent will call you to confirm a time. No payment was taken.':mode=='licence'?'Demo only. Templates are bought in KobaCart under Plan & billing.':'Demo order received. No money was charged.'}
+function shut(){document.body.classList.remove('open');play()}
+$('buy').onclick=()=>{const c=T[t],n=c.p[i][0];open_(c.cta?'Inspect: '+n:n,total,`/w/${n.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,c.cta?'inspect':'')};
+$('license').onclick=()=>T[t].tab=='Pharmacy'?open_('Pharmacy Pro template',0,'Preview only: pharmacy stores need a pharmacy licence check before they can sell on KobaCart.','inspect-none'):open_(T[t].tab+' Pro template',8500,'Included in the Pro plan, or ₦8,500 on Growth','licence');
+$('shade').onclick=shut;addEventListener('keydown',e=>e.key=='Escape'&&shut());
+{const h=parseInt(location.hash.slice(1));if(h>=0&&h<T.length){$('tabs').style.display='none';tab(h)}else tab(0)}
+</script>
+</body>
+</html>
