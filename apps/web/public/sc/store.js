@@ -188,7 +188,8 @@
 #scx .scx-ch{display:inline-flex;align-items:center;height:22px;padding:0 8px;border:1px solid #E5E7EB;border-radius:6px;background:#fff;font-size:11.5px;font-weight:700;color:#334155}
 #scx .scx-ch.ps{background:#F2F9FF;border-color:#CFE3F5;color:#011B33}
 #scx .scx-spin{width:34px;height:34px;border-radius:50%;border:3px solid #E5E7EB;border-top-color:#10B981;margin:14px auto;animation:scs 1s linear infinite}@keyframes scs{to{transform:rotate(360deg)}}
-#scx .scx-ok{text-align:center;padding:8px 0}#scx .scx-ok i{display:grid;place-items:center;width:60px;height:60px;margin:6px auto 12px;border-radius:50%;background:#DCFCE7;color:#16A34A;font-style:normal;font-size:28px;font-weight:700}
+#scx .scx-ok{text-align:center;padding:8px 0}#scx .scx-ok i{display:grid;place-items:center;width:60px;height:60px;margin:6px auto 12px;border-radius:50%;background:#10B981;color:#fff;font-style:normal;font-size:28px;font-weight:700;box-shadow:0 6px 18px rgba(16,185,129,.35)}
+#scx .scx-ok i.scx-bad,#scx .scx-ok i.scx-wt{box-shadow:none}
 #scx .scx-ok p{color:#4B5563;margin:6px 0}
 #scx .scx-cf{padding:4px 0 12px;border-bottom:1px solid #EEF0F2}
 #scx .scx-cf h5{margin:8px 0 6px;font-size:13px;font-weight:700;color:#4B5563}
@@ -425,7 +426,7 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
       root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><h3>We haven't received the payment yet</h3><p>Order <b>${esc(placed.reference)}</b>. If you paid by bank transfer through Paystack it can take a minute.</p><button class="scx-btn scx-pri" data-recheck>Check again</button><p class="scx-nt">Your items are held for 30 minutes. If the payment didn't go through, you can shop again and place a new order.</p></div></div>`;
     } else {
       const wa = waLink(`Hello ${S.name}, I just placed order ${placed ? placed.reference : ""}.${placed && placed.summary ? `\n\n${placed.summary}` : ""}`);
-      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><i>✓</i><h3>${step === "online" ? "Payment received" : step === "paid" ? "Thank you!" : "Order placed"}</h3><p>Your order number is <b>${esc(placed.reference)}</b>.</p><p>${
+      root.innerHTML = `<div class="scx-bg" data-x></div><div class="scx-pn"><button class="scx-x" data-x aria-label="Close">✕</button><div class="scx-ok"><i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg></i><h3>${step === "online" ? "Payment received" : step === "paid" ? "Thank you!" : "Order placed"}</h3><p>Your order number is <b>${esc(placed.reference)}</b>.</p><p>${
         step === "online"
           ? `${esc(S.name)} has your paid order and will get it ready.${dm(zone()) === "QUOTE" ? " They’ll email you the delivery fee with a link to pay it." : ""}`
           : step === "paid"
@@ -469,18 +470,22 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
       if (busy) return;
       busy = true;
       draw();
+      showGo();
       api(`/${encodeURIComponent(placed.reference)}`, { token: placed.token, action: "retry", back: backPath() })
         .then((r) => {
           if (r.status === "paid") {
+            hideGo();
             busy = false;
             if (r.track) placed.track = r.track;
             step = "online";
             draw();
             return;
           }
+          rememberPaying();
           location.href = r.payUrl;
         })
         .catch((x) => {
+          hideGo();
           busy = false;
           draw();
           root.querySelector("#scerr").textContent = x.message;
@@ -536,6 +541,7 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
       }
       busy = true;
       draw();
+      if (pick === "ONLINE") showGo();
       api("", {
         items: items.map((i) => ({ id: i.id, q: i.q, o: i.o || "", ex: [...i.ex], a: i.a.map((x) => (x || "").trim()) })),
         zone: zones().length ? +form.z || 0 : null,
@@ -551,9 +557,8 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
         .then((r) => {
           placed = { ...r, emailed: true };
           if (r.payUrl) {
-            try {
-              sessionStorage.setItem("sc-paying", "1");
-            } catch (x) {}
+            rememberPaying();
+            showGo();
             const f = done;
             done = null;
             try {
@@ -562,6 +567,7 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
             location.href = r.payUrl;
             return;
           }
+          hideGo();
           busy = false;
           step = r.method === "BANK_TRANSFER" && S.bank ? "bank" : "done";
           draw();
@@ -573,6 +579,7 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
           } catch (x) {}
         })
         .catch((x) => {
+          hideGo();
           busy = false;
           draw();
           root.querySelector("#scerr").textContent = x.message;
@@ -592,6 +599,7 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
           draw();
         })
         .catch((x) => {
+          hideGo();
           busy = false;
           draw();
           root.querySelector("#scerr").textContent = x.message;
@@ -605,6 +613,7 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
       .then((r) => {
         if (r.track) placed.track = r.track;
         if (r.total) placed.total = r.total;
+        if (r.status === "paid" || r.status === "expired") forgetPaying();
         step =
           r.status === "paid"
             ? "online"
@@ -624,6 +633,7 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
   }
   function close(fromBack) {
     if (fromBack !== true) SC.layer.close("checkout");
+    if (["online", "failed", "cancelled", "expired"].includes(step)) forgetPaying();
     root.classList.remove("on");
     const drawerOpen = document.querySelector("#scw.on");
     document.documentElement.style.overflow = drawerOpen ? "hidden" : "";
@@ -634,25 +644,138 @@ ${wa ? `<a class="scx-btn scx-gh" href="${esc(wa)}" target="_blank" rel="noopene
       c?.();
     } catch (e) {}
   }
+
+  /*
+   * Full-screen loader while we prepare Paystack: visible wherever the buyer has scrolled.
+   * Three styles; change LOADER to "lock" or "speed" to switch.
+   */
+  const LOADER = "bridge";
+  const LK = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="#fff" fill-opacity=".15"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const CARD = (w) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>`;
+  const TK = '<span class="g-tick"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5 5 9l4.5-5.5"/></svg></span>';
+  const goCss = `#scgo{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:20px;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;opacity:0;transition:opacity .2s}
+#scgo.on{opacity:1}#scgo *{box-sizing:border-box;margin:0;text-transform:none;letter-spacing:normal;font-family:inherit}
+#scgo .g-veil{position:absolute;inset:0;background:rgba(10,22,40,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#scgo .g-card{position:relative;width:min(340px,100%);padding:28px 20px 24px;background:rgba(9,17,26,.92);border:1px solid rgba(255,255,255,.1);border-radius:20px;box-shadow:0 20px 40px rgba(0,0,0,.45);text-align:center}
+#scgo .g-anim{height:96px;display:grid;place-items:center;margin-bottom:16px}
+#scgo h2{font-size:16px;font-weight:700;color:#fff}#scgo p{font-size:12.5px;color:#9ca3af;margin-top:5px}
+#scgo .g-bridge{position:relative;width:100%;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+#scgo .g-node{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1}
+#scgo .g-n1{background:#10b981;box-shadow:0 0 22px rgba(16,185,129,.6)}#scgo .g-n2{background:#1769E8;box-shadow:0 0 22px rgba(23,105,232,.6)}
+#scgo .g-line{position:absolute;left:44px;right:44px;top:50%;height:3px;margin-top:-1.5px;background:#10b981;border-radius:3px;box-shadow:0 0 12px #10b981;overflow:hidden}
+#scgo .g-line:after{content:"";position:absolute;top:0;bottom:0;width:36%;background:linear-gradient(90deg,transparent,#d1fae5,transparent);animation:g-run 1.8s linear infinite}
+#scgo .g-mid{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:#09111A;border:2px solid #22D3EE;display:grid;place-items:center;z-index:2;animation:g-pulse 1.8s ease-in-out infinite}
+@keyframes g-run{from{left:-40%}to{left:100%}}
+@keyframes g-pulse{0%,100%{box-shadow:0 0 6px rgba(34,211,238,.5);transform:scale(1)}50%{box-shadow:0 0 20px rgba(34,211,238,.95);transform:scale(1.14)}}
+#scgo .g-steps{list-style:none;padding:0;display:grid;gap:12px;text-align:left}
+#scgo .g-steps li{display:flex;align-items:center;gap:12px;font-size:13px;color:#e5e7eb;animation:g-step 5s ease-in-out infinite}
+#scgo .g-tick{width:22px;height:22px;border-radius:50%;border:2px solid #3b414d;display:grid;place-items:center;flex:none;animation:g-ring 5s ease-in-out infinite}
+#scgo .g-tick path{stroke-dasharray:16;stroke-dashoffset:16;animation:g-draw 5s ease-in-out infinite both}
+#scgo .g-steps li,#scgo .g-tick{animation-fill-mode:both}
+#scgo .g-steps li:nth-child(2),#scgo .g-steps li:nth-child(2) .g-tick,#scgo .g-steps li:nth-child(2) path{animation-delay:1.2s}
+#scgo .g-steps li:nth-child(3),#scgo .g-steps li:nth-child(3) .g-tick,#scgo .g-steps li:nth-child(3) path{animation-delay:2.4s}
+@keyframes g-step{0%{opacity:.4}15%,80%{opacity:1}95%,100%{opacity:.4}}
+@keyframes g-ring{0%{border-color:#3b414d;background:transparent}15%,80%{border-color:#10b981;background:#10b981;box-shadow:0 0 12px rgba(16,185,129,.55)}95%,100%{border-color:#3b414d;background:transparent;box-shadow:none}}
+@keyframes g-draw{0%{stroke-dashoffset:16}15%,80%{stroke-dashoffset:0}95%,100%{stroke-dashoffset:16}}
+#scgo .g-speed{position:relative;width:100%;height:60px}
+#scgo .g-track{position:absolute;left:0;right:46px;top:34px;height:8px;border-radius:8px;background:#2b2f39;overflow:hidden}
+#scgo .g-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#10b981,#22D3EE);transform-origin:left;animation:g-fill 2.4s ease-in-out infinite}
+#scgo .g-bag{position:absolute;top:0;left:0;width:30px;height:30px;animation:g-go 2.4s ease-in-out infinite}
+#scgo .g-badge{position:absolute;right:0;top:19px;width:38px;height:38px;border-radius:50%;background:#1769E8;display:grid;place-items:center;box-shadow:0 0 16px rgba(23,105,232,.6)}
+@keyframes g-fill{0%{transform:scaleX(0)}85%,100%{transform:scaleX(1)}}
+@keyframes g-go{0%{left:0}85%,100%{left:calc(100% - 56px)}}
+@media(prefers-reduced-motion:reduce){#scgo *{animation-duration:12s!important}}`;
+  function showGo() {
+    if (document.getElementById("scgo")) return;
+    if (!document.getElementById("scgo-css")) {
+      const st = document.createElement("style");
+      st.id = "scgo-css";
+      st.textContent = goCss;
+      document.head.appendChild(st);
+    }
+    const anim =
+      LOADER === "lock"
+        ? `<ul class="g-steps"><li>${TK}Checking items and choices</li><li>${TK}Locking delivery and total</li><li>${TK}Opening Paystack’s secure page</li></ul>`
+        : LOADER === "speed"
+          ? `<div class="g-speed"><div class="g-track"><div class="g-fill"></div></div><div class="g-bag"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg></div><div class="g-badge">${CARD(20)}</div></div>`
+          : `<div class="g-bridge"><div class="g-node g-n1">${LK}</div><div class="g-line"></div><div class="g-mid"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><div class="g-node g-n2">${CARD(24)}</div></div>`;
+    const el = document.createElement("div");
+    el.id = "scgo";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = `<div class="g-veil"></div><div class="g-card"><div class="g-anim" aria-hidden="true">${anim}</div><h2>Opening Paystack checkout…</h2><p>Your total is locked. This takes a few seconds.</p></div>`;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add("on"));
+  }
+  function hideGo() {
+    document.getElementById("scgo")?.remove();
+  }
+  /*
+   * The order waiting on Paystack, kept for this tab. Paystack doesn't always send the buyer back
+   * (a declined card stays on its page), so a buyer who uses Back, refreshes or reopens the tab
+   * still sees what happened to their order instead of a checkout stuck on "Opening Paystack…".
+   */
+  function rememberPaying() {
+    try {
+      sessionStorage.setItem(
+        "sc-paying",
+        JSON.stringify({ r: placed.reference, t: placed.token, tot: placed.total, at: Date.now(), path: location.pathname }),
+      );
+    } catch (x) {}
+  }
+  function forgetPaying() {
+    try {
+      sessionStorage.removeItem("sc-paying");
+    } catch (x) {}
+  }
+  function waiting() {
+    try {
+      const w = JSON.parse(sessionStorage.getItem("sc-paying") || "null");
+      if (w && w.r && w.t && Date.now() - w.at < 2 * 3600e3 && w.path === location.pathname) return w;
+    } catch (x) {}
+    return null;
+  }
+  function showResult() {
+    mount();
+    root.classList.add("on");
+    document.documentElement.style.overflow = "hidden";
+    document.documentElement.classList.add("sc-sheet");
+    SC.layer.open("checkout", () => close(true));
+    busy = false;
+    verify();
+  }
   // Back from Paystack: confirm with the server (which asks Paystack) and show the result.
   try {
     const q = new URLSearchParams(location.search);
     const tok = q.get("t");
+    const w = waiting();
     if (q.get("paid") && tok) {
       SC.returning = true;
-      placed = { reference: q.get("paid"), token: tok, emailed: true };
+      placed = { reference: q.get("paid"), token: tok, emailed: true, total: w && w.r === q.get("paid") ? w.tot : undefined };
       history.replaceState(history.state, "", location.pathname + location.hash);
-      const go = () => {
-        mount();
-        root.classList.add("on");
-        document.documentElement.style.overflow = "hidden";
-        document.documentElement.classList.add("sc-sheet");
-        SC.layer.open("checkout", () => close(true));
-        verify();
-      };
-      document.readyState === "loading" ? addEventListener("DOMContentLoaded", go) : setTimeout(go, 0);
+      document.readyState === "loading" ? addEventListener("DOMContentLoaded", showResult) : setTimeout(showResult, 0);
+    } else if (w) {
+      // Came back without Paystack's redirect (Back button, refresh, reopened tab).
+      SC.returning = true;
+      placed = { reference: w.r, token: w.t, emailed: true, total: w.tot };
+      document.readyState === "loading" ? addEventListener("DOMContentLoaded", showResult) : setTimeout(showResult, 0);
     }
   } catch (e) {}
+  // Back button into a page the browser kept in memory: it would still say "Opening Paystack…".
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    hideGo();
+    const w = waiting();
+    if (!w) {
+      if (busy && root) {
+        busy = false;
+        draw();
+      }
+      return;
+    }
+    placed = { reference: w.r, token: w.t, emailed: true, total: w.tot };
+    showResult();
+  });
   /** items: [{id, n, p, q, o, img}]; onDone clears the template's bag; onClose runs if the buyer backs out. */
   SC.checkout = (list, onDone, onClose) => {
     mount();
