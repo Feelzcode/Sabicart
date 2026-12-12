@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { DashTop } from "@/app/dashboard/shell";
 import { CaseScreen } from "@/components/case-screen";
 import { caseView } from "@/server/cases";
 import { getPrimaryStore, requireUser } from "@/server/session";
@@ -14,11 +15,14 @@ export default async function Problem({ params }: { params: Promise<{ id: string
   const c = await caseView(id);
   if (!c || c.storeId !== store.id) notFound();
   return (
-    <main className="mx-auto grid max-w-3xl gap-3 p-5 sm:p-8">
-      <a href="/dashboard/problems" className="text-sm font-semibold text-muted">
-        ← All problems
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <DashTop title="Orders" />
+      <a href="/dashboard/orders?f=problems" className="text-sm font-semibold text-muted">
+        ← Problems
       </a>
-      <CaseScreen c={c} side="SELLER" />
+      <div className="max-w-3xl">
+        <CaseScreen c={c} side="SELLER" />
+      </div>
     </main>
   );
 }

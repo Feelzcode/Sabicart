@@ -165,6 +165,7 @@ export function PaymentsForm(p: {
   banks: { code: string; name: string }[];
   canLookup: boolean;
   webhook: string;
+  storeUrl: string;
   initial: Init;
 }) {
   const router = useRouter();
@@ -179,7 +180,7 @@ export function PaymentsForm(p: {
 
   return (
     <form
-      className="grid gap-4"
+      className="grid gap-3.5 rounded-2xl border border-line bg-surface p-4 lg:p-5"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
@@ -200,17 +201,22 @@ export function PaymentsForm(p: {
         });
       }}
     >
-      <p className="-mt-2 text-muted">Turn on one or both. When both are on, buyers choose at checkout.</p>
+      <div>
+        <h3 className="text-lg font-extrabold">How buyers can pay</h3>
+        <p className="mt-1.5 text-sm text-muted">
+          Turn on one or both. When both are on, buyers choose at checkout.
+        </p>
+      </div>
 
       <section
         className={cn(
-          "grid gap-3 rounded-card border bg-surface p-5",
+          "grid gap-3 rounded-[14px] border-[1.5px] bg-surface p-3.5",
           s.online ? "border-emerald/50" : "border-line",
         )}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <b className="text-lg">Pay online with Paystack</b>{" "}
+            <b className="text-[15.5px]">Pay online with Paystack</b>{" "}
             <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
               Automatic · Recommended
             </span>
@@ -354,13 +360,13 @@ export function PaymentsForm(p: {
 
       <section
         className={cn(
-          "grid gap-3 rounded-card border bg-surface p-5",
+          "grid gap-3 rounded-[14px] border-[1.5px] bg-surface p-3.5",
           s.transfer ? "border-emerald/50" : "border-line",
         )}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <b className="text-lg">Direct bank transfer</b>{" "}
+            <b className="text-[15.5px]">Direct bank transfer</b>{" "}
             <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
               You confirm each payment
             </span>
@@ -406,8 +412,8 @@ export function PaymentsForm(p: {
       </section>
 
       {both ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-dashed border-line p-4">
-          <b>Show first at checkout</b>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1 py-1">
+          <b className="text-[14.5px]">Show first at checkout</b>
           <div className="flex gap-1 rounded-lg border border-line bg-sub p-1">
             {(
               [
@@ -436,9 +442,14 @@ export function PaymentsForm(p: {
       {msg ? (
         <p className={cn("text-sm font-semibold", msg.ok ? "text-emerald-deep" : "text-red-700")}>{msg.t}</p>
       ) : null}
-      <button type="submit" className={cn(btn.primary, "w-full sm:w-auto")} disabled={pending}>
-        {pending ? "Saving…" : "Save payment settings"}
-      </button>
+      <div className="grid grid-cols-2 gap-2.5">
+        <a href={p.storeUrl} target="_blank" rel="noopener" className={cn(btn.ghost, "h-11 text-sm")}>
+          See the buyer&apos;s checkout
+        </a>
+        <button type="submit" className={cn(btn.primary, "h-11 text-sm")} disabled={pending}>
+          {pending ? "Saving…" : "Save payment settings"}
+        </button>
+      </div>
     </form>
   );
 }

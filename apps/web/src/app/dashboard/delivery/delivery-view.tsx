@@ -240,60 +240,68 @@ export function DeliveryView(p: {
           })}
         </ul>
         {err && !edit ? <p className="text-sm font-semibold text-red-700">{err}</p> : null}
-        <button
-          type="button"
-          className={cn(btn.ghost, "w-full")}
-          onClick={() =>
-            setEdit({
-              id: "",
-              name: "",
-              method: "FIXED",
-              fee: 0,
-              lo: null,
-              hi: null,
-              areas: [],
-              eta: "",
-              by: "",
-              address: p.storeAddress,
-              active: true,
-            })
-          }
-        >
-          + Add delivery option
-        </button>
-        <div className="mt-2 grid gap-3 border-t border-line pt-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={freeOn}
-              aria-label="Free fixed-fee delivery on orders above an amount"
-              onClick={() => setFreeOn(!freeOn)}
-              className={cn(
-                "relative h-[26px] w-11 flex-none rounded-full transition",
-                freeOn ? "bg-emerald" : "bg-line",
-                "after:absolute after:top-[3px] after:size-5 after:rounded-full after:bg-white after:shadow after:transition-all",
-                freeOn ? "after:left-[21px]" : "after:left-[3px]",
-              )}
-            />
-            <span className="min-w-[140px] flex-1 text-[15px]">Free fixed-fee delivery on orders above</span>
-            <Input
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            className={cn(btn.ghost, "h-11 text-sm")}
+            onClick={() =>
+              setEdit({
+                id: "",
+                name: "",
+                method: "FIXED",
+                fee: 0,
+                lo: null,
+                hi: null,
+                areas: [],
+                eta: "",
+                by: "",
+                address: p.storeAddress,
+                active: true,
+              })
+            }
+          >
+            + Add delivery option
+          </button>
+          <button
+            type="button"
+            className={cn(btn.primary, "h-11 text-sm")}
+            disabled={pending}
+            onClick={() => run(() => saveFreeMin(freeOn, Number(freeAmt) || 0))}
+          >
+            {pending ? "Saving…" : "Save changes"}
+          </button>
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={freeOn}
+            aria-label="Free fixed-fee delivery on orders above an amount"
+            onClick={() => setFreeOn(!freeOn)}
+            className={cn(
+              "relative h-[26px] w-11 flex-none rounded-full transition",
+              freeOn ? "bg-emerald" : "bg-line",
+              "after:absolute after:top-[3px] after:size-5 after:rounded-full after:bg-white after:shadow after:transition-all",
+              freeOn ? "after:left-[21px]" : "after:left-[3px]",
+            )}
+          />
+          <span className="min-w-[140px] flex-1 text-[14.5px]">Free fixed-fee delivery on orders above</span>
+          <label
+            className={cn(
+              "flex h-11 w-[140px] items-center gap-1.5 rounded-xl border-[1.5px] border-line bg-canvas px-3 focus-within:border-emerald",
+              !freeOn && "opacity-55",
+            )}
+          >
+            <span className="text-sm font-semibold text-muted">{money(0).replace(/[\d.,\s]/g, "")}</span>
+            <input
               aria-label="Free delivery minimum"
               inputMode="numeric"
-              className="w-36"
+              className="w-full min-w-0 bg-transparent text-[15px] outline-none"
               disabled={!freeOn}
               value={freeAmt}
               onChange={(e) => setFreeAmt(e.target.value.replace(/[^\d]/g, ""))}
             />
-          </div>
-          <button
-            type="button"
-            className={cn(btn.primary, "w-full sm:w-auto sm:justify-self-end")}
-            disabled={pending}
-            onClick={() => run(() => saveFreeMin(freeOn, Number(freeAmt) || 0))}
-          >
-            Save free delivery
-          </button>
+          </label>
         </div>
         {p.auto !== "off" ? (
           <div className="mt-2 rounded-2xl border border-line bg-[linear-gradient(160deg,rgba(34,211,238,.09),transparent)] p-4">

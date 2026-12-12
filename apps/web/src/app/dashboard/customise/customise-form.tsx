@@ -7,6 +7,7 @@ import { Checkout } from "@/components/checkout";
 import { fitAccent, type Look, tcOf } from "@/lib/look";
 import { shrinkImage } from "@/lib/shrink-image";
 import { templateThumb } from "@/lib/templates";
+import { DashTop } from "../shell";
 import { customiseTicket, saveCustomise } from "./actions";
 import { ShareCover } from "./share-cover";
 
@@ -168,6 +169,8 @@ export function CustomiseForm({
   const [saved, setSaved] = useState(JSON.stringify(initial));
   const [d, setD] = useState<Draft>(initial);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("brand");
+  const [shut, setShut] = useState<string[]>([]);
+  const toggleShut = (k: string) => setShut((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k]));
   const [dev, setDev] = useState<"mob" | "desk">("mob");
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [gallery, setGallery] = useState(false);
@@ -309,19 +312,22 @@ export function CustomiseForm({
   const input =
     "h-11 w-full rounded-xl border border-line bg-surface px-3 text-[15px] outline-none focus:border-ink";
   const card = "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 rounded-card border border-line bg-surface p-5";
+  /** On a laptop every section shows as a fold-out; on a phone the tabs pick one. */
+  const zc = (k: string) =>
+    cn(
+      card,
+      "group lg:gap-3.5 lg:px-4 lg:pb-4 data-[shut]:lg:pb-0 data-[shut]:lg:[&>*:not(:first-child)]:hidden",
+      tab !== k && "max-lg:hidden",
+    );
 
   const scale = Math.max(0.05, dev === "mob" ? Math.min(w, 340) / 390 : w / 1366);
   const frameH = dev === "mob" ? 720 : Math.round(w * 0.62);
 
   return (
-    <main className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4 p-4 pb-28 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[28px] font-extrabold tracking-tight">Customise store</h1>
-          <p className="text-sm text-muted">
-            Changes show in the preview right away. Buyers see them after you publish.
-          </p>
-        </div>
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-4 pb-12">
+      <DashTop title="Customise store" />
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div />
         <div className="flex items-center gap-2">
           {dirty ? <span className="text-sm font-semibold text-amber-700">● Unsaved changes</span> : null}
           <button
@@ -368,14 +374,14 @@ export function CustomiseForm({
         />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,460px)_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(330px,430px)_minmax(0,1fr)] lg:gap-[22px]">
         <div
           className={cn(
             "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4",
             mode === "preview" && "hidden lg:grid",
           )}
         >
-          <div className="flex gap-1 overflow-x-auto rounded-xl bg-sub p-1">
+          <div className="sticky top-0 z-[15] flex gap-1 overflow-x-auto rounded-[14px] border border-line bg-surface p-1 lg:hidden">
             {TABS.map(([k, n]) => (
               <button
                 key={k}
@@ -384,8 +390,8 @@ export function CustomiseForm({
                 aria-selected={tab === k}
                 role="tab"
                 className={cn(
-                  "flex-1 rounded-lg px-3 py-2 text-sm font-bold",
-                  tab === k ? "bg-navy text-white" : "text-muted",
+                  "h-10 flex-1 rounded-[10px] px-3 text-sm font-bold",
+                  tab === k ? "bg-ink text-canvas" : "text-muted",
                 )}
               >
                 {n}
@@ -393,540 +399,605 @@ export function CustomiseForm({
             ))}
           </div>
 
-          {tab === "brand" ? (
-            <section className={card}>
-              <div className="flex items-center gap-3 rounded-xl border border-line bg-sub p-3">
-                {/* biome-ignore lint/performance/noImgElement: template thumbnail */}
-                <img
-                  src={templateThumb(d.tpl, "phone")}
-                  alt=""
-                  className="h-[72px] w-[52px] flex-none rounded-lg object-cover object-top"
-                />
-                <div className="min-w-0 flex-1">
-                  <small className="text-xs font-semibold text-muted">Template</small>
-                  <b className="block truncate">{tpl?.name}</b>
-                  <span className="text-sm text-muted">
-                    {tpl?.look}
-                    {tpl?.paid ? ` · ${TIER_NAME[tpl.tier]}` : ""}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setGallery(true)}
-                  className="h-10 rounded-button border border-line bg-surface px-4 font-bold"
-                >
-                  Change
-                </button>
+          <section className={zc("brand")} data-shut={shut.includes("brand") ? "" : undefined}>
+            <button
+              type="button"
+              aria-expanded={!shut.includes("brand")}
+              onClick={() => toggleShut("brand")}
+              className="-mx-5 -mt-5 hidden items-center justify-between px-4 py-[15px] text-left text-base font-bold text-ink lg:flex"
+            >
+              Brand identity
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="size-[18px] fill-none stroke-current stroke-2 transition-transform duration-300 group-data-[shut]:-rotate-90"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <div className="flex items-center gap-3 rounded-xl border border-line bg-sub p-3">
+              {/* biome-ignore lint/performance/noImgElement: template thumbnail */}
+              <img
+                src={templateThumb(d.tpl, "phone")}
+                alt=""
+                className="h-[72px] w-[52px] flex-none rounded-lg object-cover object-top"
+              />
+              <div className="min-w-0 flex-1">
+                <small className="text-xs font-semibold text-muted">Template</small>
+                <b className="block truncate">{tpl?.name}</b>
+                <span className="text-sm text-muted">
+                  {tpl?.look}
+                  {tpl?.paid ? ` · ${TIER_NAME[tpl.tier]}` : ""}
+                </span>
               </div>
-              {tpl && d.tpl !== initial.tpl && (tpl.access === "buy" || tpl.access === "upgrade") ? (
-                <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                  🔒 <b>This is a {TIER_NAME[tpl.tier]} template.</b> You can try it here.{" "}
-                  {tpl.access === "buy" && canBuyTemplates
-                    ? `To publish it, buy it once for ${naira(tpl.price)} or upgrade.`
-                    : `Publishing it needs ${tpl.tier === "pro" ? "Pro Brand" : "Growth"}.`}
-                </p>
-              ) : null}
               <button
                 type="button"
-                onClick={() => setConfirmReset(true)}
-                className="-mt-2 justify-self-start text-sm font-bold text-emerald-deep"
+                onClick={() => setGallery(true)}
+                className="h-10 rounded-button border border-line bg-surface px-4 font-bold"
               >
-                ↺ Reset to {tpl?.name}&apos;s original design
+                Change
               </button>
+            </div>
+            {tpl && d.tpl !== initial.tpl && (tpl.access === "buy" || tpl.access === "upgrade") ? (
+              <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                🔒 <b>This is a {TIER_NAME[tpl.tier]} template.</b> You can try it here.{" "}
+                {tpl.access === "buy" && canBuyTemplates
+                  ? `To publish it, buy it once for ${naira(tpl.price)} or upgrade.`
+                  : `Publishing it needs ${tpl.tier === "pro" ? "Pro Brand" : "Growth"}.`}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="-mt-2 justify-self-start text-sm font-bold text-emerald-deep"
+            >
+              ↺ Reset to {tpl?.name}&apos;s original design
+            </button>
 
-              <div className="grid grid-cols-[auto_1fr] gap-4">
-                <div>
-                  <Lbl>Logo</Lbl>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line p-2">
-                    {d.logo ? (
-                      // biome-ignore lint/performance/noImgElement: logo preview
-                      <img src={d.logo} alt="" className="size-11 rounded-full object-cover" />
-                    ) : (
-                      <span
-                        className="grid size-11 place-items-center rounded-full text-xs font-bold text-white"
-                        style={{ background: fit.hex }}
-                      >
-                        {d.name
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((x) => x[0])
-                          .join("")
-                          .toUpperCase()}
-                      </span>
-                    )}
-                    <span className="text-sm font-bold text-emerald-deep">
-                      {busy === "logo" ? "Uploading…" : d.logo ? "Change" : "Upload"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "logo")}
-                    />
-                  </label>
+            <div className="grid grid-cols-[auto_1fr] gap-4">
+              <div>
+                <Lbl>Logo</Lbl>
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line p-2">
                   {d.logo ? (
-                    <button
-                      type="button"
-                      onClick={() => setD((x) => ({ ...x, logo: null }))}
-                      className="mt-1 text-xs font-semibold text-muted"
+                    // biome-ignore lint/performance/noImgElement: logo preview
+                    <img src={d.logo} alt="" className="size-11 rounded-full object-cover" />
+                  ) : (
+                    <span
+                      className="grid size-11 place-items-center rounded-full text-xs font-bold text-white"
+                      style={{ background: fit.hex }}
                     >
-                      Remove
-                    </button>
-                  ) : null}
-                </div>
-                <div>
-                  <Lbl>Store name</Lbl>
+                      {d.name
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((x) => x[0])
+                        .join("")
+                        .toUpperCase()}
+                    </span>
+                  )}
+                  <span className="text-sm font-bold text-emerald-deep">
+                    {busy === "logo" ? "Uploading…" : d.logo ? "Change" : "Upload"}
+                  </span>
                   <input
-                    className={input}
-                    value={d.name}
-                    maxLength={60}
-                    onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "logo")}
                   />
-                </div>
+                </label>
+                {d.logo ? (
+                  <button
+                    type="button"
+                    onClick={() => setD((x) => ({ ...x, logo: null }))}
+                    className="mt-1 text-xs font-semibold text-muted"
+                  >
+                    Remove
+                  </button>
+                ) : null}
               </div>
               <div>
-                <Lbl hint={`${d.tagline.length}/70`}>Store tagline</Lbl>
+                <Lbl>Store name</Lbl>
                 <input
                   className={input}
-                  value={d.tagline}
-                  maxLength={70}
-                  placeholder="e.g. Handmade Ankara pieces for every occasion."
-                  onChange={(e) => setD((x) => ({ ...x, tagline: e.target.value }))}
+                  value={d.name}
+                  maxLength={60}
+                  onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))}
                 />
-                <p className="mt-1 text-xs text-muted">
-                  {tc.head
-                    ? "Shows under your banner headline"
-                    : tc.sub
-                      ? "Shows under your store name"
-                      : "Shows at the top of your store"}
-                  , and on link previews.
-                </p>
               </div>
+            </div>
+            <div>
+              <Lbl hint={`${d.tagline.length}/70`}>Store tagline</Lbl>
+              <input
+                className={input}
+                value={d.tagline}
+                maxLength={70}
+                placeholder="e.g. Handmade Ankara pieces for every occasion."
+                onChange={(e) => setD((x) => ({ ...x, tagline: e.target.value }))}
+              />
+              <p className="mt-1 text-xs text-muted">
+                {tc.head
+                  ? "Shows under your banner headline"
+                  : tc.sub
+                    ? "Shows under your store name"
+                    : "Shows at the top of your store"}
+                , and on link previews.
+              </p>
+            </div>
 
-              <div>
-                <Lbl
-                  hint={
-                    fit.adjusted
-                      ? tc.dark
-                        ? "Lightened so it shows on this dark template"
-                        : "Darkened slightly so text stays readable"
-                      : "✓ Checked for readability"
-                  }
-                >
-                  Brand colour
-                </Lbl>
-                <div className="flex flex-wrap gap-2">
-                  {palette.map(([n, h]) => (
-                    <button
-                      key={h}
-                      type="button"
-                      title={n}
-                      aria-label={n}
-                      aria-pressed={acc.toLowerCase() === h.toLowerCase()}
-                      onClick={() =>
-                        setL((l) => ({ ...l, acc: h.toLowerCase() === tc.own.toLowerCase() ? undefined : h }))
-                      }
-                      className={cn(
-                        "size-11 rounded-xl border-2",
-                        acc.toLowerCase() === h.toLowerCase()
-                          ? "border-ink ring-2 ring-white ring-inset"
-                          : "border-transparent",
-                      )}
-                      style={{ background: h }}
-                    />
-                  ))}
-                  {/* biome-ignore lint/a11y/noLabelWithoutControl: the colour input is inside on Growth */}
-                  <label
-                    title={growth ? "Any colour" : "Any colour is on Growth"}
+            <div>
+              <Lbl
+                hint={
+                  fit.adjusted
+                    ? tc.dark
+                      ? "Lightened so it shows on this dark template"
+                      : "Darkened slightly so text stays readable"
+                    : "✓ Checked for readability"
+                }
+              >
+                Brand colour
+              </Lbl>
+              <div className="flex flex-wrap gap-2">
+                {palette.map(([n, h]) => (
+                  <button
+                    key={h}
+                    type="button"
+                    title={n}
+                    aria-label={n}
+                    aria-pressed={acc.toLowerCase() === h.toLowerCase()}
+                    onClick={() =>
+                      setL((l) => ({ ...l, acc: h.toLowerCase() === tc.own.toLowerCase() ? undefined : h }))
+                    }
                     className={cn(
-                      "relative grid size-11 cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-transparent",
-                      !growth && "opacity-70",
+                      "size-11 rounded-xl border-2",
+                      acc.toLowerCase() === h.toLowerCase()
+                        ? "border-ink ring-2 ring-white ring-inset"
+                        : "border-transparent",
                     )}
-                    style={{ background: "conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" }}
-                  >
-                    {growth ? (
-                      <input
-                        type="color"
-                        value={acc}
-                        onChange={(e) => setL((l) => ({ ...l, acc: e.target.value }))}
-                        className="absolute inset-0 cursor-pointer opacity-0"
-                      />
-                    ) : (
-                      <span className="rounded bg-navy px-1 text-[9px] font-bold text-white">Growth</span>
-                    )}
-                  </label>
-                </div>
-                {tc.dark ? (
-                  <p className="mt-2 text-xs text-muted">
-                    This template has a dark background, so we offer bright colours and lighten any colour
-                    that wouldn&apos;t show up.
-                  </p>
-                ) : null}
-                {tc.faint ? (
-                  <p className="mt-2 text-xs text-muted">
-                    On this template, buttons stay black by design. Your colour shows on smaller details.
-                  </p>
-                ) : null}
+                    style={{ background: h }}
+                  />
+                ))}
+                {/* biome-ignore lint/a11y/noLabelWithoutControl: the colour input is inside on Growth */}
+                <label
+                  title={growth ? "Any colour" : "Any colour is on Growth"}
+                  className={cn(
+                    "relative grid size-11 cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-transparent",
+                    !growth && "opacity-70",
+                  )}
+                  style={{ background: "conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" }}
+                >
+                  {growth ? (
+                    <input
+                      type="color"
+                      value={acc}
+                      onChange={(e) => setL((l) => ({ ...l, acc: e.target.value }))}
+                      className="absolute inset-0 cursor-pointer opacity-0"
+                    />
+                  ) : (
+                    <span className="rounded bg-navy px-1 text-[9px] font-bold text-white">Growth</span>
+                  )}
+                </label>
               </div>
-
-              {tc.pro ? (
-                <div>
-                  <Lbl hint="Same products, three looks">Layout style</Lbl>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        ["spotlight", "Spotlight", "Big photos, dark"],
-                        ["boutique", "Boutique", "Soft and elegant"],
-                        ["express", "Express", "Quick list"],
-                      ] as const
-                    ).map(([k, n, sub]) => {
-                      const on = (L.pstyle ?? "spotlight") === k;
-                      return (
-                        <button
-                          key={k}
-                          type="button"
-                          aria-pressed={on}
-                          onClick={() => setL((l) => ({ ...l, pstyle: k === "spotlight" ? undefined : k }))}
-                          className={cn(
-                            "rounded-xl border p-3 text-left",
-                            on ? "border-ink ring-1 ring-ink" : "border-line",
-                          )}
-                        >
-                          <b className="block">{n}</b>
-                          <small className="text-xs text-muted">{sub}</small>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+              {tc.dark ? (
+                <p className="mt-2 text-xs text-muted">
+                  This template has a dark background, so we offer bright colours and lighten any colour that
+                  wouldn&apos;t show up.
+                </p>
               ) : null}
+              {tc.faint ? (
+                <p className="mt-2 text-xs text-muted">
+                  On this template, buttons stay black by design. Your colour shows on smaller details.
+                </p>
+              ) : null}
+            </div>
 
+            {tc.pro ? (
               <div>
-                <Lbl hint={`Tested on ${tpl?.name}`}>Font style</Lbl>
+                <Lbl hint="Same products, three looks">Layout style</Lbl>
                 <div className="grid grid-cols-3 gap-2">
-                  {tc.fonts.map(([k, n, fam], i) => {
-                    const on = (L.font ?? "own") === k;
+                  {(
+                    [
+                      ["spotlight", "Spotlight", "Big photos, dark"],
+                      ["boutique", "Boutique", "Soft and elegant"],
+                      ["express", "Express", "Quick list"],
+                    ] as const
+                  ).map(([k, n, sub]) => {
+                    const on = (L.pstyle ?? "spotlight") === k;
                     return (
                       <button
                         key={k}
                         type="button"
                         aria-pressed={on}
-                        onClick={() =>
-                          i > 0 && !growth
-                            ? setMsg({ t: "Extra font styles are on the Growth plan.", ok: false })
-                            : setL((l) => ({ ...l, font: k === "own" ? undefined : (k as Look["font"]) }))
-                        }
+                        onClick={() => setL((l) => ({ ...l, pstyle: k === "spotlight" ? undefined : k }))}
                         className={cn(
                           "rounded-xl border p-3 text-left",
                           on ? "border-ink ring-1 ring-ink" : "border-line",
                         )}
                       >
-                        <b className="block" style={{ fontFamily: `'${fam}', Georgia, serif` }}>
-                          {n}
-                        </b>
-                        <small className="text-xs text-muted">
-                          {fam}
-                          {i > 0 && !growth ? " · Growth" : ""}
-                        </small>
+                        <b className="block">{n}</b>
+                        <small className="text-xs text-muted">{sub}</small>
                       </button>
                     );
                   })}
                 </div>
               </div>
-              <div>
-                <Lbl>Corners</Lbl>
-                <Seg
-                  items={[
-                    ["soft", "As designed"],
-                    ["sharp", "Sharp"],
-                  ]}
-                  val={L.corners ?? "soft"}
-                  on={(v) => setL((l) => ({ ...l, corners: v === "sharp" ? "sharp" : undefined }))}
-                />
-              </div>
-            </section>
-          ) : null}
+            ) : null}
 
-          {tab === "banner" ? (
-            <section className={card}>
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="font-bold">Announcement bar</span>
-                  <Toggle
-                    label="Show announcement bar"
-                    on={L.ann?.on ?? false}
-                    set={(on) => setL((l) => ({ ...l, ann: { on, t: l.ann?.t ?? "" } }))}
-                  />
-                </div>
-                <input
-                  className={input}
-                  maxLength={80}
-                  value={L.ann?.t ?? ""}
-                  placeholder="e.g. Free delivery in Lagos over ₦50,000"
-                  onChange={(e) => setL((l) => ({ ...l, ann: { on: l.ann?.on ?? true, t: e.target.value } }))}
-                />
-              </div>
-              {!tc.shape && !tc.head ? (
-                <p className="rounded-xl bg-sub p-3 text-sm text-muted">
-                  {tpl?.name} opens straight on your products, so there&apos;s no banner to set up. Pick
-                  another template if you want a big banner photo.
-                </p>
-              ) : null}
-              {tc.shape ? (
-                <>
-                  <div>
-                    <Lbl hint={SHAPE[tc.shape]}>Banner image</Lbl>
-                    <div className="flex flex-wrap gap-2">
-                      {tc.imgs.map((h, i) => {
-                        const url = `/templates/${d.tpl}/img/${h}.webp`;
-                        const on = i === 0 ? !L.hero?.img : L.hero?.img === url;
-                        return (
-                          <button
-                            key={h}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() =>
-                              setL((l) => ({
-                                ...l,
-                                hero: {
-                                  ...l.hero,
-                                  img: i === 0 ? undefined : url,
-                                  fx: undefined,
-                                  fy: undefined,
-                                },
-                              }))
-                            }
-                            className={cn(
-                              "size-16 overflow-hidden rounded-xl border-2",
-                              on ? "border-ink" : "border-transparent",
-                            )}
-                          >
-                            {/* biome-ignore lint/performance/noImgElement: sample photo */}
-                            <img
-                              src={`/templates/${d.tpl}/img/${h}${d.tpl === "resort" && h === "banner" ? "" : "-sm"}.webp`}
-                              alt=""
-                              className="size-full object-cover"
-                            />
-                          </button>
-                        );
-                      })}
-                      <label className="grid size-16 cursor-pointer place-items-center rounded-xl border border-dashed border-line text-xl text-muted">
-                        {busy === "hero" ? "…" : "+"}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="sr-only"
-                          onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "hero")}
-                        />
-                      </label>
-                    </div>
-                    {sampleHero ? (
-                      <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                        ⚠️ <b>This is a sample photo.</b> Other stores on this template may use it too. Upload
-                        your own so buyers know it&apos;s your store.
-                      </p>
-                    ) : null}
-                  </div>
-                  {heroSrc ? (
-                    <div>
-                      <Lbl hint="Tap the most important part">Photo focus</Lbl>
-                      <button
-                        type="button"
-                        className="relative block max-w-[260px] overflow-hidden rounded-xl"
-                        onClick={(e) => {
-                          const r = e.currentTarget.getBoundingClientRect();
-                          const fx = Math.round(((e.clientX - r.left) / r.width) * 100);
-                          const fy = Math.round(((e.clientY - r.top) / r.height) * 100);
-                          setL((l) => ({ ...l, hero: { ...l.hero, fx, fy } }));
-                        }}
-                      >
-                        {/* biome-ignore lint/performance/noImgElement: focus picker */}
-                        <img src={heroSrc} alt="" className="block max-h-56 w-full object-contain" />
-                        <i
-                          className="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_0_0_2px_#0A1628]"
-                          style={{ left: `${L.hero?.fx ?? 50}%`, top: `${L.hero?.fy ?? 30}%` }}
-                        />
-                      </button>
-                      <p className="mt-1 text-xs text-muted">
-                        We keep this spot in view when the photo is cropped to fit phones and computers.
-                      </p>
-                    </div>
-                  ) : null}
-                </>
-              ) : null}
-              {tc.hero ? (
-                <div>
-                  <Lbl hint={`Designs that fit ${tpl?.name}`}>Banner style</Lbl>
-                  <div className="grid grid-cols-2 gap-2">
-                    {STYLES.map(([k, n]) => (
-                      <button
-                        key={k}
-                        type="button"
-                        aria-pressed={(L.bstyle ?? "own") === k}
-                        onClick={() => setL((l) => ({ ...l, bstyle: k === "own" ? undefined : k }))}
-                        className={cn(
-                          "rounded-xl border p-3 text-left text-sm font-bold",
-                          (L.bstyle ?? "own") === k ? "border-ink ring-1 ring-ink" : "border-line",
-                        )}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-xs text-muted">
-                    {STYLES.find((s) => s[0] === (L.bstyle ?? "own"))?.[2]}
-                  </p>
-                </div>
-              ) : null}
-              {tc.head ? (
-                <>
-                  <div>
-                    <Lbl hint={`${(L.hero?.h ?? "").length}/${tc.hl}`}>Headline</Lbl>
-                    <input
-                      className={input}
-                      maxLength={tc.hl}
-                      value={L.hero?.h ?? ""}
-                      placeholder="Leave empty to show your store name"
-                      onChange={(e) =>
-                        setL((l) => ({ ...l, hero: { ...l.hero, h: e.target.value || undefined } }))
+            <div>
+              <Lbl hint={`Tested on ${tpl?.name}`}>Font style</Lbl>
+              <div className="grid grid-cols-3 gap-2">
+                {tc.fonts.map(([k, n, fam], i) => {
+                  const on = (L.font ?? "own") === k;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() =>
+                        i > 0 && !growth
+                          ? setMsg({ t: "Extra font styles are on the Growth plan.", ok: false })
+                          : setL((l) => ({ ...l, font: k === "own" ? undefined : (k as Look["font"]) }))
                       }
-                    />
-                  </div>
-                  <div>
-                    <Lbl>Button text</Lbl>
-                    <input
-                      className={input}
-                      maxLength={18}
-                      value={L.hero?.cta ?? ""}
-                      placeholder="Leave empty to keep the template's button"
-                      onChange={(e) =>
-                        setL((l) => ({ ...l, hero: { ...l.hero, cta: e.target.value || undefined } }))
-                      }
-                    />
-                  </div>
-                </>
-              ) : null}
-            </section>
-          ) : null}
-
-          {tab === "sections" ? (
-            <section className={card}>
-              {tc.secs.length ? (
-                <div className="grid gap-2">
-                  <Lbl hint={`Sections ${tpl?.name} has`}>Show or hide</Lbl>
-                  {tc.secs.map(([sel, n]) => (
-                    <div
-                      key={sel}
-                      className="flex items-center justify-between rounded-xl border border-line p-3"
+                      className={cn(
+                        "rounded-xl border p-3 text-left",
+                        on ? "border-ink ring-1 ring-ink" : "border-line",
+                      )}
                     >
-                      <span className="font-semibold">{n}</span>
-                      <Toggle
-                        label={`Show ${n}`}
-                        on={!L.hide?.[sel]}
-                        set={(on) => setL((l) => ({ ...l, hide: { ...l.hide, [sel]: !on } }))}
+                      <b className="block" style={{ fontFamily: `'${fam}', Georgia, serif` }}>
+                        {n}
+                      </b>
+                      <small className="text-xs text-muted">
+                        {fam}
+                        {i > 0 && !growth ? " · Growth" : ""}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div>
+              <Lbl>Corners</Lbl>
+              <Seg
+                items={[
+                  ["soft", "As designed"],
+                  ["sharp", "Sharp"],
+                ]}
+                val={L.corners ?? "soft"}
+                on={(v) => setL((l) => ({ ...l, corners: v === "sharp" ? "sharp" : undefined }))}
+              />
+            </div>
+          </section>
+
+          <section className={zc("banner")} data-shut={shut.includes("banner") ? "" : undefined}>
+            <button
+              type="button"
+              aria-expanded={!shut.includes("banner")}
+              onClick={() => toggleShut("banner")}
+              className="-mx-5 -mt-5 hidden items-center justify-between px-4 py-[15px] text-left text-base font-bold text-ink lg:flex"
+            >
+              Banner and announcement
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="size-[18px] fill-none stroke-current stroke-2 transition-transform duration-300 group-data-[shut]:-rotate-90"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <span className="font-bold">Announcement bar</span>
+                <Toggle
+                  label="Show announcement bar"
+                  on={L.ann?.on ?? false}
+                  set={(on) => setL((l) => ({ ...l, ann: { on, t: l.ann?.t ?? "" } }))}
+                />
+              </div>
+              <input
+                className={input}
+                maxLength={80}
+                value={L.ann?.t ?? ""}
+                placeholder="e.g. Free delivery in Lagos over ₦50,000"
+                onChange={(e) => setL((l) => ({ ...l, ann: { on: l.ann?.on ?? true, t: e.target.value } }))}
+              />
+            </div>
+            {!tc.shape && !tc.head ? (
+              <p className="rounded-xl bg-sub p-3 text-sm text-muted">
+                {tpl?.name} opens straight on your products, so there&apos;s no banner to set up. Pick another
+                template if you want a big banner photo.
+              </p>
+            ) : null}
+            {tc.shape ? (
+              <>
+                <div>
+                  <Lbl hint={SHAPE[tc.shape]}>Banner image</Lbl>
+                  <div className="flex flex-wrap gap-2">
+                    {tc.imgs.map((h, i) => {
+                      const url = `/templates/${d.tpl}/img/${h}.webp`;
+                      const on = i === 0 ? !L.hero?.img : L.hero?.img === url;
+                      return (
+                        <button
+                          key={h}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            setL((l) => ({
+                              ...l,
+                              hero: {
+                                ...l.hero,
+                                img: i === 0 ? undefined : url,
+                                fx: undefined,
+                                fy: undefined,
+                              },
+                            }))
+                          }
+                          className={cn(
+                            "size-16 overflow-hidden rounded-xl border-2",
+                            on ? "border-ink" : "border-transparent",
+                          )}
+                        >
+                          {/* biome-ignore lint/performance/noImgElement: sample photo */}
+                          <img
+                            src={`/templates/${d.tpl}/img/${h}${d.tpl === "resort" && h === "banner" ? "" : "-sm"}.webp`}
+                            alt=""
+                            className="size-full object-cover"
+                          />
+                        </button>
+                      );
+                    })}
+                    <label className="grid size-16 cursor-pointer place-items-center rounded-xl border border-dashed border-line text-xl text-muted">
+                      {busy === "hero" ? "…" : "+"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "hero")}
                       />
-                    </div>
+                    </label>
+                  </div>
+                  {sampleHero ? (
+                    <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                      ⚠️ <b>This is a sample photo.</b> Other stores on this template may use it too. Upload
+                      your own so buyers know it&apos;s your store.
+                    </p>
+                  ) : null}
+                </div>
+                {heroSrc ? (
+                  <div>
+                    <Lbl hint="Tap the most important part">Photo focus</Lbl>
+                    <button
+                      type="button"
+                      className="relative block max-w-[260px] overflow-hidden rounded-xl"
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        const fx = Math.round(((e.clientX - r.left) / r.width) * 100);
+                        const fy = Math.round(((e.clientY - r.top) / r.height) * 100);
+                        setL((l) => ({ ...l, hero: { ...l.hero, fx, fy } }));
+                      }}
+                    >
+                      {/* biome-ignore lint/performance/noImgElement: focus picker */}
+                      <img src={heroSrc} alt="" className="block max-h-56 w-full object-contain" />
+                      <i
+                        className="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_0_0_2px_#0A1628]"
+                        style={{ left: `${L.hero?.fx ?? 50}%`, top: `${L.hero?.fy ?? 30}%` }}
+                      />
+                    </button>
+                    <p className="mt-1 text-xs text-muted">
+                      We keep this spot in view when the photo is cropped to fit phones and computers.
+                    </p>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+            {tc.hero ? (
+              <div>
+                <Lbl hint={`Designs that fit ${tpl?.name}`}>Banner style</Lbl>
+                <div className="grid grid-cols-2 gap-2">
+                  {STYLES.map(([k, n]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={(L.bstyle ?? "own") === k}
+                      onClick={() => setL((l) => ({ ...l, bstyle: k === "own" ? undefined : k }))}
+                      className={cn(
+                        "rounded-xl border p-3 text-left text-sm font-bold",
+                        (L.bstyle ?? "own") === k ? "border-ink ring-1 ring-ink" : "border-line",
+                      )}
+                    >
+                      {n}
+                    </button>
                   ))}
                 </div>
-              ) : (
-                <p className="rounded-xl bg-sub p-3 text-sm text-muted">
-                  {tpl?.name} shows your products straight after the banner. There are no extra sections to
-                  switch on or off.
+                <p className="mt-2 text-xs text-muted">
+                  {STYLES.find((s) => s[0] === (L.bstyle ?? "own"))?.[2]}
                 </p>
-              )}
-              <p className="rounded-xl bg-sub p-3 text-sm text-muted">
-                🔒 Your products, checkout and product quick-view always stay on, so every store takes payment
-                the same way.
-              </p>
-            </section>
-          ) : null}
-
-          {tab === "trust" ? (
-            <section className={card}>
-              <div className="grid gap-2">
-                <Lbl hint={tc.trust ? "This template shows up to 3" : "Only what's true for your store"}>
-                  Show under your banner
-                </Lbl>
-                {TRUST.map(([k, n, h]) => (
-                  <div
-                    key={k}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-line p-3"
-                  >
-                    <span className="min-w-0">
-                      <b className="block text-[15px]">{n}</b>
-                      <small className="text-xs text-muted">{h}</small>
-                    </span>
-                    <Toggle
-                      label={`Show ${n}`}
-                      on={Boolean(L.trust?.[k])}
-                      set={(on) => setL((l) => ({ ...l, trust: { ...l.trust, [k]: on } }))}
-                    />
-                  </div>
-                ))}
-                {L.trust?.war ? (
+              </div>
+            ) : null}
+            {tc.head ? (
+              <>
+                <div>
+                  <Lbl hint={`${(L.hero?.h ?? "").length}/${tc.hl}`}>Headline</Lbl>
                   <input
                     className={input}
-                    maxLength={40}
-                    placeholder="e.g. 6-month warranty on all items"
-                    value={L.warT ?? ""}
-                    onChange={(e) => setL((l) => ({ ...l, warT: e.target.value || undefined }))}
-                  />
-                ) : null}
-              </div>
-              <p className="rounded-xl bg-sub p-3 text-sm text-muted">
-                ✓ The <b>Verified seller</b> badge can&apos;t be switched on here. It appears by itself once
-                KobaCart has checked your ID and bank details.
-              </p>
-            </section>
-          ) : null}
-
-          {tab === "links" ? (
-            <section className={card}>
-              <div>
-                <Lbl>WhatsApp number</Lbl>
-                <input
-                  className={input}
-                  inputMode="tel"
-                  value={d.wa}
-                  placeholder="0803 000 0000"
-                  onChange={(e) => setD((x) => ({ ...x, wa: e.target.value }))}
-                />
-              </div>
-              {(
-                [
-                  ["ig", "Instagram", "yourhandle"],
-                  ["tt", "TikTok", "yourhandle"],
-                  ["fb", "Facebook page", "facebook.com/yourpage"],
-                ] as const
-              ).map(([k, n, ph]) => (
-                <div key={k}>
-                  <Lbl>{n}</Lbl>
-                  <input
-                    className={input}
-                    value={L.links?.[k] ?? ""}
-                    placeholder={ph}
+                    maxLength={tc.hl}
+                    value={L.hero?.h ?? ""}
+                    placeholder="Leave empty to show your store name"
                     onChange={(e) =>
-                      setL((l) => ({ ...l, links: { ...l.links, [k]: e.target.value || undefined } }))
+                      setL((l) => ({ ...l, hero: { ...l.hero, h: e.target.value || undefined } }))
                     }
                   />
                 </div>
-              ))}
-              <p className="text-xs text-muted">
-                These show as buttons at the bottom of your store. Leave one empty to hide it.
+                <div>
+                  <Lbl>Button text</Lbl>
+                  <input
+                    className={input}
+                    maxLength={18}
+                    value={L.hero?.cta ?? ""}
+                    placeholder="Leave empty to keep the template's button"
+                    onChange={(e) =>
+                      setL((l) => ({ ...l, hero: { ...l.hero, cta: e.target.value || undefined } }))
+                    }
+                  />
+                </div>
+              </>
+            ) : null}
+          </section>
+
+          <section className={zc("sections")} data-shut={shut.includes("sections") ? "" : undefined}>
+            <button
+              type="button"
+              aria-expanded={!shut.includes("sections")}
+              onClick={() => toggleShut("sections")}
+              className="-mx-5 -mt-5 hidden items-center justify-between px-4 py-[15px] text-left text-base font-bold text-ink lg:flex"
+            >
+              Homepage sections
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="size-[18px] fill-none stroke-current stroke-2 transition-transform duration-300 group-data-[shut]:-rotate-90"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            {tc.secs.length ? (
+              <div className="grid gap-2">
+                <Lbl hint={`Sections ${tpl?.name} has`}>Show or hide</Lbl>
+                {tc.secs.map(([sel, n]) => (
+                  <div
+                    key={sel}
+                    className="flex items-center justify-between rounded-xl border border-line p-3"
+                  >
+                    <span className="font-semibold">{n}</span>
+                    <Toggle
+                      label={`Show ${n}`}
+                      on={!L.hide?.[sel]}
+                      set={(on) => setL((l) => ({ ...l, hide: { ...l.hide, [sel]: !on } }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-xl bg-sub p-3 text-sm text-muted">
+                {tpl?.name} shows your products straight after the banner. There are no extra sections to
+                switch on or off.
               </p>
-              <ShareCover
-                slug={store.slug}
-                tpl={d.tpl}
-                look={L}
-                name={d.name}
-                tag={d.tagline}
-                logo={d.logo}
-                growth={growth}
-                setLook={setL}
-                say={(t) => setMsg({ t, ok: false })}
+            )}
+            <p className="rounded-xl bg-sub p-3 text-sm text-muted">
+              🔒 Your products, checkout and product quick-view always stay on, so every store takes payment
+              the same way.
+            </p>
+          </section>
+
+          <section className={zc("trust")} data-shut={shut.includes("trust") ? "" : undefined}>
+            <button
+              type="button"
+              aria-expanded={!shut.includes("trust")}
+              onClick={() => toggleShut("trust")}
+              className="-mx-5 -mt-5 hidden items-center justify-between px-4 py-[15px] text-left text-base font-bold text-ink lg:flex"
+            >
+              Trust and information
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="size-[18px] fill-none stroke-current stroke-2 transition-transform duration-300 group-data-[shut]:-rotate-90"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <div className="grid gap-2">
+              <Lbl hint={tc.trust ? "This template shows up to 3" : "Only what's true for your store"}>
+                Show under your banner
+              </Lbl>
+              {TRUST.map(([k, n, h]) => (
+                <div
+                  key={k}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-line p-3"
+                >
+                  <span className="min-w-0">
+                    <b className="block text-[15px]">{n}</b>
+                    <small className="text-xs text-muted">{h}</small>
+                  </span>
+                  <Toggle
+                    label={`Show ${n}`}
+                    on={Boolean(L.trust?.[k])}
+                    set={(on) => setL((l) => ({ ...l, trust: { ...l.trust, [k]: on } }))}
+                  />
+                </div>
+              ))}
+              {L.trust?.war ? (
+                <input
+                  className={input}
+                  maxLength={40}
+                  placeholder="e.g. 6-month warranty on all items"
+                  value={L.warT ?? ""}
+                  onChange={(e) => setL((l) => ({ ...l, warT: e.target.value || undefined }))}
+                />
+              ) : null}
+            </div>
+            <p className="rounded-xl bg-sub p-3 text-sm text-muted">
+              ✓ The <b>Verified seller</b> badge can&apos;t be switched on here. It appears by itself once
+              KobaCart has checked your ID and bank details.
+            </p>
+          </section>
+
+          <section className={zc("links")} data-shut={shut.includes("links") ? "" : undefined}>
+            <button
+              type="button"
+              aria-expanded={!shut.includes("links")}
+              onClick={() => toggleShut("links")}
+              className="-mx-5 -mt-5 hidden items-center justify-between px-4 py-[15px] text-left text-base font-bold text-ink lg:flex"
+            >
+              Links
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="size-[18px] fill-none stroke-current stroke-2 transition-transform duration-300 group-data-[shut]:-rotate-90"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <div>
+              <Lbl>WhatsApp number</Lbl>
+              <input
+                className={input}
+                inputMode="tel"
+                value={d.wa}
+                placeholder="0803 000 0000"
+                onChange={(e) => setD((x) => ({ ...x, wa: e.target.value }))}
               />
-            </section>
-          ) : null}
+            </div>
+            {(
+              [
+                ["ig", "Instagram", "yourhandle"],
+                ["tt", "TikTok", "yourhandle"],
+                ["fb", "Facebook page", "facebook.com/yourpage"],
+              ] as const
+            ).map(([k, n, ph]) => (
+              <div key={k}>
+                <Lbl>{n}</Lbl>
+                <input
+                  className={input}
+                  value={L.links?.[k] ?? ""}
+                  placeholder={ph}
+                  onChange={(e) =>
+                    setL((l) => ({ ...l, links: { ...l.links, [k]: e.target.value || undefined } }))
+                  }
+                />
+              </div>
+            ))}
+            <p className="text-xs text-muted">
+              These show as buttons at the bottom of your store. Leave one empty to hide it.
+            </p>
+            <ShareCover
+              slug={store.slug}
+              tpl={d.tpl}
+              look={L}
+              name={d.name}
+              tag={d.tagline}
+              logo={d.logo}
+              growth={growth}
+              setLook={setL}
+              say={(t) => setMsg({ t, ok: false })}
+            />
+          </section>
         </div>
 
         <div className={cn("sticky top-4 grid min-w-0 gap-3", mode === "edit" && "hidden lg:grid")}>

@@ -6,7 +6,7 @@ import { storeUrl } from "@/lib/store-url";
 import { getDb } from "@/server/db";
 import { getPrimaryStore, requireUser } from "@/server/session";
 import { imageUrl } from "@/server/storage";
-import { ShareLink } from "../share-link";
+import { DashTop } from "../shell";
 import { ProductCard } from "./product-card";
 
 export const metadata: Metadata = { title: "Products" };
@@ -33,39 +33,36 @@ export default async function Products({ searchParams }: { searchParams: Promise
     <a
       key={href}
       href={href}
-      aria-current={on}
-      className="flex-none rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-semibold transition hover:border-slate-400 aria-[current=true]:border-navy aria-[current=true]:bg-navy-select"
+      aria-current={on ? "page" : undefined}
+      className="flex-none rounded-[20px] border border-line bg-surface px-3.5 py-[7px] text-[13.5px] font-semibold text-ink transition hover:border-slate-400 aria-[current=page]:border-navy-line aria-[current=page]:bg-navy-select"
     >
-      {label} <span className="font-medium text-muted">{n}</span>
+      {label}
+      <em className="ml-1 font-medium not-italic text-muted">{n}</em>
     </a>
   );
   return (
-    <main className="mx-auto grid max-w-6xl gap-4 p-5 sm:p-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Products</h1>
-          <p className="text-muted">
-            {products.length} product{products.length === 1 ? "" : "s"} ·{" "}
-            {products.filter((p) => p.status === "ACTIVE").length} showing on your store
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ShareLink
-            url={storeUrl(store.slug)}
-            title={store.name}
-            text={[store.name, store.description].filter(Boolean).join(" · ")}
-          />
+    <main className="grid grid-cols-[minmax(0,1fr)]">
+      <DashTop title="Products" />
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <span className="text-muted">
+          {products.length} product{products.length === 1 ? "" : "s"} ·{" "}
+          {products.filter((p) => p.status === "ACTIVE").length} showing on your store
+        </span>
+        <span className="flex gap-2">
           <a href="/dashboard/products/import" className={btn.ghost}>
             Import
           </a>
           <a href="/dashboard/products/new" className={btn.primary}>
             + Add product
           </a>
-        </div>
-      </header>
+        </span>
+      </div>
       {products.length ? (
         <>
-          <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Filter by category">
+          <nav
+            className="mb-3.5 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]"
+            aria-label="Filter by category"
+          >
             {chip("/dashboard/products", "All", products.length, !c)}
             {cats.map(([slug, name]) =>
               chip(
@@ -76,7 +73,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
               ),
             )}
           </nav>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3.5">
             {shown.map((p) => (
               <ProductCard
                 key={p.id}

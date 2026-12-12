@@ -1,6 +1,7 @@
 import { COUNTRIES, type CountryCode, PLANS, toMajor } from "@sabicart/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { DashTop } from "@/app/dashboard/shell";
 import { getFeatures } from "@/server/billing";
 import { getDb } from "@/server/db";
 import { planFor } from "@/server/plan";
@@ -24,11 +25,8 @@ export default async function Delivery() {
   ]);
   const maj = (n: number | null) => (n == null ? null : toMajor(n, cc));
   return (
-    <main className="mx-auto grid max-w-6xl gap-4 p-5 sm:p-8">
-      <header>
-        <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Delivery</h1>
-        <p className="text-muted">How buyers get their orders, and what they pay for it.</p>
-      </header>
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <DashTop title="Delivery" />
       <DeliveryView
         sym={COUNTRIES[cc].symbol}
         country={cc}

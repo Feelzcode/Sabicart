@@ -90,7 +90,7 @@ export function getMyStores(userId: string) {
   return getDb().store.findMany({
     where: { OR: [{ ownerId: userId }, { members: { some: { userId } } }] },
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, slug: true },
+    select: { id: true, name: true, slug: true, logoUrl: true },
   });
 }
 

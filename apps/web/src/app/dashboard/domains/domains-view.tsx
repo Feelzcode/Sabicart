@@ -4,6 +4,7 @@ import type { Catalog, FeatureState, PaidFeature, PlanId } from "@sabicart/core"
 import { cn } from "@sabicart/ui";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { DashTop } from "@/app/dashboard/shell";
 import { Checkout } from "@/components/checkout";
 import type { Item } from "@/server/billing";
 import { addDomainAction } from "./actions";
@@ -41,11 +42,8 @@ export function DomainsView(p: {
   const awaiting = p.setupPaid && !p.domains.length && !p.registering.length;
 
   return (
-    <main className="mx-auto grid w-full max-w-4xl grid-cols-[minmax(0,1fr)] gap-4 p-4 pb-28 sm:p-6">
-      <div>
-        <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Domains</h1>
-        <p className="text-sm text-muted">The address buyers type to reach {p.storeName}.</p>
-      </div>
+    <main className="grid w-full grid-cols-[minmax(0,1fr)] gap-4">
+      <DashTop title="Domains" />
       {starter ? (
         <div className="grid gap-1.5 rounded-card border border-emerald/35 bg-emerald/10 p-4">
           <b>Your own domain is on Growth and Pro</b>

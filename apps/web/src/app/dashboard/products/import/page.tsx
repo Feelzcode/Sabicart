@@ -1,6 +1,7 @@
 import { COUNTRIES, type CountryCode, PLANS } from "@sabicart/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { DashTop } from "@/app/dashboard/shell";
 import { importRoom, productsForMatching, storeImports } from "@/server/imports";
 import { getPrimaryStore, requireUser } from "@/server/session";
 import { storageReady } from "@/server/storage";
@@ -19,11 +20,14 @@ export default async function ImportPage() {
     storeImports(store.id),
   ]);
   return (
-    <main className="mx-auto grid max-w-6xl gap-4 p-5 pb-28 sm:p-8 sm:pb-28">
-      <a href="/dashboard/products" className="text-sm font-semibold text-muted hover:text-ink">
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-4 pb-12">
+      <DashTop title="Import products" />
+      <a
+        href="/dashboard/products"
+        className="-mt-2 text-sm font-bold text-muted underline underline-offset-2 hover:text-ink"
+      >
         ← Products
       </a>
-      <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Import products</h1>
       <ImportCentre
         country={country}
         currency={COUNTRIES[country]?.symbol ?? "₦"}

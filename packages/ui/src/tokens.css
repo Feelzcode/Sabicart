@@ -16,6 +16,7 @@
   --color-navy: #0a1628;
   --color-navy-soft: #c9d6e8;
   --color-navy-select: #eaf0f8;
+  --color-navy-line: #0a1628;
 
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
@@ -38,5 +39,6 @@
     --color-line: #1e293b;
     --color-navy-select: #16263f;
     --color-navy-soft: #2b4166;
+    --color-navy-line: #5b76a0;
   }
 }

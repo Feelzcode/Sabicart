@@ -1,6 +1,7 @@
 import { COUNTRIES, type CountryCode } from "@sabicart/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { DashTop } from "@/app/dashboard/shell";
 import { getDb } from "@/server/db";
 import { getPrimaryStore, requireUser } from "@/server/session";
 import { ProductForm } from "../product-form";
@@ -17,11 +18,14 @@ export default async function NewProduct() {
     select: { name: true },
   });
   return (
-    <main className="mx-auto grid max-w-6xl gap-4 p-5 sm:p-8">
-      <a href="/dashboard/products" className="text-sm font-semibold text-muted hover:text-ink">
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <DashTop title="Add product" />
+      <a
+        href="/dashboard/products"
+        className="-mt-2 text-sm font-bold text-muted underline underline-offset-2 hover:text-ink"
+      >
         ← Products
       </a>
-      <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Add product</h1>
       <ProductForm
         currency={COUNTRIES[store.country as CountryCode]?.symbol ?? "₦"}
         categories={cats.map((c) => c.name)}

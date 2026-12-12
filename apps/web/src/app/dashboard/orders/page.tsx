@@ -1,6 +1,7 @@
 import { type CountryCode, formatMoney, lineDetail } from "@sabicart/core";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { DashTop } from "@/app/dashboard/shell";
 import { shipLine } from "@/lib/ship";
 import { getDb } from "@/server/db";
 import { payLink } from "@/server/delivery";
@@ -12,11 +13,14 @@ export const metadata: Metadata = { title: "Orders" };
 
 const TABS = [
   ["toship", "To ship", ["AWAITING_PAYMENT", "PAID", "PACKED"]],
+  ["problems", "Problems", null],
   ["shipped", "Shipped", ["SHIPPED"]],
   ["delivered", "Delivered", ["DELIVERED"]],
   ["refunds", "Refunds", ["CANCELLED"]],
   ["all", "All", null],
 ] as const;
+/** Buyer reports still waiting on the seller, the buyer or KobaCart. */
+const OPEN_CASES = ["OPEN", "OFFERED", "DECLINED", "ESCALATED"] as const;
 /** Refunds still in progress on cancelled orders. */
 const OPEN_REFUNDS = ["PROCESSING", "FAILED", "SELLER_TO_REFUND", "SELLER_SENT", "DISPUTED"] as const;
 
@@ -48,10 +52,17 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
         ...notPaying,
         ...(tab[2] ? { status: { in: [...tab[2]] } } : {}),
         ...(tab[0] === "refunds" ? { refundStatus: { in: [...OPEN_REFUNDS] } } : {}),
+        ...(tab[0] === "problems" ? { case: { stage: { in: [...OPEN_CASES] } } } : {}),
       },
       orderBy: { createdAt: "desc" },
       take: 100,
-      include: { items: true, customer: true, receipts: { orderBy: { createdAt: "desc" } }, shipment: true },
+      include: {
+        items: true,
+        customer: true,
+        receipts: { orderBy: { createdAt: "desc" } },
+        shipment: true,
+        case: { select: { stage: true } },
+      },
     }),
     db.order.groupBy({ by: ["status"], where: { storeId: store.id, ...notPaying }, _count: true }),
   ]);
@@ -61,10 +72,15 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const sellerRefunds = await db.order.count({
     where: { storeId: store.id, refundStatus: { in: ["SELLER_TO_REFUND", "DISPUTED"] } },
   });
+  const problems = await db.order.count({
+    where: { storeId: store.id, ...notPaying, case: { stage: { in: [...OPEN_CASES] } } },
+  });
   const n = (sts: readonly string[] | null, k?: string) =>
-    k === "refunds"
-      ? refunds
-      : counts.filter((c) => !sts || sts.includes(c.status)).reduce((a, c) => a + c._count, 0);
+    k === "problems"
+      ? problems
+      : k === "refunds"
+        ? refunds
+        : counts.filter((c) => !sts || sts.includes(c.status)).reduce((a, c) => a + c._count, 0);
   const money = (v: number) => formatMoney(v, store.country as CountryCode);
   const dayAgo = Date.now() - 864e5;
   const late = orders.filter(
@@ -112,6 +128,9 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
       receipts: o.receipts.filter((r) => r.purpose === "DELIVERY" && r.imageUrl).map((r) => r.imageUrl),
       link: o.deliveryStatus ? payLink(o) : null,
     },
+    problem: o.case
+      ? { stage: o.case.stage, open: (OPEN_CASES as readonly string[]).includes(o.case.stage) }
+      : null,
     refund: o.refundStatus ? { status: o.refundStatus, amount: money(o.refundAmount ?? o.total) } : null,
     holdLeft: o.holdExpiresAt
       ? Math.max(0, Math.round((o.holdExpiresAt.getTime() - Date.now()) / 3_600_000))
@@ -134,37 +153,9 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
     })),
   }));
   const first = late[0];
-  const openCases = await getDb().case.count({
-    where: { storeId: store.id, stage: { in: ["OPEN", "DECLINED"] } },
-  });
   return (
-    <main className="mx-auto grid max-w-6xl gap-4 p-5 sm:p-8">
-      <header>
-        <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Orders</h1>
-        <p className="text-muted">New orders also arrive in your email.</p>
-        <nav className="mt-2 flex gap-3 text-sm font-semibold text-emerald-deep lg:hidden">
-          <a href="/dashboard/problems">Problems</a>
-          <a href="/dashboard/reviews">Reviews &amp; trust</a>
-        </nav>
-      </header>
-      {openCases ? (
-        <a
-          href="/dashboard/problems"
-          className="flex flex-wrap items-center gap-3 rounded-card border border-amber-200 bg-amber-50 p-4"
-        >
-          <span aria-hidden className="text-xl">
-            ⚠️
-          </span>
-          <div className="min-w-0 flex-1">
-            <b className="text-amber-950">
-              {openCases === 1 ? "1 buyer reported a problem" : `${openCases} buyers reported a problem`}
-            </b>
-            <p className="text-sm text-amber-950/80">
-              Reply and offer a fix before they ask KobaCart to step in.
-            </p>
-          </div>
-        </a>
-      ) : null}
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
+      <DashTop title="Orders" />
       {sellerRefunds ? (
         <a
           href="/dashboard/orders?f=refunds"
@@ -203,20 +194,20 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
           </div>
         </div>
       ) : null}
-      <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Filter orders">
+      <nav className="mb-3.5 flex flex-wrap gap-1.5" aria-label="Filter orders">
         {TABS.map(([k, label, sts]) => (
           <a
             key={k}
             href={`/dashboard/orders?f=${k}`}
             aria-current={k === tab[0]}
-            className="flex-none rounded-button border border-line bg-surface px-4 py-2 text-sm font-bold transition hover:border-slate-400 aria-[current=true]:border-navy aria-[current=true]:bg-navy aria-[current=true]:text-white"
+            className="inline-flex h-9 items-center rounded-[10px] border border-line bg-surface px-3.5 text-[13.5px] font-bold transition hover:border-slate-400 aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-canvas"
           >
             {label} ({n(sts, k)})
           </a>
         ))}
       </nav>
       {cards.length ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-3.5">
           {cards.map((o) => (
             <OrderCard key={o.id} o={o} />
           ))}
@@ -225,7 +216,9 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
         <div className="rounded-card border border-dashed border-line bg-surface p-10 text-center text-muted">
           {tab[0] === "toship"
             ? "No orders waiting. New orders show up here and in your email."
-            : "Nothing here right now."}
+            : tab[0] === "problems"
+              ? "No open problems. When a buyer reports one, it shows here and you get an email."
+              : "Nothing here right now."}
         </div>
       )}
     </main>

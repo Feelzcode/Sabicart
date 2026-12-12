@@ -1,6 +1,7 @@
 import { cn } from "@sabicart/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { DashTop } from "@/app/dashboard/shell";
 import { stageLabel, stageTone } from "@/lib/case-stage";
 import { getDb } from "@/server/db";
 import { getPrimaryStore, requireUser } from "@/server/session";
@@ -26,9 +27,9 @@ export default async function Problems({ searchParams }: { searchParams: Promise
     include: { order: { select: { reference: true, customer: { select: { name: true } } } } },
   });
   return (
-    <main className="mx-auto grid max-w-4xl gap-4 p-5 sm:p-8">
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <DashTop title="Orders" />
       <header>
-        <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Problems</h1>
         <p className="text-muted">
           When a buyer reports a problem, you get the chance to fix it first. If you can’t agree, either of
           you can ask KobaCart to step in.

@@ -35,7 +35,7 @@ const Icon = ({ p }: { p: Pref }) => (
   </svg>
 );
 
-export function ThemeMenu({ up = false }: { up?: boolean }) {
+export function ThemeMenu({ up = false, big = false }: { up?: boolean; big?: boolean }) {
   const [pref, setPref] = useState<Pref>("light");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
@@ -80,7 +80,7 @@ export function ThemeMenu({ up = false }: { up?: boolean }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="grid size-9 place-items-center rounded-button border border-line bg-surface text-ink hover:bg-sub"
+        className={`grid place-items-center border border-line bg-surface text-ink hover:bg-sub ${big ? "size-11 rounded-xl" : "size-9 rounded-button"}`}
       >
         <Icon p={pref} />
       </button>

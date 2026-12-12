@@ -3,9 +3,9 @@ import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 
 export const btn = {
   primary:
-    "inline-flex h-12 items-center justify-center gap-2 rounded-button bg-emerald px-5 font-bold text-white transition duration-200 ease-[var(--ease-tactile)] hover:-translate-y-px hover:bg-emerald-hover hover:shadow-[0_10px_22px_rgba(16,185,129,.25)] active:scale-[.97] disabled:pointer-events-none disabled:opacity-45",
+    "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald px-[22px] text-[15px] font-bold text-white transition duration-200 ease-[var(--ease-tactile)] hover:-translate-y-px hover:bg-emerald-hover hover:shadow-[0_10px_22px_rgba(16,185,129,.25)] active:scale-[.97] disabled:pointer-events-none disabled:opacity-45",
   ghost:
-    "inline-flex h-12 items-center justify-center gap-2 rounded-button border-[1.5px] border-line bg-surface px-5 font-bold text-ink transition hover:border-slate-400 active:scale-[.97] disabled:opacity-45",
+    "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-sub px-[22px] text-[15px] font-bold text-ink transition hover:bg-line active:scale-[.97] disabled:opacity-45",
   navy: "inline-flex h-12 items-center justify-center gap-2 rounded-button bg-navy px-5 font-bold text-white transition hover:bg-[#14233d] active:scale-[.97]",
 };
 

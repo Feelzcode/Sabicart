@@ -47,15 +47,37 @@ export type CardOrder = {
     link: string | null;
   };
   refund: { status: string; amount: string } | null;
+  problem: { stage: string; open: boolean } | null;
+};
+
+/** Badge colours from the preview. */
+const P = {
+  paid: "bg-emerald text-white",
+  done: "bg-emerald/14 text-[#047857]",
+  q: "bg-[#DBEAFE] text-[#1D4ED8]",
+  rep: "bg-[#FEE2E2] text-[#B91C1C]",
+  ship: "bg-[rgba(139,92,246,.15)] text-[#7C3AED]",
+  wait: "bg-[#FEF3C7] text-[#92400E]",
+  x: "bg-[#F1F5F9] text-[#64748B]",
+};
+const CASE_PILL: Record<string, [string, string]> = {
+  OPEN: ["Problem reported", P.rep],
+  OFFERED: ["Offer sent · waiting for buyer", P.q],
+  DECLINED: ["Buyer declined your offer", P.rep],
+  ESCALATED: ["KobaCart is reviewing", P.q],
+  REFUND: ["Resolved · refund", P.x],
+  REPLACEMENT: ["Resolved · replacement", P.x],
+  SELLER_WON: ["Closed · in your favour", P.x],
+  WITHDRAWN: ["Closed by the buyer", P.x],
 };
 
 const REFUND_PILL: Record<string, [string, string]> = {
-  PROCESSING: ["Cancelled · Refund processing", "bg-slate-100 text-slate-700"],
-  FAILED: ["Cancelled · Refund processing", "bg-slate-100 text-slate-700"],
-  REFUNDED: ["Cancelled · Refunded", "bg-slate-100 text-slate-700"],
-  SELLER_TO_REFUND: ["Cancelled · You need to refund", "bg-red-100 text-red-800"],
-  SELLER_SENT: ["Refund sent · Buyer to confirm", "bg-slate-100 text-slate-700"],
-  DISPUTED: ["Refund disputed", "bg-red-100 text-red-800"],
+  PROCESSING: ["Cancelled · Refund processing", P.x],
+  FAILED: ["Cancelled · Refund processing", P.x],
+  REFUNDED: ["Cancelled · Refunded", P.x],
+  SELLER_TO_REFUND: ["Cancelled · You need to refund", P.wait],
+  SELLER_SENT: ["Refund sent · Buyer to confirm", P.x],
+  DISPUTED: ["Refund disputed", P.wait],
 };
 
 const COURIERS = [
@@ -70,43 +92,45 @@ const COURIERS = [
 const ETAS = ["Today", "Tomorrow", "In 2–3 days", "In 3–5 days", "In 5–7 days"];
 
 function pill(o: CardOrder): [string, string] {
-  if (o.status === "CANCELLED" && o.refund)
-    return REFUND_PILL[o.refund.status] ?? ["Cancelled", "bg-red-50 text-red-700"];
+  if (o.problem) return CASE_PILL[o.problem.stage] ?? ["Problem reported", P.rep];
+  if (o.status === "CANCELLED" && o.refund) return REFUND_PILL[o.refund.status] ?? ["Cancelled", P.x];
   if ((o.status === "PAID" || o.status === "PACKED") && o.delivery.status && o.delivery.status !== "PAID")
     return o.delivery.status === "NEEDED"
-      ? ["Paid · Needs delivery fee", "bg-amber-100 text-amber-900"]
+      ? ["Paid · Needs delivery fee", P.wait]
       : o.delivery.status === "SENT"
-        ? ["Waiting for delivery fee", "bg-blue-100 text-blue-800"]
-        : ["Delivery fee · Check transfer", "bg-amber-100 text-amber-900"];
+        ? ["Waiting for delivery fee", P.q]
+        : ["Delivery fee · Check transfer", P.wait];
   switch (o.status) {
     case "AWAITING_PAYMENT":
-      if (o.method === "PAYSTACK") return ["Buyer is paying online", "bg-slate-100 text-slate-700"];
+      if (o.method === "PAYSTACK") return ["Buyer is paying online", P.x];
       if (o.method === "BANK_TRANSFER")
         return o.buyerSaysPaid
           ? [
-              o.receipts.some(Boolean) ? "Transfer · Receipt uploaded" : "Transfer · Buyer says paid",
-              "bg-amber-100 text-amber-900",
+              o.receipts.some(Boolean) ? "Bank transfer · Receipt uploaded" : "Transfer · Buyer says paid",
+              P.wait,
             ]
-          : ["Awaiting transfer", "bg-slate-100 text-slate-700"];
-      return ["Confirm with buyer", "bg-amber-100 text-amber-900"];
+          : ["Awaiting transfer", P.x];
+      return ["Confirm with buyer", P.wait];
     case "PAID":
     case "PACKED":
       return [
         o.method === "BANK_TRANSFER"
           ? "Paid · Bank transfer"
           : o.method === "PAYSTACK"
-            ? "Paid · Paystack"
+            ? o.status === "PACKED"
+              ? "Paid · Packed"
+              : "Paid · Paystack"
             : "Paid",
-        "bg-emerald-100 text-emerald-800",
+        P.paid,
       ];
     case "SHIPPED":
-      return ["Shipped", "bg-blue-100 text-blue-800"];
+      return ["Shipped", P.ship];
     case "DELIVERED":
-      return ["Delivered", "bg-slate-100 text-slate-700"];
+      return ["Delivered", P.done];
     case "CANCELLED":
-      return ["Cancelled", "bg-red-50 text-red-700"];
+      return ["Cancelled", P.x];
     default:
-      return [o.status, "bg-slate-100 text-slate-700"];
+      return [o.status, P.x];
   }
 }
 
@@ -189,8 +213,8 @@ export function OrderCard({ o }: { o: CardOrder }) {
   return (
     <article
       className={cn(
-        "grid gap-3 rounded-[16px] border bg-surface p-4",
-        o.status === "PAID" ? "border-emerald" : "border-line",
+        "grid gap-3 rounded-[16px] border bg-surface p-3.5 transition duration-300 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(15,23,42,.08)] motion-reduce:hover:translate-y-0",
+        o.status === "PAID" ? "border-emerald/55" : "border-line",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -202,7 +226,9 @@ export function OrderCard({ o }: { o: CardOrder }) {
             </em>
           ) : null}
         </span>
-        <span className={cn("rounded-lg px-2.5 py-1 text-xs font-bold", tone)}>{label}</span>
+        <span className={cn("rounded-[9px] px-[9px] py-1 text-center text-[11.5px] font-bold", tone)}>
+          {label}
+        </span>
       </div>
       <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-3 border-b border-line pb-3">
         <div className="min-w-0">
@@ -218,7 +244,7 @@ export function OrderCard({ o }: { o: CardOrder }) {
           target="_blank"
           rel="noopener"
           aria-label={`Chat with ${o.customer} on WhatsApp`}
-          className="grid size-9 place-items-center rounded-lg bg-[#25D366] text-sm font-extrabold text-white"
+          className="grid size-8 place-items-center rounded-full bg-[#25D366] text-sm font-extrabold text-white"
         >
           W
         </a>
@@ -229,9 +255,13 @@ export function OrderCard({ o }: { o: CardOrder }) {
           <li key={k} className="flex items-start gap-3">
             {i.img ? (
               // biome-ignore lint/performance/noImgElement: small remote thumbnail
-              <img src={i.img} alt="" className="size-12 flex-none rounded-lg bg-sub object-cover" />
+              <img
+                src={i.img}
+                alt=""
+                className="h-[60px] w-[52px] flex-none rounded-[9px] bg-sub object-cover object-top"
+              />
             ) : (
-              <span className="size-12 flex-none rounded-lg bg-sub" />
+              <span className="h-[60px] w-[52px] flex-none rounded-[9px] bg-sub" />
             )}
             <span className="min-w-0 flex-1 text-sm">
               {i.q}× {i.name} {i.opts ? <small className="text-muted">({i.opts})</small> : null}
@@ -324,6 +354,18 @@ export function OrderCard({ o }: { o: CardOrder }) {
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
+        {o.problem ? (
+          <a
+            href={`/dashboard/problems/${o.id}`}
+            className={cn(
+              o.problem.open ? btn.primary : btn.ghost,
+              "h-11 flex-1 text-sm",
+              !o.problem.open && "border-[1.5px] border-line bg-surface",
+            )}
+          >
+            {o.problem.open ? "View problem" : "View case"}
+          </a>
+        ) : null}
         {o.status === "AWAITING_PAYMENT" && o.method === "PAYSTACK" ? (
           <span className="text-sm text-muted">Waiting for Paystack. This updates by itself.</span>
         ) : o.status === "AWAITING_PAYMENT" ? (

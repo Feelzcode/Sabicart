@@ -12,6 +12,7 @@ import {
 import { cn } from "@sabicart/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { DashTop } from "@/app/dashboard/shell";
 import { Checkout, type CheckoutOpt } from "@/components/checkout";
 import type { Item } from "@/server/billing";
 import { cardAction, changePlanAction } from "./actions";
@@ -210,11 +211,8 @@ export function BillingView(p: {
   const btn = "inline-flex h-10 items-center rounded-button px-4 text-sm font-bold";
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)] gap-4 p-4 pb-28 sm:p-6">
-      <div>
-        <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">Plan &amp; billing</h1>
-        <p className="text-sm text-muted">For {p.store.name} and your account.</p>
-      </div>
+    <main className="grid w-full grid-cols-[minmax(0,1fr)] gap-4">
+      <DashTop title="Plan & billing" />
       {p.sub?.grace && p.sub.status === "PAST_DUE" ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-amber-300 bg-amber-50 p-4 text-amber-900">
           <span>

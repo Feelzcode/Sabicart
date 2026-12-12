@@ -16,6 +16,8 @@ function copyText(text: string) {
   return Promise.resolve();
 }
 
+export { copyText };
+
 /** Copy a store or product link, or open the phone's share sheet (WhatsApp, Instagram, TikTok…). */
 export function ShareLink({
   url,

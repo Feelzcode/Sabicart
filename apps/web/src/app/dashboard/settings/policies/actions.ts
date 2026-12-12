@@ -11,6 +11,7 @@ export async function agree(): Promise<{ ok: boolean }> {
     where: { id: user.id },
     data: { policyAcceptedAt: new Date(), policyVersion: POLICY_VERSION },
   });
-  revalidatePath("/dashboard/settings/policies");
+  revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/trust");
   return { ok: true };
 }

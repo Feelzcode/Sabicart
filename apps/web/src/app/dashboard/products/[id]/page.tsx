@@ -1,6 +1,7 @@
 import { COUNTRIES, type CountryCode, formatMoney, readExtras, readQuestions, toMajor } from "@sabicart/core";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { DashTop } from "@/app/dashboard/shell";
 import { storeUrl } from "@/lib/store-url";
 import { getDb } from "@/server/db";
 import { getPrimaryStore, requireUser } from "@/server/session";
@@ -31,12 +32,15 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   });
   const c = store.country as CountryCode;
   return (
-    <main className="mx-auto grid max-w-6xl gap-4 p-5 sm:p-8">
-      <a href="/dashboard/products" className="text-sm font-semibold text-muted hover:text-ink">
-        ← Products
-      </a>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[28px] font-extrabold tracking-tight sm:text-3xl">{p.name}</h1>
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <DashTop title={p.name} />
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-3">
+        <a
+          href="/dashboard/products"
+          className="text-sm font-bold text-muted underline underline-offset-2 hover:text-ink"
+        >
+          ← Products
+        </a>
         {p.status === "ACTIVE" ? (
           <ShareLink
             url={`${storeUrl(store.slug)}/w/${p.slug}`}
